@@ -79,6 +79,27 @@ npm run build:css
 
 If you already have a PostgreSQL cluster initialized at `.postgres/data` for the local `jellytrack` database, run `fish run-local.fish` from the repository root. The [launcher](run-local.fish) uses [Zellij](https://zellij.dev/) and the [local layout](run-local.kdl) to open separate tabs for Django, the Celery worker, and Celery Beat. You can also pass `django`, `worker`, or `beat` to start a single process without Zellij.
 
+### Access from the local network
+
+To open KinoVuzol from another device or receive webhooks from a Jellyfin server on the same network, replace the loopback-only Django command above with the following. Replace `192.168.1.50` with the LAN IPv4 address of the machine running KinoVuzol.
+
+```sh
+export DJANGO_DEBUG=1
+export JELLYTRACK_LOCAL_BIND=192.168.1.50
+uv run --locked python manage.py runserver "${JELLYTRACK_LOCAL_BIND}:8001"
+```
+
+`JELLYTRACK_LOCAL_BIND` adds that IP to Django's allowed hosts in debug mode. The optional launcher also uses it as the bind address. With the variable set, you can run `fish run-local.fish django` in place of the manual Django command.
+
+Open `http://192.168.1.50:8001/` from another device on the network to check connectivity. If the KinoVuzol host has a firewall, allow inbound TCP port `8001` from the LAN. Use the Django development server on a trusted local network and keep port `8001` off the public internet.
+
+#### Jellyfin webhooks on the local network
+
+1. Open the KinoVuzol admin using its LAN address, for example `http://192.168.1.50:8001/admin/`. Create a Jellyfin webhook connection for your KinoVuzol account and the corresponding Jellyfin user profile ID (UUID).
+2. Reopen the saved connection and copy its webhook URL. It should look like `http://192.168.1.50:8001/webhook/jellyfin/<token>/`. Use the KinoVuzol host's LAN address because `127.0.0.1` on the Jellyfin server points back to that server. Keep the token private.
+3. In Jellyfin's Webhook plugin, add a **Generic Destination**, paste the URL into **Webhook Url**, and enable **Send All Properties** to send JSON. For playback tracking, enable **Playback Start**, **Playback Progress**, and **Playback Stop** for the media types you want to track. [Jellyfin Webhook plugin](https://github.com/jellyfin/jellyfin-plugin-webhook)
+4. Start playback with the linked Jellyfin profile and check for the **Now playing** indicator in KinoVuzol.
+
 ## License
 
 KinoVuzol is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). See the [project license notice](LICENSE-NOTICE.md).
