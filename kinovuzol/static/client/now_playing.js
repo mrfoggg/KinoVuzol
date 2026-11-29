@@ -168,6 +168,7 @@
         if (Array.from(select.options).some(option => option.value === previousValue && !option.disabled)) {
           select.value = previousValue;
         }
+        select.dispatchEvent(new Event("change", { bubbles: true }));
       }
     }
     const lockNote = document.querySelector("[data-viewing-lock-note]");

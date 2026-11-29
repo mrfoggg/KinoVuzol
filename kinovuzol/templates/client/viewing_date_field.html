@@ -1,0 +1,10 @@
+{% load i18n tz %}
+<div data-viewing-date-field>
+  <label class="grid gap-1">
+    <span>{% translate "Дата просмотра" %}</span>
+    <input type="date" name="watched_on" max="{% timezone "Europe/Kyiv" %}{% now 'Y-m-d' %}{% endtimezone %}" class="{{ input_class }}">
+  </label>
+  {% if viewing.is_container %}
+    <p class="mt-1 text-xs">{% translate "Эта дата будет записана для всех доступных эпизодов, которые ещё не отмечены просмотренными." %}</p>
+  {% endif %}
+</div>

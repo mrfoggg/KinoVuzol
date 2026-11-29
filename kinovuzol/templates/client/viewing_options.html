@@ -4,10 +4,8 @@
   {% if viewing.can_abandon %}
     <option value="abandon">{% translate "Бросил смотреть" %}</option>
   {% endif %}
-  {% if not viewing.is_container %}
+  {% if viewing.can_mark_watched %}
     <option value="complete">{% translate "Отметить просмотренным" %}</option>
-  {% elif not viewing.has_active and viewing.available %}
-    <option value="start">{% translate "Начать новый просмотр" %}</option>
   {% endif %}
 {% else %}
   {% if viewing.can_rewatch %}
@@ -21,11 +19,10 @@
     {% endif %}
   {% else %}
     <option value="plan_watch"{% if viewing.unavailable.plan_watch %} disabled{% endif %}>{% translate "Посмотреть" %}</option>
-    <option value="start"{% if viewing.is_container and not viewing.available %} disabled{% endif %}>{% translate "Начать новый просмотр" %}</option>
     {% if viewing.can_abandon and viewing.status_code != "abandoned" %}
       <option value="abandon">{% translate "Бросил смотреть" %}</option>
     {% endif %}
-    {% if not viewing.is_container %}
+    {% if viewing.can_mark_watched %}
       <option value="complete">{% translate "Отметить просмотренным" %}</option>
     {% endif %}
   {% endif %}

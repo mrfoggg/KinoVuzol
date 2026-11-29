@@ -1,5 +1,10 @@
 {% extends "admin/base_site.html" %}
-{% load i18n %}
+{% load i18n static %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <script src="{% static 'shared/viewing_date.js' %}" defer></script>
+{% endblock %}
 
 {% block content %}
   <a href="{{ change_url }}" class="text-primary-600 dark:text-primary-400">{{ media }}</a>
@@ -24,11 +29,12 @@
     {% endif %}
   </dl>
   {% if can_update %}
-    <form method="post" class="mb-4 flex flex-wrap gap-2">
+    <form data-viewing-operation-fields method="post" class="mb-4 flex flex-wrap gap-2">
       {% csrf_token %}
-      <select name="operation" aria-label="{% translate 'Действие просмотра' %}" class="{{ form_classes.text_input }}">
+      <select data-viewing-operation name="operation" aria-label="{% translate 'Действие просмотра' %}" class="{{ form_classes.text_input }}">
         {% include "client/viewing_options.html" with viewing=state only %}
       </select>
+      {% include "client/viewing_date_field.html" with viewing=state input_class=form_classes.text_input only %}
       <button class="{{ form_classes.button }}" type="submit">{% translate "Сохранить" %}</button>
     </form>
   {% endif %}

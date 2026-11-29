@@ -36,11 +36,12 @@
       <p data-viewing-lock-note{% if not viewing_locked %} hidden{% endif %} class="mt-2 text-muted">
         {% translate "Остановите воспроизведение в Jellyfin, чтобы изменить статус." %}
       </p>
-      <fieldset data-viewing-actions{% if viewing_locked %} disabled{% endif %} class="mt-4 grid min-w-0 gap-3 disabled:opacity-50">
-        <select name="viewing_operation" aria-label="{% translate 'Действие просмотра' %}"
+      <fieldset data-viewing-operation-fields data-viewing-actions{% if viewing_locked %} disabled{% endif %} class="mt-4 grid min-w-0 gap-3 disabled:opacity-50">
+        <select data-viewing-operation name="viewing_operation" aria-label="{% translate 'Действие просмотра' %}"
                 class="w-full min-w-0 rounded-lg border border-edge bg-canvas px-2 py-1">
           {% include "client/viewing_options.html" with viewing=viewing only %}
         </select>
+        {% include "client/viewing_date_field.html" with viewing=viewing input_class="w-full rounded-lg border border-edge bg-canvas px-2 py-1" only %}
         {% if not viewing.cancel_only %}
           <label class="grid gap-1">
             <span>{% translate "Приоритет плана" %}</span>

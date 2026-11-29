@@ -33,7 +33,7 @@ class ViewingAdminMixin:
             if operation not in allowed_operations:
                 return HttpResponseBadRequest(gettext("Недопустимое действие просмотра."))
             try:
-                update_viewing(request.user, media, operation)
+                update_viewing(request.user, media, operation, watched_on=request.POST.get("watched_on"))
             except ViewingPlaybackActive:
                 self.message_user(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."), messages.WARNING)
             except ViewingActionUnavailable as error:

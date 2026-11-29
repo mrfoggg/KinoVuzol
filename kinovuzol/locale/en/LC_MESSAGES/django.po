@@ -2505,3 +2505,18 @@ msgstr "You can set a low, normal, or high priority for plans to watch or rewatc
 
 msgid "Просмотр ещё не начинали."
 msgstr "You haven’t started watching yet."
+
+msgid "Укажите дату просмотра."
+msgstr "Enter the viewing date."
+
+msgid "Дата просмотра не может быть в будущем."
+msgstr "The viewing date cannot be in the future."
+
+msgid "Пересмотр доступен после первого просмотра."
+msgstr "You can start a rewatch after the first viewing."
+
+msgid "Сейчас нельзя отметить просмотр вручную."
+msgstr "You cannot mark this as watched manually right now."
+
+msgid "Эта дата будет записана для всех доступных эпизодов, которые ещё не отмечены просмотренными."
+msgstr "This date will be recorded for every available episode that has not yet been marked as watched."

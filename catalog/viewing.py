@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -111,7 +111,7 @@ CLIENT_VIEWING_OPERATIONS = {
     *MANUAL_VIEWING_OPERATIONS, "set_unwatched", "set_watched",
 }
 REWATCH_BASE_STATUSES = {ViewingStatus.COMPLETE, ViewingStatus.CAUGHT_UP}
-CONTAINER_VIEWING_OPERATIONS = (MANUAL_VIEWING_OPERATIONS - {"complete"}) | {"start", "resume"}
+CONTAINER_VIEWING_OPERATIONS = MANUAL_VIEWING_OPERATIONS
 
 
 def parse_viewing_priority(value):
@@ -245,7 +245,11 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
     can_abandon = not (completed or status in REWATCH_BASE_STATUSES or second == ViewingStatus.REWATCHING) and (
         has_active or status in {ViewingStatus.ACTIVE, ViewingStatus.CANCELLED}
     )
+    can_mark_watched = (
+        not has_active and watched < len(episode_ids) if is_container else not completed or has_active
+    )
     return {
+        "can_mark_watched": can_mark_watched,
         "can_abandon": can_abandon,
         "last_watched": timezone.localtime(last_watched, ZoneInfo("Europe/Kyiv")).date() if last_watched else None,
         **status_fields(status, second), "completed": completed, "active": active, "cancelled": cancelled,
@@ -398,10 +402,11 @@ def progress(attempt):
     ).values("item_id").distinct().count()
 
 
-def finish(attempt, result):
+def finish(attempt, result, *, ended_at=None):
     attempt.result = result
-    attempt.ended_at = timezone.now()
-    attempt.save(update_fields=["result", "ended_at"])
+    attempt.ended_at = ended_at or timezone.now()
+    attempt.started_at = min(attempt.started_at, attempt.ended_at)
+    attempt.save(update_fields=["result", "started_at", "ended_at"])
 
 
 def start(user, media, parent, *, is_rewatch):
@@ -434,8 +439,22 @@ def attempt_for_cancellation(user, media, current, parent=None):
     )
 
 
+def manual_viewing_end(raw_date):
+    try:
+        watched_on = date.fromisoformat(raw_date or "")
+    except ValueError:
+        raise ViewingActionUnavailable(_("Укажите дату просмотра.")) from None
+    kyiv = ZoneInfo("Europe/Kyiv")
+    now = timezone.now()
+    if watched_on > timezone.localdate(now, kyiv):
+        raise ViewingActionUnavailable(_("Дата просмотра не может быть в будущем."))
+    # Для даты без времени полдень сохраняет выбранный день и при отображении, и в истории.
+    # Noon preserves the selected calendar day when recording a date without a time.
+    return min(now, datetime.combine(watched_on, time(12), tzinfo=kyiv))
+
+
 @transaction.atomic
-def update_viewing(user, media, operation, *, priority=None):
+def update_viewing(user, media, operation, *, priority=None, watched_on=None):
     # Блокировка пользователя не даёт двум вкладкам одновременно изменить его попытки и историю.
     # Lock the user row so two tabs cannot update the same user's attempts and history concurrently.
     get_user_model().objects.select_for_update().get(pk=user.pk)
@@ -458,10 +477,17 @@ def update_viewing(user, media, operation, *, priority=None):
         raise ViewingActionUnavailable(_("Это действие доступно для начатого первого просмотра."))
     if operation in {"start", "resume"} and state["has_active"]:
         raise ViewingActionUnavailable(_("Есть активный просмотр"))
+    if operation == "start" and not state["can_rewatch"]:
+        raise ViewingActionUnavailable(_("Пересмотр доступен после первого просмотра."))
     if operation == "start" and is_container and not state["available"]:
         raise ViewingActionUnavailable(_("Нет доступных эпизодов."))
     if operation == "resume" and not state["cancelled"]:
         raise ViewingActionUnavailable(_("Нет прерванного просмотра."))
+    if operation == "complete":
+        if not state["can_mark_watched"]:
+            raise ViewingActionUnavailable(_("Сейчас нельзя отметить просмотр вручную."))
+        ended_at = manual_viewing_end(watched_on)
+
     lineage = [media]
     if isinstance(media, Episode):
         lineage.extend([media.season, media.season.show])
@@ -576,9 +602,12 @@ def update_viewing(user, media, operation, *, priority=None):
                 show_attempt = attempt_for_cancellation(user, media.show, parent)
                 ViewingPlan.objects.filter(user=user, item_id=media.show_id).delete()
                 finish(show_attempt, Result.CANCELLED)
-    elif operation == "complete" and not isinstance(media, (Season, TVShow)):
-        current = current or start(user, media, parent, is_rewatch=state["can_rewatch"])
-        complete_attempt(current)
+    elif operation == "complete":
+        if is_container:
+            mark_available_episodes_watched(user, media, ended_at, lineage, previous)
+        else:
+            current = current or start(user, media, parent, is_rewatch=state["can_rewatch"])
+            complete_attempt(current, ended_at=ended_at)
 
     if operation in DECISION_OPERATIONS:
         ViewingPlan.objects.filter(user=user, item_id=media.pk).delete()
@@ -589,13 +618,40 @@ def update_viewing(user, media, operation, *, priority=None):
     record_viewing_status_changes(user, lineage, previous)
 
 
-def complete_attempt(attempt):
-    finish(attempt, Result.COMPLETE)
+def mark_available_episodes_watched(user, media, ended_at, lineage, previous):
+    episodes = available_episodes(media)
+    episode_ids = [episode.pk for episode in episodes]
+    if live_playback_items(user, episode_ids):
+        raise ViewingPlaybackActive
+    already_watched = set(ViewingAttempt.objects.filter(
+        user=user, item_id__in=episode_ids, result=Result.COMPLETE,
+    ).values_list("item_id", flat=True))
+    already_watched.update(pk for pk, (count, _) in jellyfin_viewings(user, episode_ids).items() if count)
+
+    missing = [episode for episode in episodes if episode.pk not in already_watched]
+    affected = {episode.pk: episode for episode in missing}
+    affected.update({episode.season_id: episode.season for episode in missing if episode.season_id not in previous})
+    for entry in affected.values():
+        previous[entry.pk] = viewing_state(user, entry, summary=False, include_rewatch=True)
+    lineage.extend(affected.values())
+    attempts = ViewingAttempt.objects.bulk_create([
+        ViewingAttempt(user=user, item_id=episode.pk, result=Result.COMPLETE, ended_at=ended_at, is_rewatch=False)
+        for episode in missing
+    ])
+    ViewingAttempt.objects.filter(pk__in=[attempt.pk for attempt in attempts]).update(started_at=ended_at)
+    affected_ids = [media.pk, *affected]
+    ViewingPlan.objects.filter(user=user, item_id__in=affected_ids, status=ViewingStatus.PLAN_WATCH).delete()
+    ViewingDecision.objects.filter(user=user, item_id__in=affected_ids, status=ViewingStatus.ABANDONED).delete()
+
+
+def complete_attempt(attempt, *, ended_at=None):
+    finish(attempt, Result.COMPLETE, ended_at=ended_at)
     parent = attempt.parent
     while parent and parent.result == Result.ACTIVE and parent.required_items:
         if progress(parent) != len(parent.required_items):
             break
-        finish(parent, Result.COMPLETE)
+        latest_part = parent.parts.filter(result=Result.COMPLETE).aggregate(latest=Max("ended_at"))["latest"]
+        finish(parent, Result.COMPLETE, ended_at=latest_part)
         parent = parent.parent
 
 

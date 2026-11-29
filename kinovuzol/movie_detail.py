@@ -711,7 +711,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             messages.error(request, gettext("Недопустимое действие просмотра."))
         else:
             try:
-                update_viewing(request.user, media, operation, priority=priority)
+                update_viewing(request.user, media, operation, priority=priority, watched_on=request.POST.get("watched_on"))
             except ViewingPlaybackActive:
                 messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
             except ViewingActionUnavailable as error:
