@@ -9,7 +9,7 @@ from django.db.models import Max, Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from .models import Episode, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, Season, SiteSettings, TVShow, ViewingAttempt, ViewingDecision, ViewingPlan, ViewingPriority, ViewingStatus
+from .models import Episode, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaItem, Season, SiteSettings, TVShow, ViewingAttempt, ViewingDecision, ViewingPlan, ViewingPriority, ViewingStatus
 
 Result = ViewingAttempt.Result
 JELLYFIN_PLAYBACK_TIMEOUT = timedelta(minutes=3)
@@ -437,6 +437,32 @@ def attempt_for_cancellation(user, media, current, parent=None):
     return current or start(user, media, parent, is_rewatch=False) or ViewingAttempt.objects.create(
         user=user, item_id=media.pk, parent=parent, is_rewatch=False,
     )
+
+
+@transaction.atomic
+def reset_viewing_history(user, media):
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    targets = Q(pk=media.pk)
+    if isinstance(media, TVShow):
+        targets |= Q(season__show=media) | Q(episode__season__show=media)
+    elif isinstance(media, Season):
+        targets |= Q(episode__season=media)
+    affected_items = list(MediaItem.objects.filter(targets).select_related("movie", "tv_show", "season", "episode"))
+    item_ids = [item.pk for item in affected_items]
+    if live_playback_items(user, item_ids):
+        raise ViewingPlaybackActive
+    affected = {item.pk: getattr(item, item.kind) for item in affected_items}
+    if isinstance(media, Episode):
+        affected.update({media.season_id: media.season, media.season.show_id: media.season.show})
+    elif isinstance(media, Season):
+        affected[media.show_id] = media.show
+    previous = {
+        pk: viewing_state(user, entry, summary=False, include_rewatch=True)
+        for pk, entry in affected.items()
+    }
+    for model in (ViewingAttempt, JellyfinViewingSummary, ViewingPlan, ViewingDecision):
+        model.objects.filter(user=user, item_id__in=item_ids).delete()
+    record_viewing_status_changes(user, affected.values(), previous)
 
 
 def manual_viewing_end(raw_date):

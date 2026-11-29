@@ -1,7 +1,7 @@
 {% load i18n l10n %}
 {% if detail_viewing %}
   {% translate "Не выбрано" as rewatch_empty_label %}
-  <template data-playback-viewing{% if detail_viewing.can_rewatch or detail_viewing.rewatch_status %} data-rewatch-controls{% endif %} data-viewing-locked="{{ viewing_locked|yesno:'true,false' }}">
+  <template data-playback-viewing{% if detail_viewing.status_code != "unwatched" %} data-can-reset-viewing{% endif %}{% if detail_viewing.can_rewatch or detail_viewing.rewatch_status %} data-rewatch-controls{% endif %} data-viewing-locked="{{ viewing_locked|yesno:'true,false' }}">
     <span data-viewing-status>{{ detail_viewing.status }}</span>
     <span data-viewing-rewatch>{{ detail_viewing.rewatch_status|default:rewatch_empty_label }}</span>
     <span data-viewing-count>{{ detail_viewing.completed }}</span>

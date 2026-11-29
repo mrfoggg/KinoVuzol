@@ -1,0 +1,7 @@
+{% load i18n %}
+<button type="button" data-viewing-reset-toggle commandfor="viewing-reset-dialog" command="show-modal"
+        aria-haspopup="dialog" aria-controls="viewing-reset-dialog" aria-label="{% translate 'Отметить как непросмотренное' %}"
+        {% if viewing.status_code == "unwatched" %}hidden{% endif %}
+        class="rounded-md border border-edge px-2 py-0.5 text-xs font-medium hover:border-mint">
+  {% translate "Не просмотрено" %}
+</button>

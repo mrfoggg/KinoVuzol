@@ -170,6 +170,11 @@
     if (editPrimary) editPrimary.hidden = rewatch;
     if (title) title.textContent = rewatch ? title.dataset.rewatchDialogLabel : title.dataset.viewingDialogLabel;
     const locked = viewing.dataset.viewingLocked === "true";
+    const reset = document.querySelector("[data-viewing-reset-toggle]");
+    if (reset) {
+      reset.hidden = !viewing.hasAttribute("data-can-reset-viewing");
+      reset.disabled = locked;
+    }
     const actions = document.querySelector("[data-viewing-actions]");
     if (actions) {
       actions.disabled = locked;

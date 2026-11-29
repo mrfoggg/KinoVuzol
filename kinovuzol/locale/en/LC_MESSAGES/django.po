@@ -2526,3 +2526,18 @@ msgstr "Edit rewatch status"
 
 msgid "Не выбрано"
 msgstr "Not selected"
+
+msgid "Отметить как непросмотренное"
+msgstr "Mark as unwatched"
+
+msgid "Будут удалены все ваши сессии просмотра и пересмотра, включая просмотры сезонов и эпизодов, а также планы просмотра. Отменить удаление нельзя."
+msgstr "All your viewing and rewatch sessions, including season and episode viewings, and viewing plans will be deleted. This cannot be undone."
+
+msgid "История в Jellyfin сохранится и может вернуться при следующем импорте."
+msgstr "Your Jellyfin history will remain in Jellyfin and may be restored on the next import."
+
+msgid "Удалить историю просмотров"
+msgstr "Delete viewing history"
+
+msgid "Отмена"
+msgstr "Cancel"

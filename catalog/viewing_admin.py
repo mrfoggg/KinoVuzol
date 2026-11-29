@@ -10,7 +10,7 @@ from unfold.decorators import action
 from .models import Episode, Season, TVShow
 from .viewing import (
     CONTAINER_VIEWING_OPERATIONS, MANUAL_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive,
-    has_live_playback, update_viewing, viewing_state,
+    has_live_playback, reset_viewing_history, update_viewing, viewing_state,
 )
 
 
@@ -30,10 +30,13 @@ class ViewingAdminMixin:
                 raise PermissionDenied
             operation = request.POST.get("operation")
             allowed_operations = CONTAINER_VIEWING_OPERATIONS if is_container else MANUAL_VIEWING_OPERATIONS
-            if operation not in allowed_operations:
+            if operation != "reset_viewing" and operation not in allowed_operations:
                 return HttpResponseBadRequest(gettext("Недопустимое действие просмотра."))
             try:
-                update_viewing(request.user, media, operation, watched_on=request.POST.get("watched_on"))
+                if operation == "reset_viewing":
+                    reset_viewing_history(request.user, media)
+                else:
+                    update_viewing(request.user, media, operation, watched_on=request.POST.get("watched_on"))
             except ViewingPlaybackActive:
                 self.message_user(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."), messages.WARNING)
             except ViewingActionUnavailable as error:

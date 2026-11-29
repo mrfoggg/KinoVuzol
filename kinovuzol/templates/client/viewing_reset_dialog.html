@@ -1,0 +1,20 @@
+{% load i18n %}
+<dialog id="viewing-reset-dialog" aria-labelledby="viewing-reset-title" aria-describedby="viewing-reset-warning"
+        class="fixed inset-0 m-auto max-h-[90dvh] w-full max-w-[min(28rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
+  <h2 id="viewing-reset-title" class="text-base font-semibold">{% translate "Отметить как непросмотренное" %}</h2>
+  <p id="viewing-reset-warning" class="mt-2">
+    {% translate "Будут удалены все ваши сессии просмотра и пересмотра, включая просмотры сезонов и эпизодов, а также планы просмотра. Отменить удаление нельзя." %}
+  </p>
+  <p class="mt-2">
+    {% translate "История в Jellyfin сохранится и может вернуться при следующем импорте." %}
+  </p>
+  <div class="mt-4 flex flex-wrap justify-end gap-2">
+    <button type="button" data-viewing-reset-close commandfor="viewing-reset-dialog" command="close" autofocus class="rounded-lg border border-edge px-3 py-1">
+      {% translate "Отмена" %}
+    </button>
+    <button type="submit" formnovalidate name="{% if admin_reset %}operation{% else %}action{% endif %}" value="reset_viewing"
+            class="rounded-lg border border-edge px-3 py-1 font-semibold">
+      {% translate "Удалить историю просмотров" %}
+    </button>
+  </div>
+</dialog>

@@ -30,7 +30,7 @@ from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
     PLAN_OPERATIONS, parse_viewing_priority,
     CLIENT_VIEWING_OPERATIONS, CONTAINER_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive, episode_air_date, episode_viewing_history,
-    has_live_playback, update_viewing, viewing_state,
+    has_live_playback, reset_viewing_history, update_viewing, viewing_state,
 )
 from integrations.models import jellyfin_item_url
 
@@ -700,6 +700,12 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
+    if request.method == "POST" and request.POST.get("action") == "reset_viewing":
+        try:
+            reset_viewing_history(request.user, media)
+        except ViewingPlaybackActive:
+            messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
+        return redirect(detail_url)
     if request.method == "POST" and request.POST.get("action") == "update_viewing":
         operation = request.POST.get("viewing_operation")
         raw_priority = request.POST.get("priority") if operation in PLAN_OPERATIONS else None

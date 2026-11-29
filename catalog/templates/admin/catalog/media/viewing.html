@@ -3,7 +3,7 @@
 
 {% block extrahead %}
   {{ block.super }}
-  <script src="{% static 'shared/viewing_date.js' %}" defer></script>
+  <script src="{% static 'shared/viewing_date.js' %}?v=2" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -36,6 +36,8 @@
       </select>
       {% include "client/viewing_date_field.html" with viewing=state input_class=form_classes.text_input only %}
       <button class="{{ form_classes.button }}" type="submit">{% translate "Сохранить" %}</button>
+      {% include "client/viewing_reset_button.html" with viewing=state only %}
+      {% include "client/viewing_reset_dialog.html" with admin_reset=True only %}
     </form>
   {% endif %}
   {% if children %}

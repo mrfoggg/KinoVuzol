@@ -14,6 +14,17 @@
     document.querySelectorAll("[data-viewing-operation]").forEach(updateDateField);
   }
 
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-viewing-reset-toggle], [data-viewing-reset-close]");
+    if (!button) return;
+
+    const dialog = document.getElementById(button.getAttribute("commandfor"));
+    if (!dialog) return;
+
+    event.preventDefault();
+    if (button.hasAttribute("data-viewing-reset-toggle")) dialog.showModal();
+    else dialog.close();
+  });
   document.addEventListener("change", (event) => {
     if (event.target.matches("[data-viewing-operation]")) updateDateField(event.target);
   });
