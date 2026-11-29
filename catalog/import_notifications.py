@@ -1,0 +1,200 @@
+import time
+from datetime import timedelta
+
+from celery import states
+from celery.result import result_from_tuple
+from django.http import JsonResponse
+from django.shortcuts import render
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_POST
+from redis.exceptions import RedisError
+
+from integrations.jellyfin_import import JellyfinAuthorizationError
+from kinovuzol.celery import app
+
+
+SESSION_KEY = "catalog_pending_imports"
+
+
+def parent_task_ids(result):
+    parent = result.parent
+    while parent is not None:
+        yield parent.id
+        parent = parent.parent
+
+
+def track_import(request, result, provider, title, *, bulk=False, staged=False, refresh_path=""):
+    pending = request.session.get(SESSION_KEY, {})
+    pending[result.id] = {
+        "provider": str(provider), "title": str(title), "queued_at": time.time(),
+        "parent_ids": list(parent_task_ids(result)), "bulk": bulk, "staged": staged, "refresh_path": refresh_path,
+    }
+    request.session[SESSION_KEY] = pending
+
+
+def is_full_detail_get(request):
+    return request.method == "GET" and not any(
+        request.headers.get(header) == "1" for header in ("X-Media-Detail-Fragment", "X-Catalog-Fragment")
+    )
+
+
+def page_refresh_pending(request, *, path=None):
+    path = request.path if path is None else path
+    return any(
+        item.get("refresh_path") == path
+        for item in request.session.get(SESSION_KEY, {}).values()
+    )
+
+
+def chain_status(result, parent_ids):
+    status = result.state
+    # Если первый шаг упал, у последнего шага может не быть результата.
+    # If the first step fails, the last step may have no result.
+    if status not in states.READY_STATES:
+        for parent_id in parent_ids:
+            parent_status = app.AsyncResult(parent_id).state
+            if parent_status in {states.FAILURE, states.REVOKED}:
+                return parent_status
+    return status
+
+
+def bulk_task_statuses(batch):
+    for saved_result in batch["imports"]:
+        child = result_from_tuple(saved_result, app=app)
+        yield child, chain_status(child, parent_task_ids(child))
+
+
+def bulk_status(batch, task_statuses, *, allow_partial=False):
+    failed = batch["dispatch_failed"]
+    unfinished = False
+    warnings = 0
+    for child, status in task_statuses:
+        if status not in states.READY_STATES:
+            unfinished = True
+        elif status != states.SUCCESS:
+            if allow_partial:
+                warnings += 1
+            else:
+                failed = True
+        elif allow_partial and isinstance(child.result, dict):
+            warnings += child.result.get("warnings", 0)
+    if unfinished:
+        return states.STARTED, 0
+    return (states.FAILURE if failed else states.SUCCESS), warnings
+
+
+def update_stages(batch, task_statuses):
+    grouped = {}
+    for child, status in task_statuses:
+        label = batch.get("stages", {}).get(child.id)
+        if label:
+            grouped.setdefault(label, []).append(status)
+    stages = []
+    for label, statuses in grouped.items():
+        if any(status in {states.FAILURE, states.REVOKED} for status in statuses):
+            message = _("Ошибка")
+        elif all(status == states.SUCCESS for status in statuses):
+            message = _("Завершено")
+        elif label == "IMDb" and all(
+            status in states.READY_STATES for key, values in grouped.items() if key != label for status in values
+        ):
+            message = _("Обновляются рейтинги IMDb")
+        else:
+            message = _("В ожидании или в процессе")
+        stages.append({
+            "label": "TheTVDB" if label == "tvdb" else label.upper() if label == "tmdb" else label,
+            "message": message,
+            "notify": label == "IMDb" and message == _("Обновляются рейтинги IMDb")
+            or any(status in {states.FAILURE, states.REVOKED} for status in statuses)
+            or all(status == states.SUCCESS for status in statuses),
+        })
+    if batch["dispatch_failed"]:
+        stages.append({"label": "", "message": _("Часть задач не удалось поставить в очередь.")})
+    return stages
+
+
+@require_POST
+def import_notifications(request):
+    pending = request.session.get(SESSION_KEY, {})
+    notifications = []
+    progress = []
+    queued = []
+    client = request.headers.get("X-Import-Progress") == "1"
+    remaining = {}
+    expires = app.conf.result_expires
+    if isinstance(expires, timedelta):
+        expires = expires.total_seconds()
+    cutoff = time.time() - expires if expires else None
+    for task_id, item in pending.items():
+        if client != bool(item.get("staged")):
+            remaining[task_id] = item
+            continue
+        is_page_refresh = client and item.get("refresh_path")
+        if is_page_refresh and not item.get("queued_notified"):
+            # Показываем постановку даже для задач, завершившихся до первого опроса.
+            # Show the queue confirmation even when the task finishes before the first poll.
+            queued.append({
+                "id": task_id, "title": item["title"],
+                "message": _("Обновление поставлено в очередь."),
+            })
+            item = {**item, "queued_notified": True}
+        warnings = 0
+        stages = []
+        waiting_for_tasks = False
+        try:
+            result = app.AsyncResult(task_id)
+            status = chain_status(result, item.get("parent_ids", []))
+            # Берём тип ошибки из результата задачи. Текст журнала в админку не передаём.
+            jellyfin_auth_failed = status == states.FAILURE and isinstance(
+                result.result, JellyfinAuthorizationError,
+            )
+            if status == states.SUCCESS and item.get("bulk"):
+                batch = result.result
+                task_statuses = list(bulk_task_statuses(batch))
+                status, warnings = bulk_status(batch, task_statuses, allow_partial=item["provider"] == "Jellyfin")
+                waiting_for_tasks = status not in states.READY_STATES
+                if item.get("staged"):
+                    stages = update_stages(batch, task_statuses)
+        except RedisError:
+            # При перезапуске Redis оставляем уведомление до следующей проверки.
+            # If Redis restarts, keep the notification pending until the next check.
+            remaining[task_id] = item
+            continue
+        if status == states.SUCCESS and warnings:
+            message = _("Импорт завершён с предупреждениями: %(provider)s — %(title)s. Предупреждений: %(count)s. Подробности в журнале Celery.")
+        elif status == states.SUCCESS:
+            message = _("Импорт завершён: %(provider)s — %(title)s.")
+        elif jellyfin_auth_failed:
+            message = _("Jellyfin отклонил API-ключ. Проверьте его в настройках.")
+        elif status in {states.FAILURE, states.REVOKED}:
+            message = _("Импорт не завершён: %(provider)s — %(title)s. Подробности в журнале Celery.")
+        elif not waiting_for_tasks and status == states.PENDING and cutoff is not None and item["queued_at"] < cutoff:
+            message = _("Статус импорта недоступен: %(provider)s — %(title)s.")
+        else:
+            remaining[task_id] = item
+            if item.get("staged"):
+                progress.append({
+                    "id": task_id, "title": item["title"], "stages": stages,
+                    "message": "" if is_page_refresh else (
+                        _("Обновление в процессе.") if stages else _("Обновление поставлено в очередь.")
+                    ),
+                })
+            continue
+        notifications.append({
+            "id": task_id, "title": item["title"], "stages": stages,
+            "success": status == states.SUCCESS,
+            "warning": status == states.SUCCESS and warnings > 0,
+            "message": message % {**item, "count": warnings},
+        })
+
+    if queued or notifications:
+        request.session[SESSION_KEY] = remaining
+    if client:
+        return JsonResponse({"queued": queued, "progress": progress, "notifications": notifications,
+                             "refresh_paths": [item["refresh_path"] for item in remaining.values() if item.get("refresh_path")],
+                             "keep_polling": any(item.get("staged") for item in remaining.values())})
+    return render(request, "admin/import_notifications.html", {
+
+        "keep_polling": any(not item.get("staged") for item in remaining.values()),
+        "notifications": notifications,
+    })

@@ -1,0 +1,44 @@
+{% load i18n %}
+
+<div class="space-y-10">
+  {% for group in dashboard_groups %}
+    <section aria-labelledby="dashboard-group-{{ forloop.counter }}" class="space-y-6">
+      <h2 id="dashboard-group-{{ forloop.counter }}" class="border-b border-edge pb-2 text-2xl font-semibold tracking-tight">{{ group.title }}</h2>
+      {% for shelf in group.shelves %}
+        <section aria-labelledby="{{ shelf.key }}" class="min-w-0 space-y-3">
+          <h3 id="{{ shelf.key }}" class="text-lg font-medium">{{ shelf.title }}</h3>
+          {% if shelf.cards %}
+            <ul tabindex="0" aria-labelledby="{{ shelf.key }}"
+                class="flex snap-x gap-4 overflow-x-auto px-1 pt-1 pb-3">
+              {% for card in shelf.cards %}
+                <li class="shrink-0 snap-start {% if shelf.wide %}w-64 sm:w-80{% else %}w-32 sm:w-40{% endif %}">
+                  <a href="{{ card.url }}" class="group block rounded-lg hover:text-mint">
+                    <div class="relative grid place-items-center overflow-hidden rounded-lg border border-edge bg-panel group-hover:border-mint {% if shelf.wide %}aspect-video{% else %}aspect-[2/3]{% endif %}">
+                      {% if card.image %}
+                        <img src="{{ card.image }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
+                      {% else %}
+                        {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True only %}
+                      {% endif %}
+                      {% include "client/catalog_watch_progress.html" with progress=card.watch_progress only %}
+                    </div>
+                    <p class="mt-2 truncate text-sm font-semibold">{{ card.title }}</p>
+                    {% if card.subtitle or card.year %}
+                      <p class="mt-1 truncate text-xs text-muted">{{ card.subtitle|default:card.year }}</p>
+                    {% endif %}
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">
+              {% if shelf.key == "resume-movies" %}{% translate "Нет начатых фильмов." %}
+              {% elif shelf.key == "resume-episodes" %}{% translate "Нет начатых эпизодов." %}
+              {% elif shelf.key == "next-episode" %}{% translate "Пока нет следующего эпизода." %}
+              {% else %}{% translate "Пока нет недавно добавленных карточек." %}{% endif %}
+            </p>
+          {% endif %}
+        </section>
+      {% endfor %}
+    </section>
+  {% endfor %}
+</div>

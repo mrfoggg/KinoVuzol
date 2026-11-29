@@ -1,0 +1,81 @@
+{% load i18n %}
+<div data-media-detail{% if page_refresh_pending %} data-media-detail-refresh{% endif %}
+     data-media-detail-title="{{ section_title }} · KinoVuzol">
+
+{% for message in messages %}
+  <p role="status" class="mb-3 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">{{ message }}</p>
+{% endfor %}
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  {% if media_return_url %}
+    <a href="{{ media_return_url }}" class="text-mint hover:underline">{{ media_return_label }}</a>
+  {% else %}
+    <a href="{% url 'client_companies' %}" class="text-mint hover:underline">{% translate "К списку компаний" %}</a>
+  {% endif %}
+  {% include "client/languages.html" %}
+</div>
+
+<header class="relative flex flex-wrap items-center gap-5 rounded-2xl border border-edge bg-panel p-5 sm:gap-8 sm:p-8">
+  {% if company_logo %}
+    <div class="w-40 shrink-0 overflow-hidden rounded-xl border border-edge bg-canvas sm:w-48">
+      {% translate "Увеличить логотип" as open_label %}
+      {% include "client/movie_image_thumbnail.html" with image=company_logo name=section_title open_label=open_label image_class="h-20 w-full bg-white object-contain p-2" only %}
+    </div>
+  {% endif %}
+  <h1 class="min-w-0 pe-8 text-3xl font-semibold tracking-tight break-words md:text-4xl">{{ section_title }}</h1>
+  <form method="post" class="absolute top-2 right-2">
+    {% csrf_token %}
+    {% translate "Обновить данные компании" as refresh_label %}
+    <button type="submit" aria-label="{{ refresh_label }}" title="{{ refresh_label }}"{% if company_refresh_unavailable %} disabled aria-describedby="company-refresh-reason"{% else %} data-page-refresh{% if page_refresh_pending %} disabled{% endif %}{% endif %}
+            class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-mint enabled:hover:border-mint disabled:opacity-50">
+      <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.75"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 8a8 8 0 0 0-13-2L4 9m0 0h5M4 9V4m0 12a8 8 0 0 0 13 2l3-3m0 0h-5m5 0v5"/>
+      </svg>
+    </button>
+  </form>
+  {% if company_refresh_unavailable %}
+    <p id="company-refresh-reason" class="basis-full text-sm text-muted">{{ company_refresh_unavailable }}</p>
+  {% endif %}
+</header>
+
+{% if company_profiles %}
+  <section class="mt-6 space-y-3" aria-labelledby="company-profile">
+    <h2 id="company-profile" class="text-xl font-semibold">{% translate "О компании" %}</h2>
+    {% for profile in company_profiles %}
+      <section class="space-y-3 rounded-xl border border-edge bg-panel p-4">
+        <h3 class="font-semibold text-mint">{{ profile.label }}{% if profile.name != section_title %} · {{ profile.name }}{% endif %}</h3>
+        {% if profile.description %}<p class="whitespace-pre-line break-words">{{ profile.description }}</p>{% endif %}
+        {% if profile.fields %}
+          <dl class="grid gap-3 sm:grid-cols-2">
+            {% for label, value in profile.fields %}
+              <div class="min-w-0 break-words">
+                <dt class="text-sm text-muted">{{ label }}</dt>
+                <dd>{{ value }}</dd>
+              </div>
+            {% endfor %}
+          </dl>
+        {% endif %}
+        {% if profile.website %}
+          <a href="{{ profile.website }}" target="_blank" rel="noopener noreferrer" class="text-mint hover:underline">{% translate "Официальный сайт" %} <span aria-hidden="true">↗</span></a>
+        {% endif %}
+      </section>
+    {% endfor %}
+  </section>
+{% endif %}
+
+<section class="mt-6 space-y-6" aria-labelledby="company-works">
+  <h2 id="company-works" class="text-xl font-semibold">{% translate "Работы компании" %}</h2>
+  {% if company_kinds %}
+    <nav class="flex flex-wrap gap-2" aria-labelledby="company-works">
+      {% for kind, label in company_kinds %}
+        <a href="{% querystring kind=kind %}#company-works"{% if kind == selected_company_kind %} aria-current="true"{% endif %}
+           class="rounded-lg border border-edge px-3 py-2 text-sm text-muted hover:text-ink aria-[current=true]:border-mint aria-[current=true]:text-mint">{{ label }}</a>
+      {% endfor %}
+    </nav>
+    {% include "client/series_list.html" %}
+  {% else %}
+    <p class="text-muted">{% translate "У компании пока нет связанных фильмов, сериалов или сезонов." %}</p>
+  {% endif %}
+</section>
+</div>

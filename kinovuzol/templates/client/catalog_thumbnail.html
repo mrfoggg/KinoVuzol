@@ -1,0 +1,19 @@
+{% load i18n %}
+{% if series.poster %}
+  {% if series.detail_url %}
+    {% include "client/movie_catalog_poster.html" %}
+  {% else %}
+    <img src="{{ series.poster }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
+  {% endif %}
+{% else %}
+  {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True only %}
+  <span class="sr-only">{% if is_episodes or series.is_episode %}{% translate "Нет кадра" %}{% else %}{% translate "Нет постера" %}{% endif %}</span>
+{% endif %}
+{% if series.is_favorite %}
+  {% translate "В избранном" as favorite_label %}
+  <span class="absolute top-1 z-10 inline-flex items-center justify-center rounded bg-canvas/95 px-0.5 text-sm leading-none text-amber-300 {% if series_view == 'grid' %}left-1/2 -translate-x-1/2{% else %}left-1{% endif %}" title="{{ favorite_label }}">
+    <span aria-hidden="true">★</span>
+    <span class="sr-only">{{ favorite_label }}</span>
+  </span>
+{% endif %}
+{% include "client/catalog_watch_progress.html" with progress=series.watch_progress only %}

@@ -1,0 +1,66 @@
+{% load i18n %}
+<h3 class="mb-2 font-semibold">{% translate "Фильмография от провайдеров" %}</h3>
+<nav class="mb-3 flex flex-wrap gap-3" aria-label="{% translate 'Провайдер фильмографии' %}">
+  {% querystring filmography_provider=None as all_providers_url %}
+  <a class="text-primary-600 hover:underline dark:text-primary-500" href="{{ all_providers_url|default:'?' }}"
+     {% if not filmography_provider %}aria-current="page"{% endif %}>{% translate "Все провайдеры" %}</a>
+  {% for value, label in filmography_providers %}
+    <a class="text-primary-600 hover:underline dark:text-primary-500" href="{% querystring filmography_provider=value %}"
+       {% if filmography_provider == value %}aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+<nav class="mb-3 flex flex-wrap gap-2" aria-label="{% translate 'Наличие в библиотеке' %}">
+  {% for value, label in filmography_library_filters %}
+    <a href="{% querystring filmography_library=value %}"
+       {% if filmography_library == value %}aria-current="page"{% endif %}
+       class="rounded-default border px-3 py-1.5
+              {% if filmography_library == value %}border-primary-600 bg-primary-600 text-white
+              {% else %}border-base-200 hover:bg-base-100 dark:border-base-700 dark:hover:bg-base-800{% endif %}">
+      {{ label }}
+    </a>
+  {% endfor %}
+</nav>
+{% if external_filmography %}
+  <div class="overflow-x-auto">
+    <table class="w-full text-left">
+      <thead>
+        <tr>
+          <th scope="col" class="p-2">{% translate "Название" %}</th>
+          <th scope="col" class="p-2">{% translate "Роль" %}</th>
+          <th scope="col" class="p-2">{% translate "Провайдер" %}</th>
+          <th scope="col" class="p-2">{% translate "Библиотека" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in external_filmography %}
+          <tr class="border-t border-base-200 dark:border-base-700">
+            <td class="p-2">
+              {% if row.title_url %}
+                <a href="{{ row.title_url }}" class="text-primary-600 hover:underline dark:text-primary-500">
+              {% endif %}
+              {% if row.title %}{{ row.title }}{% else %}{{ row.work.get_kind_display }} #{{ row.work.external_id }}{% endif %}
+              {% if row.title_url %}</a>{% endif %}
+              {% if row.work.year %}({{ row.work.year|stringformat:"d" }}){% endif %}
+              <div class="text-sm">{{ row.work.get_kind_display }}</div>
+            </td>
+            <td class="p-2">
+              {{ row.role|default:"—" }}
+              {% if row.department %}<div class="text-sm">{{ row.department }}</div>{% endif %}
+            </td>
+            <td class="p-2">{{ row.work.get_provider_display }}</td>
+            <td class="p-2">
+              {% if row.url %}
+                <a class="text-primary-600 hover:underline dark:text-primary-500"
+                   href="{{ row.url }}">{% translate "В библиотеке KinoVuzol" %}</a>
+              {% else %}—{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% elif filmography_library %}
+  <p>{% translate "Нет работ, соответствующих фильтрам." %}</p>
+{% else %}
+  <p>{% translate "Для выбранных провайдеров пока нет загруженных работ." %}</p>
+{% endif %}

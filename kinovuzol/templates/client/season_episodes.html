@@ -1,0 +1,25 @@
+{% load i18n %}
+
+<section aria-labelledby="season-episodes-heading"{% if field %} data-movie-field="episodes" data-cover-menu-frame="episodes"{% endif %} class="relative min-w-0">
+  <div class="mb-3 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+    <h2 id="season-episodes-heading" class="text-lg font-semibold">{% translate "Эпизоды" %}</h2>
+    {% for option in field.options %}
+      <span data-provider-value="{{ option.code }}"{% if not option.selected %} hidden{% endif %}
+            class="text-sm font-medium text-mint">{{ option.label }}</span>
+    {% endfor %}
+  </div>
+  {% if field %}
+    <input type="hidden" name="present_episodes" value="1">
+    {% include "client/movie_cover_menu.html" with field=field name="episodes" only %}
+    {% for option in field.options %}
+      <div data-provider-value="{{ option.code }}"{% if not option.selected %} hidden{% endif %}>
+        {% include "client/season_episode_rows.html" with episodes=option.value only %}
+      </div>
+    {% endfor %}
+    <p data-no-selection{% if field.visible %} hidden{% endif %} class="rounded-xl border border-edge bg-panel p-3 text-sm text-muted">
+      {% translate "Для этого поля не выбраны провайдеры." %}
+    </p>
+  {% else %}
+    {% include "client/season_episode_rows.html" with episodes=local_episodes only %}
+  {% endif %}
+</section>

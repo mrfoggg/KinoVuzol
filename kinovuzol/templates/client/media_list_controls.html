@@ -1,0 +1,12 @@
+{% load i18n %}
+<div class="mt-3 flex flex-wrap items-start gap-2">
+  <button type="submit" form="media-favorite-form" name="operation" value="{% if is_favorite %}remove{% else %}add{% endif %}"
+          class="rounded-lg border border-edge bg-canvas/90 px-3 py-2 text-sm text-mint hover:border-mint">
+    <span aria-hidden="true">{% if is_favorite %}★{% else %}☆{% endif %}</span>
+    {% if is_favorite %}{% translate "Убрать из избранного" %}{% else %}{% translate "В избранное" %}{% endif %}
+  </button>
+  <button type="button" data-media-lists-toggle aria-haspopup="dialog" aria-controls="media-lists-dialog"
+          class="rounded-lg border border-edge bg-canvas/90 px-3 py-2 text-sm hover:border-mint">
+    {% translate "Списки" %}
+  </button>
+</div>

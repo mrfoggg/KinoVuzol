@@ -1,0 +1,36 @@
+{% load i18n %}
+<form method="get"{% if catalog_anchor %} action="{{ catalog_anchor }}"{% endif %} class="mt-3 grid gap-3" data-role-options="catalog-role-options">
+  <input type="hidden" name="filter" value="roles">
+  {% for key, values in preserved_person_query %}
+    {% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  {% endfor %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="catalog-role">{% translate "Роль" %}</label>
+      <select id="catalog-role" name="person_role" data-role-owner class="mt-2 w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink">
+        <option value="">{% translate "Любая роль" %}</option>
+        {% for code, role in person_filter.role_choices.items %}
+          <option value="{{ code }}"{% if code == person_filter.role %} selected{% endif %}>{{ role.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="catalog-role-person">{% translate "Человек" %}</label>
+      <select id="catalog-role-person" name="person" data-role-select{% if not person_filter.selected_people %} disabled{% endif %}
+              class="mt-2 w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink">
+        <option value="">{% translate "Все люди" %}</option>
+        {% for id, name in person_filter.selected_people %}
+          <option value="{{ id }}"{% if id == person_filter.selection %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <button type="submit" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Применить" %}</button>
+    {% if person_filter.role or person_filter.selection %}
+      {% querystring person=None person_role=None as reset_url %}
+      <a class="text-muted hover:underline" href="{{ reset_url }}{{ catalog_anchor }}">{% translate "Сбросить фильтр" %}</a>
+    {% endif %}
+  </div>
+</form>
+{{ person_filter.role_choices|json_script:"catalog-role-options" }}

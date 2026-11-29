@@ -1,0 +1,133 @@
+{% load i18n %}
+{% translate "Увеличить постер" as open_label %}
+{% translate "Закрыть постер" as close_label %}
+{% translate "Постер" as poster_label %}
+
+<div class="flex flex-col gap-2 w-full">
+  {% if tvdb_source %}
+    <p>{% translate "Источник данных" %} — <a class="text-primary-600 dark:text-primary-500" href="{{ tvdb_source }}">TheTVDB</a>.</p>
+  {% endif %}
+  {% if provider_poster %}
+    {% include "admin/catalog/media/image_preview.html" with thumbnail_url=provider_poster large_url=provider_poster name=poster_label size=154 height=231 open_label=open_label close_label=close_label only %}
+  {% endif %}
+  {% if logo_images %}
+    {% translate "Логотип" as logo_label %}
+    {% translate "Увеличить логотип" as open_logo_label %}
+    {% translate "Закрыть логотип" as close_logo_label %}
+    <div>
+      <div class="mb-2 flex flex-wrap items-center gap-3">
+        <p class="font-semibold">{% translate "Логотипы" %}</p>
+        {% if delete_logos_url %}
+          <a href="{{ delete_logos_url }}" class="text-red-700 dark:text-red-400 underline">{% translate "Удалить все логотипы" %}</a>
+        {% endif %}
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {% for logo in logo_images %}
+          <div class="rounded-default border border-base-200 bg-base-100 p-3 dark:border-base-700 dark:bg-base-800">
+            {% include "admin/catalog/media/image_preview.html" with thumbnail_url=logo.thumbnail_url|default:logo.url large_url=logo.url name=logo_label size=200 open_label=open_logo_label close_label=close_logo_label only %}
+            {% if logo.language or logo.rating != None %}
+              <p>
+                {{ logo.language|default_if_none:"" }}
+                {% if logo.rating != None %}
+                  {% if logo.language %} · {% endif %}{% translate "Оценка" %} {{ logo.rating }}
+                {% endif %}
+              </p>
+            {% endif %}
+            {% if logo.delete_url %}
+              <a href="{{ logo.delete_url }}" class="text-red-700 dark:text-red-400 underline">{% translate "Удалить логотип" %}</a>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+  {% if landscape_images %}
+    {% translate "Горизонтальное изображение" as landscape_label %}
+    {% translate "Увеличить горизонтальное изображение" as open_landscape_label %}
+    {% translate "Закрыть горизонтальное изображение" as close_landscape_label %}
+    <div x-data="{
+      type: '', text: '',
+      matches(item) {
+        return (!this.type || item.dataset.imageType === this.type) &&
+               (!this.text || item.dataset.imageText === this.text);
+      }
+    }">
+      <div class="flex flex-wrap items-center gap-3">
+        <p class="font-semibold">{% translate "Горизонтальные изображения" %}</p>
+        {% if delete_landscape_images_url %}
+          <a href="{{ delete_landscape_images_url }}" class="text-red-700 dark:text-red-400 underline">{% translate "Удалить все изображения" %}</a>
+        {% endif %}
+      </div>
+      <div class="flex flex-wrap gap-3 my-2">
+        {% for field in landscape_filters %}
+          <div>
+            <label for="{{ field.id_for_label }}" class="block font-semibold mb-2 text-sm text-font-important-light dark:text-font-important-dark">
+              {{ field.label }}
+            </label>
+            {{ field }}
+          </div>
+        {% endfor %}
+      </div>
+      <div x-ref="images" class="flex flex-wrap gap-2">
+        {% for image in landscape_images %}
+          <div data-image-type="{{ image.type }}" data-image-text="{{ image.text }}" x-show="matches($el)">
+            {% include "admin/catalog/media/image_preview.html" with thumbnail_url=image.thumbnail large_url=image.url name=landscape_label size=320 height=180 open_label=open_landscape_label close_label=close_landscape_label only %}
+            <p>
+              {{ image.type_label }}
+              {% if image.language %} · {{ image.language }}{% endif %}
+              {% if image.rating != None %} · {% translate "Оценка" %} {{ image.rating }}{% endif %}
+            </p>
+            {% if image.delete_url %}
+              <a href="{{ image.delete_url }}" class="text-red-700 dark:text-red-400 underline">{% translate "Удалить изображение" %}</a>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+      <p x-cloak x-show="!Array.from($refs.images.children).some(item => matches(item))" role="status">
+        {% translate "Нет изображений по выбранным фильтрам." %}
+      </p>
+    </div>
+  {% endif %}
+  {% for entry in translations %}
+    <details class="border border-base-200 dark:border-base-700 rounded-default p-3"{% if forloop.first %} open{% endif %}>
+      <summary class="cursor-pointer font-semibold">{{ entry.get_language_display }}</summary>
+      <dl class="flex flex-col gap-3 mt-3">
+        <div>
+          <dt class="font-semibold">{% translate "Название" %}</dt>
+          <dd lang="{{ entry.language }}">{{ entry.title }}</dd>
+        </div>
+        <div>
+          <dt class="font-semibold">{% translate "Описание" %}</dt>
+          <dd lang="{{ entry.language }}">{{ entry.overview|linebreaksbr|default:"—" }}</dd>
+        </div>
+        {% if show_genres %}
+        <div>
+          <dt class="font-semibold">{% translate "Жанры" %}</dt>
+          <dd lang="{{ entry.language }}">
+            {% for genre in entry.genres %}{{ genre.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+          </dd>
+        </div>
+        {% endif %}
+        {% if show_poster and is_tmdb %}
+        <div>
+          <dt class="font-semibold">{% translate "Постер" %}</dt>
+          <dd>
+            {% if is_tmdb and entry.poster_path|first == "/" %}
+              {% with poster_path=entry.poster_path|urlencode %}
+                {% blocktranslate with title=entry.title asvar poster_name %}Постер «{{ title }}»{% endblocktranslate %}
+                <div class="mt-2">
+                  {% include "admin/catalog/media/image_preview.html" with thumbnail_url="https://image.tmdb.org/t/p/w154"|add:poster_path large_url="https://image.tmdb.org/t/p/original"|add:poster_path name=poster_name size=154 height=231 open_label=open_label close_label=close_label only %}
+                </div>
+              {% endwith %}
+            {% else %}
+              —
+            {% endif %}
+          </dd>
+        </div>
+        {% endif %}
+      </dl>
+    </details>
+  {% empty %}
+    <p>{% translate "Переводов пока нет." %}</p>
+  {% endfor %}
+</div>

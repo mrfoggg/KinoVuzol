@@ -1,0 +1,35 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block after_related_objects %}
+  {{ block.super }}
+  {% if original %}
+    <fieldset class="module">
+      <h2>{% if companies_from_show %}{% translate "Компании сериала" %}{% else %}{% translate "Компании" %}{% endif %}</h2>
+      {% if media_company_rows %}
+        <table class="w-full">
+          <thead>
+            <tr>
+              <th scope="col">{% translate "Компания" %}</th>
+              <th scope="col">{% translate "Роль" %}</th>
+              <th scope="col">{% translate "Провайдер" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for company in media_company_rows %}
+              <tr>
+                <th scope="row">
+                  {% if company.url %}<a href="{{ company.url }}">{{ company.name }}</a>{% else %}{{ company.name }}{% endif %}
+                </th>
+                <td>{{ company.role }}</td>
+                <td>{{ company.provider }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="p-3">{% translate "Связанных компаний пока нет." %}</p>
+      {% endif %}
+    </fieldset>
+  {% endif %}
+{% endblock %}

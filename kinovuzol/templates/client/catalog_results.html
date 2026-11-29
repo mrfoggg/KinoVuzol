@@ -1,0 +1,11 @@
+{% load i18n %}
+
+{% if not series_list %}
+  <p class="text-muted">{% if is_viewing_history and selected_media_kind %}{% translate "Нет просмотров по выбранному типу контента." %}{% elif is_viewing_history %}{% translate "История просмотров пока пуста." %}{% elif is_watchlist and filters_active %}{% translate "Нет запланированных просмотров по выбранным фильтрам." %}{% elif is_watchlist %}{% translate "План просмотра пока пуст." %}{% elif is_favorites_catalog and filters_active %}{% translate "В избранном нет записей по выбранным фильтрам." %}{% elif is_favorites_catalog %}{% translate "В избранном пока ничего нет." %}{% elif is_custom_list_catalog and filters_active %}{% translate "В списке нет записей по выбранным фильтрам." %}{% elif is_custom_list_catalog %}{% translate "В списке пока ничего нет." %}{% elif is_mixed_filmography %}{% translate "Ничего не найдено." %}{% elif is_episodes and filters_active %}{% translate "Нет эпизодов по выбранным фильтрам." %}{% elif is_episodes %}{% translate "В каталоге пока нет эпизодов." %}{% elif is_movies and filters_active %}{% translate "Нет фильмов по выбранным фильтрам." %}{% elif is_movies %}{% translate "В каталоге пока нет фильмов." %}{% elif is_seasons and filters_active %}{% translate "Нет сезонов по выбранным фильтрам." %}{% elif is_seasons %}{% translate "В каталоге пока нет сезонов." %}{% elif filters_active %}{% translate "Нет сериалов по выбранным фильтрам." %}{% else %}{% translate "В каталоге пока нет сериалов." %}{% endif %}</p>
+{% elif series_view == "table" %}
+  {% include "client/series_table.html" %}
+{% else %}
+  {% include "client/series_cards.html" %}
+{% endif %}
+
+{% include "client/catalog_pagination.html" %}

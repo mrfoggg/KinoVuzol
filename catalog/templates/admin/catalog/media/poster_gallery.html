@@ -1,0 +1,17 @@
+{% load i18n %}
+
+{% translate "Увеличить постер" as open_label %}
+{% translate "Закрыть постер" as close_label %}
+<div class="flex flex-wrap items-start gap-2">
+  {% for image in images %}
+    {% blocktranslate with number=forloop.counter asvar poster_name %}Вариант постера №{{ number }}{% endblocktranslate %}
+    <div>
+      {% include "admin/catalog/media/image_preview.html" with thumbnail_url=image.thumbnail large_url=image.url name=poster_name size=96 height=144 open_label=open_label close_label=close_label only %}
+      {% if image.language %}
+        <div class="text-xs">{{ image.language }}</div>
+      {% endif %}
+    </div>
+  {% empty %}
+    —
+  {% endfor %}
+</div>

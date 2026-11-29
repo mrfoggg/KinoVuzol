@@ -1,0 +1,12 @@
+{% load i18n %}
+{% translate "Работы в съёмочной группе" as crew_title %}
+{% translate "Актёрские роли" as cast_title %}
+{% if crew %}
+  {% include "admin/catalog/person/credit_table.html" with title=crew_title rows=crew %}
+{% endif %}
+{% if cast %}
+  {% include "admin/catalog/person/credit_table.html" with title=cast_title rows=cast %}
+{% endif %}
+{% if not crew and not cast %}
+  <p>{% translate "В фильмографии пока нет доступных записей." %}</p>
+{% endif %}

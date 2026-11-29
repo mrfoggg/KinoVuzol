@@ -1,0 +1,31 @@
+{% load i18n %}
+<div id="directory-merge-confirmation">
+{% for message in messages %}
+  <p role="alert" class="mb-3 rounded-lg border border-edge bg-panel px-4 py-2">{{ message }}</p>
+{% endfor %}
+<form method="post"{% if not merge_people %} target="_blank" rel="noopener"{% endif %} class="max-w-2xl rounded-xl border border-edge bg-panel p-5">
+  {% csrf_token %}
+  <input type="hidden" name="confirm_merge" value="1">
+  <p class="mb-4 text-muted">
+    {% if merge_people %}
+      {% translate "Привязки и роли перейдут в выбранную карточку. Остальные карточки людей будут удалены." %}
+    {% else %}
+      {% translate "Привязки и роли перейдут в выбранную компанию. Остальные внутренние карточки компаний будут удалены." %}
+    {% endif %}
+  </p>
+  <fieldset class="mb-4">
+    <legend class="mb-2 font-semibold">{% translate "Какую карточку оставить?" %}</legend>
+    {% for item in merge_items %}
+      <input type="hidden" name="{{ action_checkbox_name }}" value="{{ item.pk }}">
+      <label class="flex items-center gap-2 py-2">
+        <input type="radio" name="merge_target" value="{{ item.pk }}" required class="accent-mint">
+        <span>{{ item.name }}{% for card in item.provider_cards.all %} · {{ card.get_provider_display }} #{{ card.external_id }}{% if merge_people and card.imdb_id %} (IMDb {{ card.imdb_id }}){% endif %}{% endfor %}</span>
+      </label>
+    {% endfor %}
+  </fieldset>
+  <div class="flex flex-wrap items-center gap-3">
+    <button type="submit" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Подтвердить объединение" %}</button>
+    <a data-merge-cancel class="text-muted hover:underline" href="{{ request.get_full_path }}">{% translate "Назад" %}</a>
+  </div>
+</form>
+</div>

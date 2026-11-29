@@ -1,0 +1,325 @@
+@import "tailwindcss" source(none);
+@source "../kinovuzol/templates/client";
+
+@theme {
+  --color-canvas: #101315;
+  --color-panel: #171c1e;
+  --color-edge: #333d3f;
+  --color-ink: #edf5f3;
+  --color-muted: #a7b8b7;
+  --color-mint: #a4f3d6;
+  --color-mint-hover: #c0fbe6;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  :focus-visible { outline: 2px solid var(--color-mint); outline-offset: 3px; }
+}
+
+@layer components {
+  .client-field input {
+    @apply mt-2 w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink;
+  }
+
+  .client-link {
+    @apply flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted hover:bg-edge hover:text-ink;
+  }
+
+  .client-link[aria-current="page"] {
+    @apply bg-mint/10 text-mint;
+  }
+}
+
+form[data-role-options] .select2-container {
+  margin-top: 0.5rem;
+}
+
+.select2-container--default .select2-selection--single {
+  height: auto;
+  min-height: 2.875rem;
+  border: 1px solid var(--color-edge);
+  border-radius: 0.75rem;
+  background: var(--color-canvas);
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+  padding: 0.75rem 2rem 0.75rem 1rem;
+  color: var(--color-ink);
+  line-height: 1.25rem;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__arrow {
+  top: 50%;
+  translate: 0 -50%;
+  right: 0.5rem;
+}
+
+.select2-container--default.select2-container--disabled .select2-selection--single {
+  background: var(--color-panel);
+}
+
+.select2-container--default.select2-container--disabled .select2-selection__rendered {
+  color: var(--color-muted);
+}
+
+.select2-dropdown {
+  border-color: var(--color-edge);
+  background: var(--color-panel);
+  color: var(--color-ink);
+}
+
+.select2-container--default .select2-search--dropdown .select2-search__field {
+  border: 1px solid var(--color-edge);
+  border-radius: 0.375rem;
+  background: var(--color-canvas);
+  padding: 0.375rem 0.5rem;
+}
+
+.select2-container--default .select2-results__option[aria-selected="true"] {
+  background: var(--color-edge);
+}
+
+.select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background: var(--color-mint);
+  color: var(--color-canvas);
+}
+
+[data-nav-collapsed] #client-sidebar {
+  @apply px-2;
+}
+
+[data-nav-collapsed] #client-sidebar nav {
+  @apply flex-row flex-wrap items-center gap-2 md:flex-col md:flex-nowrap md:items-stretch md:gap-4;
+}
+
+[data-nav-collapsed] [data-sidebar-header] {
+  @apply md:flex-col md:items-center;
+}
+
+[data-nav-collapsed] [data-nav-label] {
+  @apply sr-only;
+}
+
+[data-nav-collapsed] [data-now-playing-url] {
+  display: none;
+}
+
+[data-nav-collapsed] :is(.client-link, [data-sidebar-brand]) {
+  @apply min-h-10 min-w-10 justify-center px-2;
+}
+
+[data-nav-collapsed] [data-sidebar-account] {
+  @apply border-t-0 pt-0 md:border-t md:pt-3;
+}
+
+.movie-provider-status {
+  @apply fixed right-4 bottom-4 z-30 grid min-h-10 cursor-pointer items-center rounded-xl border border-mint/30 bg-panel px-3 py-2 text-start text-mint shadow-lg;
+  grid-template-columns: minmax(0, 1fr) auto;
+  transition: grid-template-columns 220ms ease;
+}
+
+.movie-provider-status:has([data-preview-mode]:not([hidden])) {
+  @apply border-amber-300/40 text-amber-200;
+}
+
+.movie-provider-status-text {
+  overflow: hidden;
+}
+
+.movie-provider-status-text > span {
+  transition: translate 220ms ease, opacity 180ms ease;
+}
+
+.movie-provider-status[aria-expanded="false"] {
+  grid-template-columns: minmax(0, 0fr) auto;
+}
+
+.movie-provider-status[aria-expanded="false"] .movie-provider-status-text > span {
+  translate: 1rem 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movie-provider-status,
+  .movie-provider-status-text > span {
+    transition: none;
+  }
+}
+
+.movie-cover-menu {
+  @apply pointer-events-none absolute inset-x-0 top-0 z-10 min-h-11;
+}
+
+.movie-cover-menu-toggle {
+  @apply pointer-events-auto sr-only;
+}
+
+.movie-cover-menu-content {
+  @apply min-h-11 p-2;
+}
+
+[data-cover-menu-frame="credits"] > .movie-cover-menu {
+  /* Оставляем 4.5 rem под две стрелки и 1.75 rem под отступ и зазор.
+     Reserve 4.5 rem for the two arrows and 1.75 rem for the padding and gap. */
+  inset-inline-end: 6.25rem;
+}
+
+[data-cover-menu-frame="credits"] .movie-cover-menu-content {
+  @apply px-4;
+}
+
+@media (any-pointer: coarse) {
+  .movie-cover-menu-toggle {
+    @apply not-sr-only;
+    @apply absolute top-1.5 right-1.5 z-10 grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint;
+  }
+
+  .movie-cover-menu-content,
+  [data-cover-menu-frame="credits"] .movie-cover-menu-content {
+    @apply pe-11;
+  }
+
+  :is([data-cover-text="overview"], [data-cover-menu-frame="title"] > h1) {
+    @apply pe-10;
+  }
+}
+
+[data-cover-menu-frame="overview"] > .movie-cover-menu {
+  @variant lg {
+    inset-inline-start: calc(min(46%, 24rem) + 1.25rem);
+  }
+}
+
+[data-cover-menu-frame="poster"]:not(:has(> [data-cover-placeholder])) > [data-movie-cover="poster"][hidden] ~ .movie-cover-menu {
+  @apply relative min-h-11 w-32;
+}
+
+.movie-cover-menu-panel {
+  @apply grid overflow-hidden rounded-xl bg-canvas/75 backdrop-blur-sm;
+  grid-template-rows: minmax(0, 0fr);
+  opacity: 0;
+  translate: 0 -0.5rem;
+  transition: grid-template-rows 180ms ease, opacity 180ms ease, translate 180ms ease;
+}
+
+.movie-cover-menu:has([aria-expanded="true"]) .movie-cover-menu-panel {
+  pointer-events: auto;
+  grid-template-rows: minmax(0, 1fr);
+  opacity: 1;
+  translate: 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movie-cover-menu-panel {
+    transition: none;
+  }
+}
+
+.movie-credit-section:not(:has([data-provider-value]:not([hidden]))) {
+  display: none;
+}
+
+.movie-cover {
+  --movie-cover-poster-width: 8rem;
+
+  @variant lg {
+    --movie-cover-poster-width: 18rem;
+  }
+
+  @variant xl {
+    --movie-cover-poster-width: 20rem;
+  }
+}
+
+.movie-cover:has([data-movie-cover="poster"]:not([hidden])) .movie-cover-footer {
+  @variant lg {
+    display: grid;
+    grid-template-columns: calc(var(--movie-cover-poster-width) + 1.25rem) minmax(0, 1fr);
+  }
+}
+
+.movie-cover:has([data-movie-cover="poster"]:not([hidden])) .movie-cover-footer [data-background-controls] {
+  @variant lg {
+    padding-inline-end: 0;
+  }
+}
+
+[data-credit-viewport] {
+  @apply select-none;
+}
+
+[data-credit-viewport]:not([data-credit-dragging]) {
+  cursor: grab;
+}
+
+[data-credit-viewport][data-credit-dragging],
+[data-credit-viewport][data-credit-dragging] button {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+[data-cover-menu-frame="background"] .movie-cover-menu {
+  @apply top-auto bottom-0 w-8 min-h-8;
+  inset-inline-end: auto;
+}
+
+[data-cover-menu-frame="background"] .movie-cover-menu:has([aria-expanded="true"]) {
+  @apply w-36 pb-9;
+}
+
+[data-cover-menu-frame="background"] .movie-cover-menu-toggle {
+  @apply not-sr-only;
+  @apply absolute inset-s-0 top-auto bottom-0 z-10 grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint;
+}
+
+[data-cover-menu-frame="background"] .movie-cover-menu-content {
+  @apply p-2;
+}
+
+[data-cover-menu-frame="background"] .movie-cover-menu-panel {
+  translate: 0 0.5rem;
+}
+
+[data-cover-menu-frame="background"] .movie-cover-menu:has([aria-expanded="true"]) .movie-cover-menu-panel {
+  translate: 0 0;
+}
+
+[data-cover-menu-frame="logo"] .movie-cover-menu:has([aria-expanded="true"]) {
+  min-width: min(16rem, calc(100vw - 4rem));
+}
+
+.movie-credit-caption {
+  @apply h-[4.5rem] overflow-hidden;
+}
+
+.movie-credit-name {
+  @apply truncate;
+}
+
+.movie-credit-role {
+  @apply line-clamp-2;
+}
+
+.movie-credit-caption-popup {
+  @apply pointer-events-none fixed z-30 max-h-[calc(100dvh-1rem)] min-h-[4.5rem] overflow-hidden rounded-b-lg border border-t-0 border-edge bg-canvas p-2 shadow-lg;
+}
+
+.movie-credit-caption-popup :is(.movie-credit-name, .movie-credit-role) {
+  @apply line-clamp-none whitespace-normal;
+  text-overflow: clip;
+}
+
+.movie-credit-card {
+  transition: scale 240ms cubic-bezier(.2, .75, .3, 1), box-shadow 240ms ease;
+}
+
+[data-credit-viewport]:not([data-credit-dragging]) .movie-credit-card:is(:hover, :focus-within) {
+  @apply relative z-10 shadow-lg;
+  scale: 1.14;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movie-credit-card {
+    transition: none;
+  }
+}

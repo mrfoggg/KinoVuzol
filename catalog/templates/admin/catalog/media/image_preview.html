@@ -1,0 +1,49 @@
+{% load i18n %}
+<span x-data="{ scrollPosition: null, originalSize: false }">
+  <button type="button" class="inline-flex cursor-zoom-in rounded-default focus-visible:outline-2"
+          aria-haspopup="dialog" aria-label="{{ open_label }}"
+          x-ref="thumbnail"
+          x-on:click="
+            scrollPosition = { left: window.scrollX, top: window.scrollY, behavior: 'instant' };
+            originalSize = false;
+            $refs.imageViewport.scrollTo(0, 0);
+            $refs.largePhoto.src = $refs.largePhoto.dataset.src;
+            $refs.photoDialog.showModal();
+            window.scrollTo(scrollPosition);
+          ">
+    <img src="{{ thumbnail_url }}" alt="" width="{{ size }}"{% if height %} height="{{ height }}"{% endif %} loading="lazy" decoding="async" class="rounded-default">
+  </button>
+  <dialog x-ref="photoDialog" aria-label="{{ name }}"
+          x-on:click.self="
+            const bounds = $el.getBoundingClientRect();
+            if ($event.clientX < bounds.left || $event.clientX >= bounds.right ||
+                $event.clientY < bounds.top || $event.clientY >= bounds.bottom) {
+              $el.close();
+            }
+          "
+          x-on:close="
+            $refs.thumbnail.focus({ preventScroll: true });
+            if (scrollPosition) window.scrollTo(scrollPosition);
+          "
+          style="position: fixed; inset: 50% auto auto 50%; translate: -50% -50%; margin: 0; width: max-content; max-width: 90vw; max-height: 90vh; overflow: hidden;"
+          class="rounded-default bg-white p-3 text-base-900 backdrop:bg-black/70 dark:bg-base-800 dark:text-white">
+    <div class="flex items-center justify-end gap-2 pb-2">
+      <button type="button" class="cursor-pointer rounded-default border px-2 py-1"
+              x-on:click="originalSize = !originalSize; $refs.imageViewport.scrollTo(0, 0)">
+        <span x-show="!originalSize">{% translate "Оригинальный размер" %}</span>
+        <span x-show="originalSize" x-cloak>{% translate "Вписать в окно" %}</span>
+      </button>
+      <button type="button" autofocus x-on:click="$refs.photoDialog.close()"
+              class="cursor-pointer rounded-default p-1 focus-visible:outline-2"
+              aria-label="{{ close_label }}">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <div x-ref="imageViewport" data-image-viewport style="max-width: calc(90vw - 2rem); max-height: calc(90vh - 5rem); overflow: auto;">
+      <img x-ref="largePhoto" data-pan-image x-bind:data-original="originalSize ? '' : null" draggable="false"
+           data-src="{{ large_url }}" alt="{{ name }}" decoding="async"
+           style="display: block; width: auto; height: auto; max-width: 100%; max-height: calc(90vh - 5rem);"
+           x-bind:style="originalSize ? { maxWidth: 'none', maxHeight: 'none' } : { maxWidth: '100%', maxHeight: 'calc(90vh - 5rem)' }">
+    </div>
+  </dialog>
+</span>

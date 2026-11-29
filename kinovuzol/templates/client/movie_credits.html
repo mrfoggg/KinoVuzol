@@ -1,0 +1,14 @@
+{% load i18n %}
+{% translate "Актёры" as cast_label %}
+{% translate "Съёмочная группа" as crew_label %}
+
+<fieldset id="movie-credits" data-movie-field="credits" data-cover-menu-frame="credits" class="relative min-w-0 rounded-xl border border-edge bg-panel p-4">
+  <legend class="px-2 font-semibold">{{ field.label }}</legend>
+  <input type="hidden" name="present_credits" value="1">
+  {% include "client/movie_cover_menu.html" with field=field name="credits" only %}
+  <p data-no-selection {% if field.visible %}hidden{% endif %} class="text-sm text-muted">{% translate "Для этого поля не выбраны провайдеры." %}</p>
+  <div class="space-y-5">
+    {% include "client/movie_credit_section.html" with field=field kind="cast" heading=cast_label credits_return_path=credits_return_path only %}
+    {% include "client/movie_credit_section.html" with field=field kind="crew" heading=crew_label credits_return_path=credits_return_path only %}
+  </div>
+</fieldset>

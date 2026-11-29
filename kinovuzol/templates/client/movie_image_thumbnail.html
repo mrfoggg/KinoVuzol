@@ -1,0 +1,13 @@
+{% load i18n %}
+<button type="button" data-image-preview data-image-src="{{ image.url }}" data-image-name="{{ name }}"
+        {% if poster_provider %}data-image-pinnable="poster" data-poster-provider="{{ poster_provider }}" data-poster-value="{{ image.value }}"{% if provider_selected and image.selected %} aria-current="true"{% endif %}{% endif %}
+        {% if background_provider %}data-image-pinnable="background" data-background-frame-provider="{{ background_provider }}"{% endif %}
+        aria-haspopup="dialog" aria-label="{{ open_label }}"
+        class="group relative block w-full cursor-zoom-in overflow-hidden rounded-md border border-edge bg-panel aria-[current=true]:border-mint">
+  <img src="{{ image.thumbnail }}" alt="" loading="lazy" decoding="async" class="{{ image_class }}">
+  {% if poster_provider or background_provider %}
+    <span class="pointer-events-none absolute inset-x-1 bottom-1 hidden rounded bg-canvas/90 px-1 py-0.5 text-center text-xs font-medium text-mint group-aria-[current=true]:block">
+      {% if poster_provider %}{% translate "Текущий постер" %}{% else %}{% translate "Основной кадр" %}{% endif %}
+    </span>
+  {% endif %}
+</button>

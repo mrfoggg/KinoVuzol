@@ -1,0 +1,25 @@
+{% load i18n %}
+
+{% if is_seasons %}
+  {% translate "Средний рейтинг эпизодов по IMDb" as imdb_rating_label %}
+{% else %}
+  {% translate "Рейтинг IMDb из 10" as imdb_rating_label %}
+{% endif %}
+{% translate "Рейтинг TMDB из 10" as tmdb_rating_label %}
+{% for provider in series.providers %}
+  {% if provider.code == 'imdb' %}
+    {% if not hide_imdb %}{% include "client/provider_badge.html" with rating_label=imdb_rating_label hide_rating=separate_public_ratings %}{% endif %}
+  {% elif provider.code == 'metacritic' %}
+    {% if not only_imdb %}
+      {% translate "Metacritic из 100" as metacritic_label %}
+      {% include "client/provider_badge.html" with rating_label=metacritic_label %}
+    {% endif %}
+  {% elif provider.code == 'rotten_tomatoes' %}
+    {% if not only_imdb %}
+      {% translate "Rotten Tomatoes, %" as tomatoes_label %}
+      {% include "client/provider_badge.html" with rating_label=tomatoes_label rating_suffix="%" %}
+    {% endif %}
+  {% elif not only_imdb %}
+    {% include "client/provider_badge.html" with rating_label=tmdb_rating_label hide_rating=separate_public_ratings %}
+  {% endif %}
+{% endfor %}

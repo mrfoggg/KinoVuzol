@@ -1,0 +1,34 @@
+{% extends "unfold/helpers/header.html" %}
+{% load i18n %}
+
+{% block userlinks %}
+  {{ block.super }}
+  {% get_available_languages as languages %}
+  {% get_language_info_list for languages as language_info %}
+  {% if not is_popup %}
+    {% get_current_language as current_language %}
+    <details class="relative shrink-0 ms-3">
+      <summary class="flex items-center gap-2 cursor-pointer rounded-default px-3 py-2 hover:bg-base-100 dark:hover:bg-base-800"
+               title="{% translate 'Язык интерфейса' %}">
+        <span class="material-symbols-outlined" aria-hidden="true">language</span>
+        <span class="sr-only">{% translate "Язык интерфейса" %}</span>
+        <span class="uppercase">{{ current_language }}</span>
+      </summary>
+      <form action="{% url 'set_language' %}" method="post"
+            class="absolute end-0 top-full z-50 w-44 rounded-default border border-base-200 bg-white p-1 shadow-lg dark:border-base-700 dark:bg-base-800">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% for language in language_info %}
+          <button type="submit" name="language" value="{{ language.code }}" lang="{{ language.code }}"
+                  class="flex w-full items-center justify-between gap-2 rounded-default px-3 py-2 text-start hover:bg-base-100 dark:hover:bg-base-700"
+                  {% if language.code == current_language %}aria-current="true"{% endif %}>
+            {{ language.name_local|capfirst }}
+            {% if language.code == current_language %}
+              <span class="material-symbols-outlined" aria-hidden="true">check</span>
+            {% endif %}
+          </button>
+        {% endfor %}
+      </form>
+    </details>
+  {% endif %}
+{% endblock %}

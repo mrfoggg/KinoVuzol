@@ -1,0 +1,90 @@
+{% load i18n %}
+<section class="mb-5 rounded-xl border border-edge bg-panel text-sm">
+  <div class="flex flex-wrap items-center gap-2 border-edge p-2{% if filter_tab != "closed" %} border-b{% endif %}">
+    <nav class="flex flex-wrap gap-1" aria-label="{% translate 'Фильтры' %}">
+      <a href="{% if filter_tab == "title" %}{% querystring filter='closed' %}{% else %}{% querystring filter='title' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "title" %}aria-current="true"{% endif %}
+         class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+        {% translate "Название и год" %}{% if has_title_filter %}<span aria-hidden="true"> ·</span>{% endif %}
+      </a>
+      {% if not is_saved_catalog %}
+        <a href="{% if filter_tab == "status" %}{% querystring filter='closed' %}{% else %}{% querystring filter='status' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "status" %}aria-current="true"{% endif %}
+           class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+          {% translate "Статус просмотра" %}{% if selected_statuses %} · {{ selected_statuses|length }}{% endif %}
+        </a>
+      {% endif %}
+      <a href="{% if filter_tab == "rating" %}{% querystring filter='closed' %}{% else %}{% querystring filter='rating' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "rating" %}aria-current="true"{% endif %}
+         class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+        {% translate "Диапазон рейтинга" %}{% if has_rating_filter %}<span aria-hidden="true"> ·</span>{% endif %}
+      </a>
+      <a href="{% if filter_tab == "jellyfin" %}{% querystring filter='closed' %}{% else %}{% querystring filter='jellyfin' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "jellyfin" %}aria-current="true"{% endif %}
+         class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+        Jellyfin{% if jellyfin_filter %}<span aria-hidden="true"> ·</span>{% endif %}
+      </a>
+      <a href="{% if filter_tab == "company" %}{% querystring filter='closed' %}{% else %}{% querystring filter='company' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "company" %}aria-current="true"{% endif %}
+         class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+        {% translate "Компания" %}{% if company_filter.selection %}<span aria-hidden="true"> ·</span>{% endif %}
+      </a>
+      <a href="{% if filter_tab == "people" %}{% querystring filter='closed' %}{% else %}{% querystring filter='people' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "people" %}aria-current="true"{% endif %}
+         class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+        {% translate "Люди" %}{% if person_filter.selection %}<span aria-hidden="true"> ·</span>{% endif %}
+      </a>
+      <a href="{% if filter_tab == "roles" %}{% querystring filter='closed' %}{% else %}{% querystring filter='roles' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "roles" %}aria-current="true"{% endif %}
+         class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+        {% translate "Роли" %}{% if person_filter.role %}<span aria-hidden="true"> ·</span>{% endif %}
+      </a>
+      {% if production_filter %}
+        <a href="{% if filter_tab == "production" %}{% querystring filter='closed' %}{% else %}{% querystring filter='production' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "production" %}aria-current="true"{% endif %}
+           class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+          {% translate "Статус производства" %}{% if production_filter.provider %}<span aria-hidden="true"> ·</span>{% endif %}
+        </a>
+      {% endif %}
+      <a href="{% if filter_tab == "sorting" %}{% querystring filter='closed' %}{% else %}{% querystring filter='sorting' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "sorting" %}aria-current="true"{% endif %}
+         class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+        {% translate "Сортировка" %}
+      </a>
+    </nav>
+    {% if is_seasons %}
+      {% if hide_season_zero %}
+        {% querystring season_zero=None as season_zero_url %}
+      {% else %}
+        {% querystring season_zero='hide' as season_zero_url %}
+      {% endif %}
+      <a href="{{ season_zero_url|default:request.path }}{{ catalog_anchor }}"
+         class="rounded-lg border border-edge px-3 py-2 text-muted hover:text-ink">
+        {% if hide_season_zero %}{% translate "Показать сезоны 0" %}{% else %}{% translate "Скрыть сезоны 0" %}{% endif %}
+      </a>
+    {% endif %}
+    {% include "client/series_view_switcher.html" %}
+  </div>
+  {% if filter_tab != "closed" %}
+  <div class="px-3 pb-3">
+    {% if filter_tab == "title" %}
+      {% include "client/series_title_filter.html" %}
+    {% elif filter_tab == "rating" %}
+      {% include "client/series_rating_filter.html" %}
+    {% elif filter_tab == "jellyfin" %}
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <a href="{% querystring jellyfin='yes' %}{{ catalog_anchor }}"{% if jellyfin_filter == "yes" %} aria-current="true"{% endif %}
+           class="rounded-lg border border-edge px-3 py-2 hover:text-ink aria-[current=true]:border-mint aria-[current=true]:text-mint">{% translate "Есть привязка к Jellyfin" %}</a>
+        <a href="{% querystring jellyfin='no' %}{{ catalog_anchor }}"{% if jellyfin_filter == "no" %} aria-current="true"{% endif %}
+           class="rounded-lg border border-edge px-3 py-2 hover:text-ink aria-[current=true]:border-mint aria-[current=true]:text-mint">{% translate "Нет привязки к Jellyfin" %}</a>
+        {% if jellyfin_filter %}
+          <a href="{% querystring jellyfin=None %}{{ catalog_anchor }}" class="text-muted hover:text-ink hover:underline">{% translate "Сбросить фильтр" %}</a>
+        {% endif %}
+      </div>
+    {% elif filter_tab == "company" %}
+      {% include "client/series_company_filter.html" %}
+    {% elif filter_tab == "people" %}
+      {% include "client/series_person_filter.html" %}
+    {% elif filter_tab == "roles" %}
+      {% include "client/series_role_filter.html" %}
+    {% elif filter_tab == "production" %}
+      {% include "client/series_production_filter.html" %}
+    {% elif filter_tab == "sorting" %}
+      {% include "client/series_sorting.html" %}
+    {% else %}
+      {% include "client/series_status_filter.html" %}
+    {% endif %}
+  </div>
+  {% endif %}
+</section>

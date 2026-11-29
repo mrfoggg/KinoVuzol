@@ -1,0 +1,40 @@
+{% load i18n %}
+{% translate "Кадр эпизода" as still_label %}
+{% translate "Увеличить кадр" as open_label %}
+{% translate "Закрыть кадр" as close_label %}
+
+<div class="flex flex-col gap-3 w-full">
+  {% for source in sources %}
+    <section class="border border-base-200 dark:border-base-700 rounded-default p-3">
+      <h3 class="font-semibold mb-2">{{ source.provider }}</h3>
+      {% if source.card %}
+        <dl class="flex flex-wrap gap-4 mb-3">
+          <div>
+            <dt class="font-semibold">{% translate "Внешний ID" %}</dt>
+            <dd>{{ source.card.external_id }}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold">{% translate "IMDb ID" %}</dt>
+            <dd>{{ source.imdb|default:"—" }}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold">{% translate "Дата премьеры" %}</dt>
+            <dd>{{ source.card.air_date|default_if_none:"—" }}</dd>
+          </div>
+          <div>
+            <dt class="font-semibold">{% translate "Длительность, мин" %}</dt>
+            <dd>{{ source.card.runtime|default_if_none:"—" }}</dd>
+          </div>
+        </dl>
+        {% if source.thumbnail_url %}
+          <div class="mb-3">
+            {% include "admin/catalog/media/image_preview.html" with thumbnail_url=source.thumbnail_url large_url=source.large_url name=still_label size=300 open_label=open_label close_label=close_label only %}
+          </div>
+        {% endif %}
+        {% include "admin/catalog/media/provider_translations.html" with translations=source.translations only %}
+      {% else %}
+        <p>{% translate "Эпизод ещё не привязан к этому провайдеру." %}</p>
+      {% endif %}
+    </section>
+  {% endfor %}
+</div>

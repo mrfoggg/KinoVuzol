@@ -1,0 +1,8 @@
+{% load i18n %}
+<nav class="inline-flex flex-wrap gap-1 rounded-xl border border-edge bg-panel p-1" aria-label="{% translate 'Тип контента' %}">
+  {% for kind, label in media_kind_choices %}
+    <a href="{{ request.path }}{% querystring type=kind catalog_page=None %}"
+       {% if kind == selected_media_kind %}aria-current="true"{% endif %}
+       class="rounded-lg px-3 py-2 text-sm text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">{{ label }}</a>
+  {% endfor %}
+</nav>

@@ -1,0 +1,17 @@
+{% if keep_polling %}
+    <form hidden id="import-notification-poll"
+          hx-post="{% url 'catalog_import_notifications' %}"
+          hx-trigger="every 3s"
+          hx-swap="outerHTML"
+          hx-sync="this:drop">
+        {% csrf_token %}
+    </form>
+{% endif %}
+
+{% if notifications %}
+    <div hx-swap-oob="beforeend:#import-notifications">
+        {% for notification in notifications %}
+            {% include "admin/import_notification.html" with success=notification.success warning=notification.warning message=notification.message stages=notification.stages %}
+        {% endfor %}
+    </div>
+{% endif %}

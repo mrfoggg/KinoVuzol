@@ -1,0 +1,13 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+  <p class="mb-2">{{ card.title }} ({{ card.pk }})</p>
+  <p class="mb-4">{% translate "Будет удалена привязка в KinoVuzol. Файл в Jellyfin и история просмотров сохранятся." %}</p>
+  <p class="mb-4">{% translate "При следующем импорте Jellyfin привязка может появиться снова." %}</p>
+  <form method="post" class="flex flex-wrap items-center gap-3">
+    {% csrf_token %}
+    <button type="submit" class="{{ form_classes.button }}">{% translate "Удалить" %}</button>
+    <a href="{{ change_url }}">{% translate "Назад" %}</a>
+  </form>
+{% endblock %}

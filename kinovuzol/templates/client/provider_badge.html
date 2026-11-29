@@ -1,0 +1,8 @@
+  <span class="inline-flex shrink-0 items-center gap-1 rounded-md bg-canvas/95 px-1.5 py-1 text-[10px] leading-none font-semibold {% if provider.code == 'tmdb' %}text-sky-200{% elif provider.code == 'imdb' %}text-amber-200{% else %}text-emerald-200{% endif %}"
+        {% if provider.rating is not None and not hide_rating %}title="{{ rating_label }}"{% endif %}>
+    {{ provider.label }}
+    {% if provider.rating is not None and not hide_rating %}
+      <span class="sr-only">{{ rating_label }}</span>
+      <span class="tabular-nums">{{ provider.rating|floatformat:"-2" }}{{ rating_suffix }}</span>
+    {% endif %}
+  </span>

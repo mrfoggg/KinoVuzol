@@ -1,0 +1,19 @@
+{% load i18n %}
+
+<input type="hidden" name="present_{{ name }}" value="1">
+<fieldset data-cover-provider="{{ name }}" data-default-provider="{{ field.default }}" class="flex flex-wrap items-center gap-1{% if not compact %} mb-3{% endif %}">
+  <legend class="sr-only">
+    {% if name == "title" %}{% translate "Провайдер названия" %}{% else %}{% translate "Провайдер описания" %}{% endif %}
+  </legend>
+  {% for option in field.options %}
+    <label class="relative cursor-pointer">
+      <input type="radio" name="{{ name }}" value="{{ option.code }}" data-cover-value="{{ option.value }}" data-cover-label="{{ option.label }}"
+             class="peer sr-only"{% if option.code == field.selected %} checked{% endif %}>
+      <span class="inline-block rounded border border-edge bg-canvas/85 px-2 py-1 text-xs hover:border-mint peer-checked:border-mint peer-checked:bg-mint peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mint">{{ option.label }}</span>
+    </label>
+  {% endfor %}
+  <label class="relative cursor-pointer">
+    <input type="radio" name="{{ name }}" value="" class="peer sr-only"{% if not field.selected %} checked{% endif %}>
+    <span class="inline-block rounded border border-edge bg-canvas/85 px-2 py-1 text-xs hover:border-mint peer-checked:border-mint peer-checked:bg-mint peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mint">{% translate "Не показывать" %}</span>
+  </label>
+</fieldset>

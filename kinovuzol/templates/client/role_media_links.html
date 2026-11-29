@@ -1,0 +1,5 @@
+<ul class="grid gap-1">
+  {% for work in works %}
+    <li><a href="{{ work.url }}" class="text-mint hover:underline">{{ work.title }}</a></li>
+  {% endfor %}
+</ul>

@@ -1,0 +1,81 @@
+{% load i18n l10n %}
+{% if detail_viewing %}
+  <template data-playback-viewing data-viewing-locked="{{ viewing_locked|yesno:'true,false' }}">
+    <span data-viewing-status>{{ detail_viewing.status }}</span>
+    <span data-viewing-count>{{ detail_viewing.completed }}</span>
+    <span data-viewing-date>{{ detail_viewing.last_watched|date:"SHORT_DATE_FORMAT" }}</span>
+    <select data-viewing-options>
+      {% include "client/viewing_options.html" with viewing=detail_viewing only %}
+    </select>
+  </template>
+{% endif %}
+{% if playback %}
+  {% if playback.paused %}{% translate "На паузе" as playback_label %}{% else %}{% translate "Сейчас смотрите" as playback_label %}{% endif %}
+  <section class="mb-3" aria-labelledby="now-playing-title"
+           data-playback-position="{{ position_seconds|unlocalize }}" data-playback-paused="{{ playback.paused|yesno:'true,false' }}">
+    <h2 id="now-playing-title" class="mb-2 text-xs font-semibold text-muted">
+      {{ playback_label }}
+    </h2>
+    <div class="relative">
+      {% translate "Автоматически открывать карточку текущего воспроизведения" as follow_label %}
+      <label class="absolute start-2 top-2 z-10 grid size-7 cursor-pointer place-items-center rounded-full bg-black/70" title="{{ follow_label }}">
+        <input type="checkbox" data-follow-playback class="size-4 cursor-pointer accent-mint" aria-label="{{ follow_label }}">
+      </label>
+      {% if playback_control_enabled %}
+        {% if playback.paused %}
+          {% translate "Возобновить воспроизведение" as control_label %}
+        {% else %}
+          {% translate "Поставить на паузу" as control_label %}
+        {% endif %}
+        <form method="post" action="{% url 'client_now_playing' %}" data-playback-command
+              data-error="{% translate 'Не удалось отправить команду в Jellyfin.' %}" class="absolute end-2 top-2 z-10">
+          {% csrf_token %}
+          <input type="hidden" name="item_id" value="{{ playback.item_id }}">
+          <input type="hidden" name="profile_id" value="{{ playback_profile_id }}">
+          <button name="command" value="{% if playback.paused %}resume{% else %}pause{% endif %}" aria-label="{{ control_label }}"
+                  title="{{ control_label }}" class="grid size-7 place-items-center rounded-full bg-black/70 text-white hover:text-mint disabled:opacity-50">
+            <svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5" fill="currentColor">
+              {% if playback.paused %}<path d="M5 3v10l8-5z"/>{% else %}
+                <rect x="4" y="3" width="3" height="10" rx="1"/>
+                <rect x="9" y="3" width="3" height="10" rx="1"/>
+              {% endif %}
+            </svg>
+          </button>
+        </form>
+      {% elif playback.paused %}
+        <span aria-hidden="true" class="absolute end-2 top-2 z-10 grid size-7 place-items-center rounded-full bg-black/70 text-white">
+          <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor">
+            <rect x="4" y="3" width="3" height="10" rx="1"/>
+            <rect x="9" y="3" width="3" height="10" rx="1"/>
+          </svg>
+        </span>
+      {% endif %}
+      <a href="{{ url }}" data-playback-link class="relative isolate flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border border-edge bg-canvas p-3 pt-10 text-white hover:border-mint">
+        {% if image %}
+          <img src="{{ image }}" alt="" class="absolute inset-0 -z-20 size-full object-cover">
+          <span aria-hidden="true" class="absolute inset-0 -z-10 bg-linear-to-t from-black via-black/70 to-black/10"></span>
+        {% endif %}
+        {% if title %}<span class="line-clamp-2 text-sm font-semibold">{{ title }}</span>{% endif %}
+        <span class="text-xs tabular-nums">
+          {% if playback.episode != None %}{% blocktranslate with number=playback.episode %}Эпизод {{ number }}{% endblocktranslate %} · {% endif %}
+          {% include "client/playback_time.html" %}
+        </span>
+        {% include "client/playback_progress.html" %}
+      </a>
+    </div>
+    {% if playback_control_enabled %}<p data-playback-command-status role="status" class="mt-1 text-xs text-muted" hidden></p>{% endif %}
+  </section>
+  {% if media_id %}
+    <template data-playback-detail="{{ media_id }}">
+      <section class="rounded-xl border border-edge bg-panel px-4 py-3"
+               aria-label="{{ playback_label }}"
+               data-playback-position="{{ position_seconds|unlocalize }}" data-playback-paused="{{ playback.paused|yesno:'true,false' }}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-sm font-semibold text-mint">{{ playback_label }}</span>
+          <span class="text-sm tabular-nums text-muted">{% include "client/playback_time.html" %}</span>
+        </div>
+        {% include "client/playback_progress.html" %}
+      </section>
+    </template>
+  {% endif %}
+{% endif %}

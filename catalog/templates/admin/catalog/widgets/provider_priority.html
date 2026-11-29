@@ -1,0 +1,25 @@
+{% load i18n %}
+
+<div x-data="providerPriority">
+  <input type="hidden" name="{{ widget.name }}" value="{{ widget.value|default_if_none:'' }}"
+         x-ref="value"{% include "django/forms/widgets/attrs.html" %}>
+  <ul x-ref="list" x-sort="syncPriority()" class="flex flex-col gap-2">
+    {% for provider in providers %}
+      <li x-sort:item="'{{ provider.code|escapejs }}'" data-provider-code="{{ provider.code }}"
+          class="flex items-center gap-2 border border-base-200 dark:border-base-700 rounded-default p-2">
+        <span x-sort:handle class="material-symbols-outlined cursor-move" aria-hidden="true">drag_indicator</span>
+        <span class="grow">{{ provider.label }}</span>
+        <button type="button" x-sort:ignore data-direction="up" x-on:click="move($el, -1)"
+                class="px-2 disabled:opacity-50" title="{% translate 'Выше' %}">
+          <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_up</span>
+          <span class="sr-only">{% translate "Выше" %}<span lang="en"> · {{ provider.label }}</span></span>
+        </button>
+        <button type="button" x-sort:ignore data-direction="down" x-on:click="move($el, 1)"
+                class="px-2 disabled:opacity-50" title="{% translate 'Ниже' %}">
+          <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
+          <span class="sr-only">{% translate "Ниже" %}<span lang="en"> · {{ provider.label }}</span></span>
+        </button>
+      </li>
+    {% endfor %}
+  </ul>
+</div>

@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="merge_selected">
+    <input type="hidden" name="confirm_merge" value="1">
+    <p class="mb-4">{% translate "Привязки и роли перейдут в выбранную карточку. Остальные карточки людей будут удалены." %}</p>
+    <fieldset class="mb-4">
+      <legend class="mb-2 font-semibold">{% translate "Какую карточку оставить?" %}</legend>
+      {% for person in people %}
+        <input type="hidden" name="{{ action_checkbox_name }}" value="{{ person.pk }}">
+        <label class="flex items-center gap-2 py-2">
+          <input type="radio" name="merge_target" value="{{ person.pk }}" required>
+          <span>{{ person.name }}{% for card in person.provider_cards.all %} · {{ card.get_provider_display }} #{{ card.external_id }}{% if card.imdb_id %} (IMDb {{ card.imdb_id }}){% endif %}{% endfor %}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="{{ form_classes.button }}">{% translate "Подтвердить объединение" %}</button>
+    <a class="ms-3" href="{{ request.get_full_path }}">{% translate "Назад" %}</a>
+  </form>
+{% endblock %}

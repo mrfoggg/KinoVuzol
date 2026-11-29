@@ -1,0 +1,84 @@
+# KinoVuzol
+
+KinoVuzol is a self-hosted Django app for tracking movies and TV shows. It brings together a media catalog, viewing history, and Jellyfin playback activity. The project is in active development, and I write the code together with OpenAI Codex.
+
+The current setup is intended for local development only.
+
+## What you can do
+
+- Browse movies, shows, seasons, and episodes, along with cast, crew, and production companies.
+- Plan what to watch, track viewing progress, rate titles, and organize favorites and custom lists.
+- Import metadata from providers such as TMDB and TVDB.
+- Import your media library through the Jellyfin API.
+- Track Jellyfin playback progress and watched items automatically through webhooks.
+- Import viewing history, ratings, watchlist entries, favorites, and custom lists from a Trakt export.
+- Use the interface in English, Ukrainian, or Russian.
+
+## Metadata from multiple providers
+
+A single detail page for a movie, show, season, episode, person, or company can display metadata from multiple providers. Site-wide provider priorities set the default order for choosing which data to display.
+
+On movie, show, season, and episode pages, each user can override the provider for individual fields and choose a default image from the available options for a provider. For example, you can use a title from one provider, a description from another, and choose which of the selected poster provider's images appears by default. Save your choices on the page to reuse them on your next visit.
+
+## Technology stack
+
+- Django and PostgreSQL power the application and media catalog.
+- Django Unfold provides the theme and components for the Django admin.
+- Celery runs background jobs such as metadata imports and refreshes. Redis is the message broker and result backend, and django-celery-beat stores periodic schedules in PostgreSQL.
+- Tailwind CSS styles the main web interface.
+
+## How the catalog works
+
+Each movie, show, season, and episode has an internal UUID from a shared `MediaItem` model. The [detail URLs](kinovuzol/urls.py) use those UUIDs, so links are independent of the metadata provider.
+
+To add a movie or TV show, search [IMDb, TMDB, or TVDB](kinovuzol/provider_search.py) and select a result. KinoVuzol saves the initial record to the catalog. When an IMDb ID is available, it queues a [background job](catalog/tasks.py) to [match records across providers by IMDb ID](catalog/imdb_provider_link.py) and fetch additional metadata.
+
+The imported records are linked to the same catalog item. As background jobs finish, their metadata becomes available on that item's detail page. The page uses the site-wide provider priorities and any saved preferences for that user to decide which source to display for each field.
+
+[The catalog models](catalog/models.py) store provider-specific records separately from the media items they describe. User-facing records such as ratings and list entries can reference the internal item. A `JellyfinCard` links an external Jellyfin item ID to the same internal catalog, while `JellyfinViewingSummary` stores playback state by KinoVuzol user, catalog item, and Jellyfin profile. The [webhook handler](integrations/jellyfin_webhook.py) is the entry point for Jellyfin events.
+
+## Run locally
+
+You'll need [uv](https://docs.astral.sh/uv/), Python 3.15.2, and a running PostgreSQL instance. Create an empty database and a PostgreSQL user that can connect to it and run migrations. Set the connection variables below to match your setup.
+
+```sh
+uv sync --locked
+
+export PGHOST=localhost PGPORT=5432
+export PGDATABASE=jellytrack PGUSER=jellytrack
+# Set PGPASSWORD if your local database requires password authentication.
+
+export DJANGO_DEBUG=1
+export DJANGO_SECRET_KEY="$(uv run --locked python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+
+uv run --locked python -m kinovuzol.local_credentials
+uv run --locked python manage.py migrate
+uv run --locked python manage.py createsuperuser
+uv run --locked python manage.py runserver 127.0.0.1:8001
+```
+
+Open [KinoVuzol](http://127.0.0.1:8001/) or the [Django admin](http://127.0.0.1:8001/admin/) and sign in with the account you created. Keep the generated local credentials key if you want to retain access to saved provider credentials.
+
+Most application-wide settings are currently managed in the Django admin through `SiteSettings`, a django-solo model that keeps one settings record for the whole site.
+
+For background jobs, start Redis and run the worker and scheduler in separate terminals with the same environment variables as Django. The defaults use Redis at `127.0.0.1:6379`.
+
+```sh
+uv run --locked celery -A kinovuzol worker --loglevel=INFO
+uv run --locked celery -A kinovuzol beat --loglevel=INFO
+```
+
+The compiled CSS is included. If you edit the frontend styles, rebuild them with Node.js and npm.
+
+```sh
+npm ci
+npm run build:css
+```
+
+### Optional Zellij launcher
+
+If you already have a PostgreSQL cluster initialized at `.postgres/data` for the local `jellytrack` database, run `fish run-local.fish` from the repository root. The [launcher](run-local.fish) uses [Zellij](https://zellij.dev/) and the [local layout](run-local.kdl) to open separate tabs for Django, the Celery worker, and Celery Beat. You can also pass `django`, `worker`, or `beat` to start a single process without Zellij.
+
+## License
+
+KinoVuzol is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). See the [project license notice](LICENSE-NOTICE.md).

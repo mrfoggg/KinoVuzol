@@ -1,0 +1,81 @@
+{% load i18n %}
+
+<div data-movie-provider-toolbar class="relative mb-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    {% if company_return_url %}
+      <a href="{{ company_return_url }}" class="text-mint hover:underline">{% translate "К компании" %}</a>
+    {% elif filmography_return_url %}
+      <a href="{{ filmography_return_url }}" class="text-mint hover:underline">{% translate "К фильмографии" %}</a>
+    {% elif season_detail %}
+      <a href="{% url 'client_seasons' %}" class="text-mint hover:underline">{% translate "К списку сезонов" %}</a>
+    {% elif episode_detail %}
+      <a href="{% url 'client_episodes' %}" class="text-mint hover:underline">{% translate "К списку эпизодов" %}</a>
+    {% elif series_detail %}
+      <a href="{% url 'client_series' %}" class="text-mint hover:underline">{% translate "К списку сериалов" %}</a>
+    {% else %}
+      <a href="{% url 'client_movies' %}" class="text-mint hover:underline">{% translate "К списку фильмов" %}</a>
+    {% endif %}
+    <div class="ms-auto flex flex-wrap items-center justify-end gap-2">
+      {% if movie_providers %}
+        {% translate "Сохранить мои настройки" as save_label %}
+        <button type="submit" form="movie-providers-form" name="action" value="save" data-save-providers aria-label="{{ save_label }}" title="{{ save_label }}"
+                class="grid size-10 shrink-0 place-items-center rounded-lg bg-mint text-canvas hover:bg-mint-hover">
+          <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/>
+            <path d="M7 3v6h10V3M7 21v-7h10v7"/>
+          </svg>
+        </button>
+      {% endif %}
+      {% if movie_providers or has_provider_preferences %}
+        <details class="min-w-0 sm:relative">
+          <summary class="cursor-pointer rounded-lg border border-edge px-3 py-2 hover:bg-edge">{% translate "Провайдеры для всех полей" %}</summary>
+          <div class="absolute end-0 top-full z-20 mt-2 w-full max-w-80 rounded-xl border border-edge bg-panel p-4 shadow-lg sm:w-80">
+            {% if default_provider_label %}
+              <p class="mb-3 text-sm text-muted">{% blocktranslate with provider=default_provider_label %}Провайдер по умолчанию — {{ provider }}{% endblocktranslate %}</p>
+            {% endif %}
+            {% if movie_providers %}
+              <fieldset data-global-control hidden>
+                <legend class="sr-only">{% translate "Провайдеры для всех полей" %}</legend>
+                <div class="flex flex-wrap gap-2">
+                  {% for code, label in movie_providers %}
+                    <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-edge px-3 py-2 hover:bg-edge">
+                      <input type="checkbox" value="{{ code }}" data-global-provider>
+                      {{ label }}
+                    </label>
+                  {% endfor %}
+                  <button type="button" data-preview-defaults class="rounded-lg border border-edge px-3 py-2 text-sm hover:bg-edge">{% translate "Как в глобальных настройках" %}</button>
+                </div>
+              </fieldset>
+            {% endif %}
+            {% if has_provider_preferences %}
+              <button type="submit" form="movie-providers-form" name="action" value="reset"
+                      class="mt-3 rounded-lg border border-edge px-3 py-2 text-sm hover:bg-edge">{% translate "Вернуть глобальные настройки" %}</button>
+            {% endif %}
+          </div>
+        </details>
+      {% endif %}
+      {% include "client/languages.html" %}
+    </div>
+  </div>
+  <p aria-live="polite" aria-atomic="true" class="text-end text-sm">
+    {% translate "Свернуть уведомление" as collapse_status %}
+    {% translate "Развернуть уведомление" as expand_status %}
+    <button type="button" data-provider-status data-collapse-label="{{ collapse_status }}" data-expand-label="{{ expand_status }}"
+            class="movie-provider-status" title="{{ collapse_status }}" aria-expanded="true" aria-controls="movie-provider-status-text">
+      <span id="movie-provider-status-text" class="movie-provider-status-text">
+        <span class="block w-max max-w-[calc(100vw-6rem)] pe-3">
+          <span data-saved-mode>
+            {% if has_provider_preferences %}{% translate "Используются пользовательские настройки" %}
+            {% else %}{% translate "Используются глобальные настройки" %}{% endif %}
+          </span>
+          <span data-preview-mode hidden>{% translate "Есть несохранённые изменения" %}</span>
+        </span>
+      </span>
+      <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.75"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"/>
+      </svg>
+    </button>
+  </p>
+</div>

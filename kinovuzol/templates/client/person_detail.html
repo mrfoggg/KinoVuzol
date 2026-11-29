@@ -1,0 +1,123 @@
+{% load i18n l10n %}
+
+<div data-media-detail{% if page_refresh_pending %} data-media-detail-refresh{% endif %}
+     data-media-detail-title="{{ section_title }} · KinoVuzol">
+
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+  {% if credits_return_url %}
+    <a href="{{ credits_return_url }}" class="text-mint hover:underline">{% translate "К титрам" %}</a>
+  {% else %}
+    <a href="{% url 'client_people' %}" class="text-mint hover:underline">{% translate "К списку людей" %}</a>
+  {% endif %}
+  {% include "client/languages.html" %}
+</div>
+
+<header class="relative flex flex-wrap items-start gap-5 rounded-2xl border border-edge bg-panel p-5 sm:gap-8 sm:p-8">
+  <div class="w-40 shrink-0 overflow-hidden rounded-xl border border-edge sm:w-48">
+    {% if portrait %}
+      <button type="button" data-image-preview data-image-name="{{ section_title }}" aria-haspopup="dialog"
+              aria-label="{% blocktranslate with name=section_title %}Увеличить фото: {{ name }}{% endblocktranslate %}"
+              class="block w-full cursor-zoom-in">
+        <img src="{{ portrait }}" alt="" decoding="async" class="aspect-[4/5] w-full object-cover">
+      </button>
+    {% else %}
+      {% include "client/movie_credit_placeholder.html" %}
+    {% endif %}
+  </div>
+  <div class="min-w-0 flex-1 basis-72 pe-6">
+    <h1 class="text-3xl font-semibold tracking-tight break-words md:text-4xl">{{ section_title }}</h1>
+    <form method="post" class="absolute top-2 right-2">
+      {% csrf_token %}
+      {% translate "Обновить данные человека" as refresh_label %}
+      <button type="submit" aria-label="{{ refresh_label }}" title="{{ refresh_label }}"{% if refresh_unavailable_reason %} disabled aria-describedby="filmography-refresh-reason"{% else %} data-page-refresh{% if page_refresh_pending %} disabled{% endif %}{% endif %}
+              class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-mint enabled:hover:border-mint disabled:opacity-50">
+        <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.75"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 8a8 8 0 0 0-13-2L4 9m0 0h5M4 9V4m0 12a8 8 0 0 0 13 2l3-3m0 0h-5m5 0v5"/>
+        </svg>
+      </button>
+    </form>
+    {% if refresh_unavailable_reason %}
+      <p id="filmography-refresh-reason" class="mt-2 text-sm text-muted">{{ refresh_unavailable_reason }}</p>
+    {% endif %}
+    <form method="post" class="mt-4">
+      {% csrf_token %}
+      <button name="action" value="{% if is_person_favorite %}remove_person_favorite{% else %}add_person_favorite{% endif %}"
+              class="rounded-lg border border-edge bg-canvas px-3 py-2 text-sm text-mint hover:border-mint">
+        <span aria-hidden="true">{% if is_person_favorite %}★{% else %}☆{% endif %}</span>
+        {% if is_person_favorite %}{% translate "Убрать из избранного" %}{% else %}{% translate "В избранное" %}{% endif %}
+      </button>
+    </form>
+    {% if person_sources or person_admin_url %}
+      <ul class="mt-4 flex flex-wrap gap-2">
+        {% for source in person_sources %}
+          <li><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer" class="inline-block rounded-lg border border-edge px-3 py-2 text-sm text-mint hover:border-mint">{{ source.label }} <span aria-hidden="true">↗</span></a></li>
+        {% endfor %}
+        {% if person_admin_url %}
+          <li><a href="{{ person_admin_url }}" class="inline-block rounded-lg border border-edge px-3 py-2 text-sm text-mint hover:border-mint">{% translate "Открыть в админке" %}</a></li>
+        {% endif %}
+      </ul>
+    {% endif %}
+    {% for provider in person_provider_sections %}
+      <section class="mt-5 space-y-3 border-t border-edge pt-4">
+        <h2 class="font-semibold text-mint">{{ provider.label }}</h2>
+        {% if provider.biography %}
+          <details data-person-biography="{{ provider.code }}">
+            <summary class="cursor-pointer font-medium">{% translate "Биография" %}</summary>
+            <p class="mt-2 text-sm leading-relaxed whitespace-pre-line break-words">{{ provider.biography }}</p>
+          </details>
+        {% endif %}
+        {% if provider.featured %}
+          <h3 class="font-medium">{% translate "Заметные работы" %}</h3>
+          <ul class="flex gap-3 overflow-x-auto pb-2">
+            {% for series in provider.featured %}
+              <li class="w-28 shrink-0">
+                <div class="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-lg border border-edge bg-canvas">
+                  {% include "client/catalog_thumbnail.html" with series=series series_view="grid" is_filmography=True only %}
+                  {% include "client/filmography_status.html" with series=series only %}
+                </div>
+                <div class="mt-1 text-sm break-words">
+                  {% if series.detail_url %}<a href="{{ series.detail_url }}" class="text-mint hover:underline">{{ series.title }}</a>{% elif series.can_import_work and series.external_work_id %}{% include "client/filmography_import_title.html" %}{% else %}{{ series.title }}{% endif %}
+                </div>
+                {% include "client/filmography_roles.html" with roles=series.roles only %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </section>
+    {% endfor %}
+  </div>
+</header>
+
+<section class="mt-6 space-y-6" aria-labelledby="filmography-title">
+  <h2 id="filmography-title" class="text-xl font-semibold">{% translate "Фильмография" %}</h2>
+  {% if filmography_kinds %}
+    <div class="flex flex-wrap items-end gap-3">
+      <nav class="flex flex-wrap gap-2" aria-labelledby="filmography-title">
+        {% for kind, label in filmography_kinds %}
+          <a href="{% querystring kind=kind %}#filmography-title"{% if kind == selected_filmography_kind %} aria-current="true"{% endif %}
+             class="rounded-lg border border-edge px-3 py-2 text-sm text-muted hover:text-ink aria-[current=true]:border-mint aria-[current=true]:text-mint">{{ label }}</a>
+        {% endfor %}
+      </nav>
+      {% if filmography_provider_choices %}
+        {% translate "Провайдер фильмографии" as provider_label %}
+        <nav class="ms-auto" aria-label="{{ provider_label }}">
+          <p class="mb-2 text-sm text-muted">{{ provider_label }}</p>
+          <div class="flex flex-wrap gap-2">
+            {% for code, label in filmography_provider_choices.items %}
+              <a href="{% querystring filmography_provider=code %}#filmography-title"
+                 {% if code == selected_filmography_provider %}aria-current="true"{% endif %}
+                 class="inline-block rounded border px-2 py-1 text-xs hover:border-mint {% if code == selected_filmography_provider %}border-mint bg-mint text-canvas{% else %}border-edge bg-canvas/85{% endif %}">{{ label }}</a>
+            {% endfor %}
+          </div>
+        </nav>
+      {% endif %}
+    </div>
+    <div id="filmography-{{ selected_filmography_kind }}">
+      {% include "client/series_list.html" %}
+    </div>
+  {% else %}
+    <p class="text-muted">{% translate "Фильмография пока пуста." %}</p>
+  {% endif %}
+</section>
+</div>

@@ -1,0 +1,12 @@
+{% load i18n %}
+
+{% if rating_maximum %}
+  <div class="mb-4 flex items-center gap-2">
+    <strong>{% translate "Моя оценка" %}</strong>
+    {% if user_rating is not None %}
+      <span>{% blocktranslate with value=user_rating maximum=rating_maximum %}{{ value }} из {{ maximum }}{% endblocktranslate %}</span>
+    {% else %}
+      <span>{% translate "Оценки пока нет." %}</span>
+    {% endif %}
+  </div>
+{% endif %}

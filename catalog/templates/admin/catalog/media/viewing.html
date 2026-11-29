@@ -1,0 +1,80 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+  <a href="{{ change_url }}" class="text-primary-600 dark:text-primary-400">{{ media }}</a>
+  <dl class="my-4 grid grid-cols-2 gap-2">
+    <dt>{% translate "Статус просмотра" %}</dt><dd>{{ state.status }}</dd>
+    <dt>{% translate "Всего просмотров" %}</dt><dd>{{ state.completed }}</dd>
+    {% if state.first_viewing and state.last_watched %}
+      <dt>{% translate "Последний просмотр" %}</dt><dd>{{ state.last_watched }}</dd>
+    {% endif %}
+    {% if state.in_parent != None %}
+      <dt>{% if is_episode %}{% translate "Просмотры в текущей попытке сезона" %}{% else %}{% translate "Просмотры в текущей попытке сериала" %}{% endif %}</dt><dd>{{ state.in_parent }}</dd>
+    {% endif %}
+    {% if state.active %}
+      <dt>{% translate "Номер текущего просмотра" %}</dt><dd>{{ state.ordinal }}</dd>
+      {% if is_container %}
+        <dt>{% if is_series %}{% translate "Сезоны в текущем просмотре" %}{% else %}{% translate "Эпизоды в текущем просмотре" %}{% endif %}</dt>
+        <dd>{{ state.progress }} / {{ state.active.required_items|length }}</dd>
+      {% endif %}
+    {% endif %}
+    {% if is_container %}
+      <dt>{% translate "Просмотрено доступных эпизодов" %}</dt><dd>{{ state.watched }} / {{ state.available }}</dd>
+    {% endif %}
+  </dl>
+  {% if can_update %}
+    <form method="post" class="mb-4 flex flex-wrap gap-2">
+      {% csrf_token %}
+      {% if not state.active %}
+        {% if state.plan != "plan_watch" %}
+          <button class="{{ form_classes.button }}" name="operation" value="plan_watch"{% if state.unavailable.plan_watch %} disabled title="{{ state.unavailable.plan_watch }}"{% endif %}>{% translate "Посмотреть" %}</button>
+        {% endif %}
+        {% if state.plan != "plan_rewatch" %}
+          <button class="{{ form_classes.button }}" name="operation" value="plan_rewatch"{% if state.unavailable.plan_rewatch %} disabled title="{{ state.unavailable.plan_rewatch }}"{% endif %}>{% translate "Пересмотреть" %}</button>
+        {% endif %}
+        {% if state.plan %}
+          <button class="{{ form_classes.button }}" name="operation" value="clear_plan">{% translate "Снять план просмотра" %}</button>
+        {% endif %}
+      {% endif %}
+      {% if state.active %}
+        <button class="{{ form_classes.button }}" name="operation" value="cancel">{% translate "Отменить текущий просмотр" %}</button>
+      {% elif is_container and state.available %}
+        <button class="{{ form_classes.button }}" name="operation" value="start">{% translate "Начать новый просмотр" %}</button>
+        {% if state.cancelled %}
+          <button class="{{ form_classes.button }}" name="operation" value="resume">{% translate "Возобновить просмотр" %}</button>
+        {% endif %}
+      {% endif %}
+      {% if not is_container %}
+        <button class="{{ form_classes.button }}" name="operation" value="complete">{% translate "Отметить просмотренным" %}</button>
+      {% endif %}
+    </form>
+  {% endif %}
+  {% if children %}
+    <ul class="mb-4 flex flex-wrap gap-3">
+      {% for child, url in children %}
+        <li><a class="text-primary-600 dark:text-primary-400" href="{{ url }}">{{ child }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <h2 class="mb-2 font-semibold">{% translate "История просмотров" %}</h2>
+  <ul class="mb-4">
+    {% if state.jellyfin_history.0 %}
+      <li>
+        Jellyfin · {% if is_container %}{% translate "Просмотрено доступных эпизодов" %} {{ state.jellyfin_history.0 }} / {{ state.available }}{% else %}{% translate "Всего просмотров" %} {{ state.jellyfin_history.0 }}{% endif %}
+        {% if state.jellyfin_history.1 %} · {% translate "Последний просмотр" %} {{ state.jellyfin_history.1 }}{% endif %}
+      </li>
+    {% endif %}
+    {% for attempt in state.history %}
+      <li>KinoVuzol · {{ attempt.started_at }}{% if attempt.ended_at %} – {{ attempt.ended_at }}{% endif %} · {{ attempt.get_result_display }}</li>
+    {% empty %}
+      {% if not state.jellyfin_history.0 %}<li>—</li>{% endif %}
+    {% endfor %}
+  </ul>
+  <h2 class="mb-2 font-semibold">{% translate "История статусов" %}</h2>
+  <ul>
+    {% for event in state.status_history %}
+      <li>{{ event.changed_at }} · {{ event }}</li>
+    {% empty %}<li>—</li>{% endfor %}
+  </ul>
+{% endblock %}

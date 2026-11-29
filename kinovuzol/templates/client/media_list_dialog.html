@@ -1,0 +1,35 @@
+{% load i18n %}
+<form id="media-favorite-form" method="post" action="{% url 'client_update_media_list' list_item_id %}">
+  {% csrf_token %}
+  <input type="hidden" name="list" value="favorites">
+</form>
+
+<dialog id="media-lists-dialog" aria-labelledby="media-lists-dialog-title"
+        class="fixed inset-0 m-auto max-h-[90dvh] w-full max-w-[min(28rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="media-lists-dialog-title" class="text-base font-semibold">{% translate "Списки" %}</h2>
+    <form method="dialog">
+      <button type="submit" autofocus class="rounded-lg border border-edge px-3 py-1 hover:bg-edge">{% translate "Закрыть" %}</button>
+    </form>
+  </div>
+  {% if editable_lists %}
+    <ul class="mt-3 divide-y divide-edge">
+      {% for entry in editable_lists %}
+        <li>
+          <form method="post" action="{% url 'client_update_media_list' list_item_id %}" class="flex flex-wrap items-center justify-between gap-3 py-2">
+            {% csrf_token %}
+            <input type="hidden" name="list" value="{{ entry.id|slugify }}">
+            <a href="{% url 'client_list_detail' entry.id %}" class="min-w-0 break-words text-mint hover:underline">{{ entry.name }}</a>
+            <button name="operation" value="{% if entry.selected %}remove{% else %}add{% endif %}"
+                    class="rounded-lg border border-edge px-3 py-1 text-mint hover:border-mint">
+              {% if entry.selected %}{% translate "Убрать" %}{% else %}{% translate "Добавить" %}{% endif %}
+            </button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="mt-3 text-muted">{% translate "Пользовательских списков пока нет." %}</p>
+    <a href="{% url 'client_lists' %}" class="mt-3 inline-block text-mint hover:underline">{% translate "Все списки" %}</a>
+  {% endif %}
+</dialog>

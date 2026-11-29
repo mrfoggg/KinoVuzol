@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+{% load static unfold %}
+
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'shared/image_pan.css' %}">
+    <script src="{% static 'shared/image_pan.js' %}" defer></script>
+{% endblock %}
+
+{% block messages %}
+    {% if user.is_staff and not is_popup %}
+        <div class="px-4">
+            <div class="{% if not cl.model_admin.list_fullwidth and is_fullwidth != "1" %}container{% endif %} mx-auto {% element_classes 'messages' %}">
+                {% include "unfold/helpers/messages.html" %}
+                <div id="import-notifications" aria-live="polite"></div>
+            </div>
+        </div>
+        {% include "client/import_progress.html" with admin_progress=True %}
+        {% if request.session.catalog_pending_imports %}
+            {% include "admin/import_notifications.html" with keep_polling=True %}
+        {% endif %}
+    {% else %}
+        {{ block.super }}
+    {% endif %}
+{% endblock %}

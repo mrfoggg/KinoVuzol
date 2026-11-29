@@ -1,0 +1,15 @@
+{% load i18n static %}
+<!doctype html>
+<html lang="{{ request.LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}KinoVuzol{% endblock %}</title>
+  {% block vendor_assets %}{% endblock %}
+  <link rel="stylesheet" href="{% static 'client/client.css' %}">
+</head>
+<body class="min-h-dvh bg-canvas font-sans text-ink antialiased">
+  {% block body %}{% endblock %}
+  {% include "client/import_progress.html" %}
+</body>
+</html>

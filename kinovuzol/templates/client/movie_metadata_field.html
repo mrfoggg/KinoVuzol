@@ -1,0 +1,41 @@
+{% load i18n l10n %}
+
+<fieldset{% if field.name == "companies" %} id="media-companies"{% endif %} data-movie-field="{{ field.name }}" data-cover-menu-frame="{{ field.name }}" class="relative min-w-0{% if compact %} py-1{% else %} rounded-xl border border-edge bg-panel px-3 pt-1 pb-3{% endif %}">
+  <legend class="{% if compact %}text-xs font-medium text-muted{% else %}px-2 font-semibold{% endif %}">{{ field.label }}</legend>
+  <input type="hidden" name="present_{{ field.name }}" value="1">
+  {% include "client/movie_cover_menu.html" with field=field name=field.name only %}
+  <div class="{% if field.name == 'companies' %}space-y-3{% else %}flex flex-wrap gap-x-4 gap-y-2{% endif %}">
+    {% for option in field.options %}
+      <div data-provider-value="{{ option.code }}"{% if not option.selected %} hidden{% endif %}>
+        <div class="min-w-0 break-words text-sm">
+          <p class="text-xs font-medium text-mint">{{ option.label }}</p>
+          {% if field.name == "budget" or field.name == "box_office" %}
+            <p class="tabular-nums">{{ option.value|floatformat:"0g" }} USD</p>
+          {% elif field.name == "genres" %}
+            <p>{{ option.value|join:", " }}</p>
+          {% elif field.name == "companies" %}
+            <ul class="divide-y divide-edge">
+              {% for company in option.value %}
+                <li class="space-y-2 py-3">
+                  {% if company.logo %}
+                    {% translate "Увеличить логотип" as open_label %}
+                    {% include "client/movie_image_thumbnail.html" with image=company.logo name=company.name open_label=open_label image_class="h-20 w-full bg-white object-contain p-2" only %}
+                  {% endif %}
+                  <div class="min-w-0">
+                    <a href="{{ company.detail_url }}" class="font-medium break-words text-mint hover:underline">{{ company.name }}</a>
+                    <p class="text-sm break-words text-muted">{{ company.roles|join:", " }}</p>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          {% elif field.name == "year" %}
+            <p>{{ option.value|unlocalize }}</p>
+          {% else %}
+            <p class="break-words">{{ option.value }}</p>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+    <p data-no-selection {% if field.visible %}hidden{% endif %} class="text-sm text-muted">{% translate "Для этого поля не выбраны провайдеры." %}</p>
+  </div>
+</fieldset>

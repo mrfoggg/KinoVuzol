@@ -1,0 +1,9 @@
+{% load i18n %}
+
+{% if series.personal_rating is not None %}
+  <span class="inline-flex items-center gap-1 rounded-md bg-mint px-1.5 py-1 text-[10px] leading-none font-bold tabular-nums text-canvas" title="{% translate 'Моя оценка' %}">
+    <span aria-hidden="true">★</span>
+    <span class="sr-only">{% translate "Моя оценка" %}</span>
+    {{ series.personal_rating }}/{{ series.rating_maximum }}
+  </span>
+{% endif %}

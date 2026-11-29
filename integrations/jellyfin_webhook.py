@@ -1,0 +1,168 @@
+import json
+
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.http import HttpResponse
+from django.db.models import Q
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
+
+from catalog.models import JellyfinCard, JellyfinWebhookConnection, SiteSettings
+
+from .jellyfin_import import JellyfinImportError, jellyfin_json
+from .jellyfin_library_events import LIBRARY_EVENTS, LIBRARY_TYPES, sync_library_item
+from .jellyfin_viewing import CONTENT_TYPES, item_uuid, save_viewing_snapshots, viewing_date
+
+
+@csrf_exempt
+@require_POST
+def jellyfin_webhook(request, token):
+    connection = JellyfinWebhookConnection.objects.filter(token=token, user__is_active=True).first()
+    if connection is None:
+        return HttpResponse(status=404)
+
+    body = request.read(65537)
+    if len(body) > 65536:
+        return HttpResponse(status=413)
+    try:
+        payload = json.loads(body)
+    except (ValueError, RecursionError):
+        return HttpResponse(status=400)
+    if not isinstance(payload, dict):
+        return HttpResponse(status=400)
+
+    event = payload.get("NotificationType", payload.get("Event"))
+    if isinstance(event, str) and event in LIBRARY_EVENTS:
+        item = payload.get("Item", {"Id": payload.get("ItemId"), "Type": payload.get("ItemType")})
+        if not isinstance(item, dict) or (item.get("Type") is not None and not isinstance(item["Type"], str)):
+            return HttpResponse(status=400)
+        kind = item.get("Type")
+        if kind and kind not in LIBRARY_TYPES:
+            return HttpResponse(status=204)
+        external_id = item_uuid(item.get("Id"))
+        if external_id is None:
+            return HttpResponse(status=400)
+        try:
+            sync_library_item(event, external_id, kind)
+        except JellyfinImportError:
+            return HttpResponse(status=502)
+        return HttpResponse(status=204)
+    if event not in ("PlaybackStart", "PlaybackProgress", "PlaybackStop", "Play", "Pause", "Stop", "UserDataSaved"):
+        return HttpResponse(status=204)
+    if event == "UserDataSaved" and payload.get("SaveReason") != "TogglePlayed":
+        return HttpResponse(status=204)
+    if payload.get("UserId") and item_uuid(payload["UserId"]) != connection.profile_id:
+        return HttpResponse(status=204)
+
+    item = payload.get("Item", {
+        "Id": payload.get("ItemId"),
+        "Type": payload.get("ItemType"),
+        "Name": payload.get("Name"),
+        "SeriesName": payload.get("SeriesName"),
+        "IndexNumber": payload.get("EpisodeNumber"),
+    })
+    if not isinstance(item, dict) or not isinstance(item.get("Type"), str):
+        return HttpResponse(status=400)
+    kind = item["Type"]
+    if kind not in CONTENT_TYPES:
+        return HttpResponse(status=204)
+    external_id = item_uuid(item.get("Id"))
+    if external_id is None:
+        return HttpResponse(status=400)
+
+    if event != "UserDataSaved":
+        update_playback(connection, external_id, kind, event, payload, item)
+    try:
+        if event in ("PlaybackStart", "Play"):
+            # При старте создаём недостающую привязку, чтобы «Сейчас смотрите» вело на локальную карточку.
+            # Create missing links on playback start so Now Playing opens the local item.
+            if not JellyfinCard.objects.filter(pk=external_id).exists():
+                sync_library_item("ItemAdded", external_id, kind)
+        elif event in ("PlaybackStop", "Stop", "UserDataSaved"):
+            refresh_viewing(connection, external_id, kind, stop_payload=payload if event != "UserDataSaved" else None)
+    except JellyfinImportError:
+        return HttpResponse(status=502)
+    return HttpResponse(status=204)
+
+
+def playback_number(value):
+    if type(value) is str and len(value) <= 19 and value.isascii() and value.isdecimal():
+        value = int(value)
+    return value if type(value) is int and 0 <= value <= 2**63 - 1 else None
+
+
+def playback_text(value, limit):
+    return value.strip()[:limit] if isinstance(value, str) else ""
+
+
+@transaction.atomic
+def update_playback(connection, external_id, kind, event, payload, item):
+    # Используем ту же блокировку, что и ручная смена статуса.
+    # Use the same lock as manual viewing changes.
+    get_user_model().objects.select_for_update().get(pk=connection.user_id)
+    now = timezone.now()
+    event_time = min(viewing_date(payload.get("UtcTimestamp")) or now, now)
+    updates = JellyfinWebhookConnection.objects.filter(pk=connection.pk).filter(
+        Q(playback_at__isnull=True) | Q(playback_at__lte=event_time),
+    )
+    if event in ("PlaybackStop", "Stop"):
+        # Запоздалая остановка другого фильма не должна скрывать текущую карточку.
+        # A delayed stop for another item must not hide the current card.
+        updates.filter(playback__item_id=str(external_id)).update(playback={}, playback_at=event_time)
+        return
+
+    is_paused = payload.get("IsPaused")
+    updates.update(playback_at=event_time, playback={
+        "item_id": str(external_id),
+        "kind": kind,
+        "title": playback_text(item.get("SeriesName"), 3600) or playback_text(item.get("Name"), 3600),
+        "episode": playback_number(item.get("IndexNumber")) if kind == "Episode" else None,
+        "position": playback_number(payload.get("PlaybackPositionTicks")) or 0,
+        "duration": playback_number(payload.get("RunTimeTicks", item.get("RunTimeTicks"))),
+        "paused": event == "Pause" or is_paused is True or str(is_paused).lower() == "true",
+    })
+
+
+@transaction.atomic
+def refresh_viewing(connection, external_id, kind, *, stop_payload=None):
+    # Блокируем обновления пользователя до запроса, чтобы два webhook не записали данные в обратном порядке.
+    # Lock the user's updates before fetching so two webhooks cannot write snapshots out of order.
+    get_user_model().objects.select_for_update().get(pk=connection.user_id)
+    settings = SiteSettings.get_solo()
+    profile_id = connection.profile_id
+    item_id = JellyfinCard.objects.filter(pk=external_id).values_list("item_id", flat=True).first()
+    external_ids = (
+        JellyfinCard.objects.filter(item_id=item_id).order_by("pk").values_list("pk", flat=True)
+        if item_id else [external_id]
+    )
+
+    # У одного фильма может быть несколько карточек Jellyfin, поэтому обновляем сводку по всем копиям.
+    # One movie can have multiple Jellyfin cards, so refresh its summary using all linked copies.
+    snapshots = {}
+    for card_id in external_ids:
+        row = jellyfin_json(settings, f"Items/{card_id.hex}", query={"UserId": profile_id.hex})
+        if not isinstance(row, dict) or row.get("Type") != kind or item_uuid(row.get("Id")) != card_id:
+            raise JellyfinImportError
+        data = row.get("UserData")
+        if not isinstance(data, dict) or type(data.get("Played")) is not bool:
+            raise JellyfinImportError
+        snapshots[card_id] = row, data
+    stop_data = None
+    if stop_payload is not None:
+        data = snapshots.get(external_id, (None, {}))[1]
+        stop_data = external_id, stop_finished_at(stop_payload, data)
+    save_viewing_snapshots(settings, profile_id, connection.user_id, CONTENT_TYPES, snapshots, stop_data=stop_data)
+
+
+
+def stop_finished_at(payload, user_data):
+    signal = str(payload.get("PlayedToCompletion", "")).strip().lower()
+    last_played = viewing_date(user_data.get("LastPlayedDate"))
+    if signal == "true":
+        return last_played or viewing_date(payload.get("UtcTimestamp"))
+    # Некоторые шаблоны не передают признак завершения. Тогда используем подтверждённый просмотр из API.
+    # Some templates omit the completion flag. In that case, use the API's confirmed viewing date.
+    if signal != "false" and user_data.get("Played") is True:
+        return last_played
+    return None

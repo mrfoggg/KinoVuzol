@@ -1,0 +1,22 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+  {{ block.super }}
+  {% if imdb_search_url %}
+    <a href="{{ imdb_search_url }}" target="_blank" rel="noopener"
+       class="inline-flex items-center px-3 py-2 text-primary-600 hover:underline dark:text-primary-500">{% translate "Искать в IMDb" %}</a>
+  {% endif %}
+{% endblock %}
+
+{% block after_related_objects %}
+  {{ block.super }}
+  {% if filmography %}
+    <section class="mt-4" aria-labelledby="person-filmography">
+      <h2 id="person-filmography" class="mb-3 font-semibold">{% translate "Фильмография" %}</h2>
+      {% include "admin/catalog/person/external_filmography.html" %}
+      <h3 class="mb-2 mt-5 font-semibold">{% translate "Титры произведений в KinoVuzol" %}</h3>
+      {{ filmography }}
+    </section>
+  {% endif %}
+{% endblock %}

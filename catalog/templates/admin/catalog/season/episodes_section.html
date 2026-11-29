@@ -1,0 +1,42 @@
+{% load i18n %}
+
+{% if can_view_episodes %}
+  <div class="overflow-x-auto">
+    <h3 class="font-semibold mb-2">{% translate "Эпизоды" %}</h3>
+    {% if rows %}
+      <table class="w-full text-start">
+        <thead>
+          <tr>
+            <th scope="col" class="p-2 text-start">{% translate "Эпизод" %}</th>
+            <th scope="col" class="p-2 text-start">{% translate "Провайдер" %}</th>
+            <th scope="col" class="p-2 text-start">{% translate "Название" %}</th>
+            <th scope="col" class="p-2 text-start">{% translate "Дата премьеры" %}</th>
+            <th scope="col" class="p-2 text-start">{% translate "Длительность, мин" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% cycle 'bg-white dark:bg-base-900' 'bg-base-100 dark:bg-base-800' as stripe silent %}
+            {% for source in row.sources %}
+              <tr class="border-t border-base-200 dark:border-base-700 {{ stripe }}">
+                {% if forloop.first %}
+                  <td class="p-2" rowspan="{{ row.sources|length }}">
+                    <a id="episode-{{ row.episode.pk }}"
+                       class="related-widget-wrapper-link text-primary-600 dark:text-primary-500"
+                       href="{% url 'admin:catalog_episode_change' row.episode.pk %}">{{ row.episode }}</a>
+                  </td>
+                {% endif %}
+                <td class="p-2">{{ source.card.get_provider_display|default:"—" }}</td>
+                <td class="p-2">{{ source.title|default:"—" }}</td>
+                <td class="p-2">{{ source.card.air_date|default:"—" }}</td>
+                <td class="p-2">{% if source.card and source.card.runtime is not None %}{{ source.card.runtime }}{% else %}—{% endif %}</td>
+              </tr>
+            {% endfor %}
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>{% translate "Эпизоды пока не добавлены." %}</p>
+    {% endif %}
+  </div>
+{% endif %}

@@ -1,0 +1,24 @@
+{% load i18n %}
+<div class="mb-4 overflow-x-auto">
+  <table class="w-full text-start">
+    <caption class="pb-2 text-start font-semibold">{{ title }}</caption>
+    <thead>
+      <tr>
+        <th scope="col" class="p-2 text-start">{% translate "Медиаобъект" %}</th>
+        <th scope="col" class="p-2 text-start">{% translate "Тип" %}</th>
+        <th scope="col" class="p-2 text-start">{% translate "Роль" %}</th>
+        <th scope="col" class="p-2 text-start">{% translate "Провайдер" %}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+        <tr class="border-t border-base-200 dark:border-base-700">
+          <td class="p-2"><a class="text-primary-600 dark:text-primary-400" href="{{ row.url }}">{% for parent in row.parents %}{{ parent }} · {% endfor %}{{ row.media }}</a></td>
+          <td class="p-2">{{ row.media_type }}</td>
+          <td class="p-2">{{ row.role|default:"—" }}{% if row.department %} · {{ row.department }}{% endif %}</td>
+          <td class="p-2">{{ row.provider }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,9 @@
+{% load i18n %}
+<nav class="ms-auto inline-flex flex-wrap justify-end gap-1 rounded-xl border border-edge bg-panel p-1" aria-label="{% translate 'Вид каталога' %}">
+  <a href="{% querystring view='grid' %}{{ catalog_anchor }}" {% if series_view == "grid" %}aria-current="true"{% endif %}
+     class="rounded-lg px-3 py-2 text-sm text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">{% translate "Сетка" %}</a>
+  <a href="{% querystring view='list' %}{{ catalog_anchor }}" {% if series_view == "list" %}aria-current="true"{% endif %}
+     class="rounded-lg px-3 py-2 text-sm text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">{% translate "Список" %}</a>
+  <a href="{% querystring view='table' %}{{ catalog_anchor }}" {% if series_view == "table" %}aria-current="true"{% endif %}
+     class="rounded-lg px-3 py-2 text-sm text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">{% translate "Таблица" %}</a>
+</nav>

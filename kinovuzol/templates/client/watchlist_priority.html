@@ -1,0 +1,11 @@
+{% load i18n l10n %}
+<form method="post" data-watchlist-priority class="mt-1">
+  {% csrf_token %}
+  <input type="hidden" name="plan_id" value="{{ series.pk|unlocalize }}">
+  <label class="grid w-fit gap-1 text-xs text-muted">
+    <span>{% translate "Приоритет плана" %}</span>
+    <select name="priority" class="rounded-lg border border-edge bg-canvas px-2 py-1 text-ink">
+      {% include "client/viewing_priority_options.html" with choices=priority_choices selected=series.priority only %}
+    </select>
+  </label>
+</form>

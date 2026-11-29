@@ -1,0 +1,8 @@
+{% load i18n %}
+<form method="post" action="{{ request.get_full_path }}">
+  {% csrf_token %}
+  <input type="hidden" name="work" value="{{ series.external_work_id|slugify }}">
+  {% translate "Добавить в каталог и открыть" as open_label %}
+  <button name="action" value="open_filmography_work" title="{{ open_label }}"
+          class="cursor-pointer text-start text-mint hover:underline">{{ series.title }}<span class="sr-only"> · {{ open_label }}</span></button>
+</form>

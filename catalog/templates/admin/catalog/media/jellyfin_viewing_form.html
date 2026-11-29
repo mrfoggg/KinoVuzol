@@ -1,0 +1,14 @@
+{% load i18n %}
+<form method="post" action="{% url 'admin:catalog_sitesettings_import_jellyfin_viewing' %}" class="max-w-xl space-y-4 rounded-default border border-base-200 p-4 dark:border-base-700">
+  {% csrf_token %}
+  <p>{% translate "Если карточки с просмотрами ещё нет в KinoVuzol, импорт попробует найти или создать её." %}</p>
+  {{ form.as_p }}
+  <div class="flex items-center gap-4">
+    <button type="submit" class="rounded-default bg-primary-600 px-4 py-2 text-white">{% translate "Импортировать просмотры из Jellyfin" %}</button>
+    {% if modal %}
+      <button type="button" x-on:click="$el.closest('dialog').close()">{% translate "Назад" %}</button>
+    {% else %}
+      <a href="{% url 'admin:catalog_sitesettings_change' %}">{% translate "Назад" %}</a>
+    {% endif %}
+  </div>
+</form>

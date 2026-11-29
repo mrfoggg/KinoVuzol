@@ -1,0 +1,4 @@
+{% load l10n %}
+{% for value, label in choices %}
+  <option value="{{ value|unlocalize }}"{% if value == selected %} selected{% endif %}>{{ label }}</option>
+{% endfor %}

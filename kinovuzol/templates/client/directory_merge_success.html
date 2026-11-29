@@ -1,0 +1,10 @@
+{% extends "client/base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "Компании объединены." %} · KinoVuzol{% endblock %}
+{% block body %}
+  <main class="p-5">
+    <p role="status">{% translate "Компании объединены." %}</p>
+    <a id="merged-company" class="text-mint hover:underline" href="{{ card_url }}" data-merge-channel="{{ merge_channel }}">{% translate "Открыть карточку" %}</a>
+  </main>
+  <script src="{% static 'client/directory_merge_success.js' %}" defer></script>
+{% endblock %}

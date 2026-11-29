@@ -1,0 +1,13 @@
+{% load i18n %}
+{% include "client/jellyfin_badge.html" with series=series series_view="grid" only %}
+{% if series.has_viewing_history %}
+  {% translate "История просмотров" as history_label %}
+  <span class="absolute right-1 bottom-1 inline-flex rounded bg-canvas/95 p-0.5 text-mint" title="{{ history_label }}">
+    <span class="sr-only">{{ history_label }}</span>
+    <svg viewBox="0 0 24 24" class="size-3 sm:size-4" fill="none" stroke="currentColor" stroke-width="1.75"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="13" r="8"/>
+      <path d="M10 2h4m-2 3V2m5.5 5.5L19 6m-7 3v4l2 2"/>
+    </svg>
+  </span>
+{% endif %}

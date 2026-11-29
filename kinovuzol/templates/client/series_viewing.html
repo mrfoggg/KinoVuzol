@@ -1,0 +1,15 @@
+{% load i18n %}
+<dl class="mt-2 flex flex-col gap-1 text-xs text-muted">
+  <div>
+    <dt class="sr-only">{% translate "Статус просмотра" %}</dt>
+    <dd class="font-medium text-ink">{{ series.viewing.status }}</dd>
+  </div>
+  <div>
+    <dt class="inline">{% translate "Последний просмотр" %} ·</dt>
+    <dd class="inline">{{ series.viewing.last_watched|date:"SHORT_DATE_FORMAT"|default:"—" }}</dd>
+  </div>
+  <div>
+    <dt class="inline">{% translate "Всего просмотров" %} ·</dt>
+    <dd class="inline tabular-nums">{{ series.viewing.completed }}</dd>
+  </div>
+</dl>

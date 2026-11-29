@@ -1,0 +1,78 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+  <div class="mb-4 flex flex-wrap items-center gap-3">
+    <a href="{{ change_url }}">{{ media }}</a>
+    {% if can_import_tmdb %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="provider" value="tmdb" class="{{ form_classes.button }}">{% translate "Загрузить титры TMDB" %}</button>
+      </form>
+    {% endif %}
+    {% if can_import_tvdb %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" name="provider" value="tvdb" class="{{ form_classes.button }}">{% translate "Загрузить титры TheTVDB" %}</button>
+      </form>
+    {% endif %}
+  </div>
+  {% if has_credits %}
+    <form method="get" class="mb-4 flex flex-wrap gap-2" aria-label="{% translate 'Фильтр по роли' %}">
+      {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+      {% for filter in role_filters %}
+        <button type="submit" name="roles" value="{{ filter.value }}"
+                aria-pressed="{{ filter.pressed|yesno:'true,false' }}"
+                class="cursor-pointer rounded-default border px-3 py-2 font-medium focus-visible:outline-2
+                       {% if filter.pressed %}border-primary-600 bg-primary-600 text-white
+                       {% else %}border-base-200 hover:bg-base-100 dark:border-base-700 dark:hover:bg-base-800{% endif %}">
+          {{ filter.label }}
+        </button>
+      {% endfor %}
+    </form>
+  {% endif %}
+  {% if credits %}
+    <table class="w-full text-start">
+      <thead>
+        <tr>
+          {% for header in headers %}
+            <th scope="col" class="p-3 text-start"{% if header.direction %} aria-sort="{{ header.direction }}"{% endif %}>
+              <a class="inline-flex items-center gap-1 hover:underline" href="{% querystring sort=header.sort %}">
+                {{ header.label }}
+                {% if header.direction %}
+                  <span aria-hidden="true">{% if header.direction == "ascending" %}↑{% else %}↓{% endif %}</span>
+                {% endif %}
+              </a>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for credit in credits %}
+          <tr class="border-t border-base-200 dark:border-base-700">
+            <td class="p-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 shrink-0">{{ credit.photo|default_if_none:"" }}</div>
+                {{ credit.person }}
+              </div>
+            </td>
+            <td class="p-3">{{ credit.role|default:"—" }}{% if credit.department %} · {{ credit.department }}{% endif %}</td>
+            <td class="p-3">{{ credit.providers|join:", " }}</td>
+            {% if is_summary %}
+              <td class="p-3">
+                {% if credit.episodes %}{{ credit.episodes|length }}{% endif %}
+                {% if credit.direct %}
+                  <span class="block">{% translate "В общих титрах" %}</span>
+                {% endif %}
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% elif has_credits %}
+    <p>{% translate "Нет титров для выбранных ролей." %}</p>
+  {% else %}
+    <p>{% translate "Титры ещё не загружены." %}</p>
+  {% endif %}
+{% endblock %}

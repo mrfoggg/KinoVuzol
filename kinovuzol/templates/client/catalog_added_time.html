@@ -1,0 +1,6 @@
+{% load tz %}
+{% if series.added_at %}
+  {% with timestamp=series.added_at|timezone:"Europe/Kyiv" %}
+    <time datetime="{{ timestamp|date:'c' }}">{{ timestamp|date:"SHORT_DATETIME_FORMAT" }}</time>
+  {% endwith %}
+{% else %}—{% endif %}

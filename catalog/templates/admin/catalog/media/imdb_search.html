@@ -1,0 +1,78 @@
+{% extends "admin/base_site.html" %}
+{% load i18n l10n %}
+
+{% block content %}
+  {% include "admin/catalog/media/search_breadcrumbs.html" %}
+  <form method="get" class="flex flex-wrap items-center gap-2 mb-4">
+    <input type="hidden" name="mode" value="{{ mode }}">
+    {% if mode == "id" %}
+      <label for="imdb-id">IMDb ID</label>
+      <input id="imdb-id" class="{{ form_classes.text_input }}" type="text" name="imdb_id"
+             maxlength="20" placeholder="{{ form.imdb_id.field.widget.attrs.placeholder }}"
+             value="{{ form.imdb_id.value|default_if_none:'' }}" required>
+      <button type="submit" class="{{ form_classes.button }}">{% translate "Найти по ID" %}</button>
+    {% else %}
+      <label for="imdb-query">{{ form.q.label }}</label>
+      <input id="imdb-query" class="{{ form_classes.text_input }}" type="search" name="q"
+             maxlength="200" value="{{ form.q.value|default_if_none:'' }}" required>
+      {% if form.year %}
+        <label for="imdb-year">{% translate "Год премьеры (необязательно)" %}</label>
+        <input id="imdb-year" class="{{ form_classes.text_input }}" type="number" name="year"
+               min="1000" max="9999" step="1" value="{{ form.year.value|default_if_none:'' }}">
+      {% endif %}
+      <button type="submit" class="{{ form_classes.button }}">{% translate "Найти" %}</button>
+    {% endif %}
+  </form>
+  {% for field in form %}
+    {% for error in field.errors %}
+      <p class="mb-4 text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
+    {% endfor %}
+  {% endfor %}
+  {% if error %}
+    <p class="mb-4 text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
+  {% elif results %}
+    <div class="overflow-x-auto mb-4">
+      <table class="w-full text-start">
+        <thead>
+          <tr>
+            <th class="p-3">{% if is_person %}{% translate "Имя" %}{% else %}{% translate "Название" %}{% endif %}</th>
+            {% if not is_person %}<th class="p-3">{% translate "Год" %}</th>{% endif %}
+            <th class="p-3">IMDb ID</th>
+            <th class="p-3">{% translate "Действие" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in results %}
+            <tr class="border-t border-base-200 dark:border-base-700">
+              <td class="p-3">
+                {{ row.name }}
+                {% if row.original and row.original != row.name %}<div class="text-sm">{{ row.original }}</div>{% endif %}
+                {% if row.parent_name %}<div class="text-sm">{{ row.parent_name }} · {{ row.season }}×{{ row.number }}</div>{% endif %}
+              </td>
+              {% if not is_person %}<td class="p-3">{{ row.year|default:"—"|unlocalize }}</td>{% endif %}
+              <td class="p-3"><a class="text-primary-600 dark:text-primary-500" href="https://www.imdb.com/{% if is_person %}name{% else %}title{% endif %}/{{ row.id }}/" target="_blank" rel="noopener">{{ row.id }}</a></td>
+              <td class="p-3">
+                {% if row.local_url %}
+                  <a class="text-primary-600 dark:text-primary-500" href="{{ row.local_url }}">{% translate "Открыть карточку" %}</a>
+                {% elif row.can_create %}
+                  <form method="post" action="{{ create_url }}">
+                    {% csrf_token %}
+                    <input type="hidden" name="imdb_id" value="{{ row.id }}">
+                    <button type="submit" class="{{ form_classes.button }}">{% translate "Создать карточку" %}</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif form.is_bound and not form.errors %}
+    <p>{% translate "Ничего не найдено." %}</p>
+  {% endif %}
+  <div class="flex gap-3">
+    {% if previous_url %}<a href="{{ previous_url }}">{% translate "Назад" %}</a>{% endif %}
+    {% if next_url %}<a href="{{ next_url }}">{% translate "Далее" %}</a>{% endif %}
+  </div>
+  <p class="mt-4">{% translate "Источник данных" %} — <a href="https://data.imdb.com/non-commercial-datasets/" target="_blank" rel="noopener">IMDb</a>.</p>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% load i18n %}
+
+<div data-banner-badge class="max-w-3xl rounded-xl border border-edge bg-canvas/60 p-4">
+  <dl class="flex flex-wrap gap-x-8 gap-y-3">
+    <div>
+      <dt class="text-sm text-muted">{% translate "Статус просмотра" %}</dt>
+      <dd class="flex flex-wrap items-center gap-2 font-semibold text-mint">
+        <span data-viewing-status>{{ viewing.status }}</span>
+        {% if can_edit_viewing %}
+          <button type="button" data-viewing-dialog-toggle aria-haspopup="dialog" aria-controls="viewing-status-dialog"
+                  aria-label="{% translate 'Изменить статус просмотра' %}"
+                  class="rounded-md border border-edge px-2 py-0.5 text-xs font-medium hover:border-mint">
+            {% translate "Изменить" %}
+          </button>
+        {% endif %}
+      </dd>
+    </div>
+    <div>
+      <dt class="text-sm text-muted">{% translate "Всего просмотров" %}</dt>
+      <dd data-viewing-count class="font-medium tabular-nums">{{ viewing.completed }}</dd>
+    </div>
+    <div data-viewing-date-row{% if not viewing.last_watched %} hidden{% endif %}>
+      <dt class="text-sm text-muted">{% translate "Последний просмотр" %}</dt>
+      <dd data-viewing-date class="font-medium">{{ viewing.last_watched|date:"SHORT_DATE_FORMAT" }}</dd>
+    </div>
+  </dl>
+  {% if can_edit_viewing %}
+    <dialog id="viewing-status-dialog" data-viewing-dialog aria-labelledby="viewing-status-title"
+            class="fixed inset-0 m-auto max-h-[90dvh] w-full max-w-[min(28rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
+      <div class="flex items-start justify-between gap-3">
+        <h2 id="viewing-status-title" class="text-base font-semibold">{% translate "Изменить статус просмотра" %}</h2>
+        <button type="button" data-viewing-dialog-close autofocus class="rounded-lg border border-edge px-3 py-1 hover:bg-edge">
+          {% translate "Закрыть" %}
+        </button>
+      </div>
+      <p data-viewing-lock-note{% if not viewing_locked %} hidden{% endif %} class="mt-2 text-muted">
+        {% translate "Остановите воспроизведение в Jellyfin, чтобы изменить статус." %}
+      </p>
+      <fieldset data-viewing-actions{% if viewing_locked %} disabled{% endif %} class="mt-4 grid min-w-0 gap-3 disabled:opacity-50">
+        <select name="viewing_operation" aria-label="{% translate 'Действие просмотра' %}"
+                class="w-full min-w-0 rounded-lg border border-edge bg-canvas px-2 py-1">
+          {% include "client/viewing_options.html" with viewing=viewing only %}
+        </select>
+        {% if not viewing.cancel_only %}
+          <label class="grid gap-1">
+            <span>{% translate "Приоритет плана" %}</span>
+            <select name="priority" class="w-full rounded-lg border border-edge bg-canvas px-2 py-1"
+                    aria-describedby="viewing-priority-help">
+              {% include "client/viewing_priority_options.html" with choices=viewing.priority_choices selected=viewing.plan_priority only %}
+            </select>
+            <span id="viewing-priority-help" class="text-xs text-muted">{% translate "Для статусов «Посмотреть» и «Пересмотреть»." %}</span>
+          </label>
+        {% endif %}
+        <button type="submit" name="action" value="update_viewing"
+                class="justify-self-end rounded-lg border border-edge px-3 py-1 text-mint hover:border-mint">{% translate "Сохранить" %}</button>
+      </fieldset>
+      {% if viewing.is_container %}
+        <p class="mt-4 text-muted">{% translate "Статус просмотра сериала и сезона учитывает прогресс эпизодов." %}</p>
+      {% else %}
+        <details class="mt-4 border-t border-edge pt-3">
+          <summary class="w-fit cursor-pointer font-medium text-mint">{% translate "Что означают статусы?" %}</summary>
+          <dl class="mt-3 grid gap-3">
+            <div>
+              <dt class="font-medium">{% translate "Не просмотрено" %}</dt>
+              <dd class="text-muted">{% translate "Завершённых просмотров ещё нет. Выберите этот статус, чтобы убрать план первого просмотра." %}</dd>
+            </div>
+            <div>
+              <dt class="font-medium">{% translate "Посмотреть" %}</dt>
+              <dd class="text-muted">{% translate "Запланирован первый просмотр." %}</dd>
+            </div>
+            <div>
+              <dt class="font-medium">{% translate "Пересмотреть" %}</dt>
+              <dd class="text-muted">{% translate "Запланирован повторный просмотр." %}</dd>
+            </div>
+            <div>
+              <dt class="font-medium">{% translate "В процессе" %}</dt>
+              <dd class="text-muted">{% translate "Первый просмотр начат и ещё не завершён." %}</dd>
+            </div>
+            <div>
+              <dt class="font-medium">{% translate "Пересматриваю" %}</dt>
+              <dd class="text-muted">{% translate "Jellyfin воспроизводит то, что вы уже смотрели." %}</dd>
+            </div>
+            <div>
+              <dt class="font-medium">{% translate "Просмотрено" %}</dt>
+              <dd class="text-muted">{% translate "Есть завершённый просмотр. Если был запланирован пересмотр, выбор этого статуса уберёт план и сохранит историю." %}</dd>
+            </div>
+            <div>
+              <dt class="font-medium">{% translate "Просмотр отменён" %}</dt>
+              <dd class="text-muted">{% translate "Начатый просмотр был отменён." %}</dd>
+            </div>
+          </dl>
+        </details>
+      {% endif %}
+    </dialog>
+  {% endif %}
+  {% if ratings %}
+    <dl class="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-x-4 gap-y-3 border-t border-edge pt-3">
+      {% for rating in ratings %}
+        <div class="min-w-0">
+          <dt class="text-xs font-medium text-muted">{{ rating.label }}</dt>
+          <dd class="font-semibold tabular-nums text-mint">{{ rating.rating|floatformat:"-2" }}<span class="text-xs font-normal text-muted">{{ rating.suffix }}</span></dd>
+          {% if rating.vote_count is not None %}
+            <dd class="text-xs tabular-nums text-muted">
+              {% translate "Количество голосов" %} ·
+              {{ rating.vote_count|floatformat:"0g" }}
+            </dd>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </dl>
+  {% endif %}
+  {% if links or show_torrent_links %}
+    <nav aria-label="{% translate 'Внешние ссылки' %}" class="mt-3 flex flex-wrap gap-2 border-t border-edge pt-3">
+      {% for link in links %}
+        <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1 rounded-lg border border-edge px-2 py-1 text-xs font-medium text-mint hover:border-mint">
+          {{ link.label }}
+          <span aria-hidden="true">↗</span>
+        </a>
+      {% endfor %}
+      {% if show_torrent_links %}
+        {% translate "Торрент-ссылки" as torrent_label %}
+        <button type="button" data-torrent-links-toggle aria-haspopup="dialog" aria-controls="torrent-links"
+                title="{{ torrent_label }}" aria-label="{{ torrent_label }}"
+                class="inline-flex items-center rounded-lg border border-edge px-2 py-1 text-mint hover:border-mint">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>
+          </svg>
+        </button>
+      {% endif %}
+    </nav>
+  {% endif %}
+</div>

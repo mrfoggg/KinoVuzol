@@ -1,0 +1,197 @@
+from collections import defaultdict
+from urllib.parse import quote
+
+from django.contrib.auth.decorators import login_required
+from django.db.models import Max
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.views.decorators.http import require_safe
+
+from catalog.models import (
+    Episode, JellyfinCard, MediaItem, MediaKind, Movie, Season, SiteSettings, TVShow,
+)
+from catalog.tvdb import artwork_url
+from catalog.viewing import released_episodes
+
+from .catalog_progress import catalog_progress, user_progress
+from .movie_detail import episode_still, prioritized_cards, translated_values
+from .now_playing import landscape_artwork
+
+
+RAIL_LIMIT = 15
+MODELS = {
+    MediaKind.MOVIE: Movie,
+    MediaKind.TV_SHOW: TVShow,
+    MediaKind.SEASON: Season,
+    MediaKind.EPISODE: Episode,
+}
+ROUTES = {
+    MediaKind.MOVIE: "client_movie_detail",
+    MediaKind.TV_SHOW: "client_series_detail",
+    MediaKind.SEASON: "client_season_detail",
+    MediaKind.EPISODE: "client_episode_detail",
+}
+
+
+def next_episode_ids(partial, completed, season_activity, priority):
+    touched_ids = {
+        *completed,
+        *(pk for pk, (kind, *_rest) in partial.items() if kind == MediaKind.EPISODE),
+    }
+    touched = Episode.objects.filter(pk__in=touched_ids).values_list("pk", "season_id")
+    blocked = set()
+    for item_id, season_id in touched:
+        if item_id in partial:
+            blocked.add(season_id)
+        if item_id in completed:
+            season_activity[season_id] = max(
+                filter(None, (season_activity.get(season_id), completed[item_id])), default=None,
+            )
+    ordered_seasons = sorted(
+        set(season_activity) - blocked,
+        key=lambda pk: (bool(season_activity[pk]), season_activity[pk], pk), reverse=True,
+    )
+    results = []
+    for offset in range(0, len(ordered_seasons), RAIL_LIMIT):
+        season_ids = ordered_seasons[offset:offset + RAIL_LIMIT]
+        candidates = Episode.objects.filter(season_id__in=season_ids).exclude(pk__in=completed).order_by(
+            "number", "pk",
+        ).prefetch_related("provider_cards")
+        first_by_season = {}
+        for episode in released_episodes(candidates, priority):
+            first_by_season.setdefault(episode.season_id, episode.pk)
+        results.extend(first_by_season[pk] for pk in season_ids if pk in first_by_season)
+        if len(results) >= RAIL_LIMIT:
+            break
+    return results[:RAIL_LIMIT]
+
+
+def recent_ids(kind):
+    local = MediaItem.objects.filter(kind=kind, added_at__isnull=False).order_by(
+        "-added_at", "-pk",
+    ).values_list("pk", "added_at")[:RAIL_LIMIT]
+    linked = JellyfinCard.objects.filter(item__kind=kind, added_at__isnull=False).values("item_id").annotate(
+        latest=Max("added_at"),
+    ).order_by("-latest", "-item_id").values_list("item_id", "latest")[:RAIL_LIMIT]
+    dates = dict(local)
+    for item_id, added_at in linked:
+        dates[item_id] = max(dates.get(item_id, added_at), added_at)
+    return sorted(dates, key=lambda item_id: (dates[item_id], item_id), reverse=True)[:RAIL_LIMIT]
+
+
+def dashboard_items(kind, ids):
+    model = MODELS[kind]
+    queryset = model.objects.select_related("item__imdb_card", "item__trakt_card").prefetch_related(
+        "provider_cards__translations", "item__jellyfin_cards",
+    )
+    if kind in {MediaKind.EPISODE, MediaKind.SEASON}:
+        show = "season__show" if kind == MediaKind.EPISODE else "show"
+        queryset = queryset.select_related(
+            f"{show}__item__imdb_card", f"{show}__item__trakt_card",
+        ).prefetch_related(f"{show}__provider_cards__translations", f"{show}__item__jellyfin_cards")
+    return queryset.in_bulk(ids)
+
+
+def card_poster(cards, language):
+    for card in cards:
+        path = translated_values(card, language, ("poster_path",))["poster_path"]
+        if path and path.startswith("/"):
+            return f"https://image.tmdb.org/t/p/w342{quote(path)}"
+        if poster := artwork_url(card.poster_url):
+            return poster
+    return ""
+
+
+def card_title(cards, language):
+    return next((
+        title for card in cards
+        if (title := translated_values(card, language, ("title",))["title"] or getattr(card, "original_title", ""))
+    ), "")
+
+
+def dashboard_card(media, kind, settings, language, *, wide, watch_progress):
+    priority = settings.movie_provider_priority if kind == MediaKind.MOVIE else settings.tv_provider_priority
+    cards = prioritized_cards(media.provider_cards.all(), priority)
+    artwork = ""
+    subtitle = ""
+    title = card_title(cards, language)
+    year = None
+    if kind == MediaKind.EPISODE:
+        show = media.season.show
+        show_cards = prioritized_cards(show.provider_cards.all(), priority)
+        trakt = getattr(media.item, "trakt_card", None)
+        episode_title = title or (trakt.title if trakt else "")
+        title = card_title(show_cards, language) or str(show)
+        number = f"S{media.season.number:02}E{media.number:02}"
+        subtitle = f"{number} · {episode_title}" if episode_title else number
+        artwork = next((url for card in cards if (url := episode_still(card, "w780"))), "")
+        artwork = artwork or landscape_artwork(show_cards) or card_poster(show_cards, language)
+    elif kind == MediaKind.SEASON:
+        show_cards = prioritized_cards(media.show.provider_cards.all(), priority)
+        subtitle = title or str(media)
+        title = card_title(show_cards, language) or str(media.show)
+        artwork = card_poster(cards, language) or card_poster(show_cards, language)
+    else:
+        field = "release_date" if kind == MediaKind.MOVIE else "first_air_date"
+        premiere = next((value for card in cards if (value := getattr(card, field))), None)
+        year = premiere.year if premiere else None
+        title = title or str(media)
+        artwork = (landscape_artwork(cards) if wide else "") or card_poster(cards, language)
+
+    return {
+        "title": title, "subtitle": subtitle, "year": year, "image": artwork, "watch_progress": watch_progress,
+        "url": reverse(ROUTES[kind], args=[media.pk]),
+    }
+
+
+@login_required(login_url="client_login")
+@require_safe
+def dashboard(request):
+    settings = SiteSettings.get_solo()
+    language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
+    partial, completed, season_activity = user_progress(request.user)
+    resumed = defaultdict(list)
+    for item_id in sorted(partial, key=lambda pk: (bool(partial[pk][1]), partial[pk][1], pk), reverse=True):
+        resumed[partial[item_id][0]].append(item_id)
+    next_ids = next_episode_ids(partial, completed, season_activity, settings.tv_provider_priority)
+    movies, shows, seasons, episodes = MediaKind.MOVIE, MediaKind.TV_SHOW, MediaKind.SEASON, MediaKind.EPISODE
+    groups = [
+        (_("Фильмы"), [
+            ("resume-movies", _("Продолжить просмотр"), movies, resumed[movies][:RAIL_LIMIT], True),
+            ("recent-movies", _("Недавно добавленные фильмы"), movies, recent_ids(movies), False),
+        ]),
+        (_("Сериалы"), [
+            ("resume-episodes", _("Продолжить просмотр"), episodes, resumed[episodes][:RAIL_LIMIT], True),
+            ("next-episode", _("Следующий эпизод"), episodes, next_ids, True),
+            ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_ids(episodes), True),
+            ("recent-seasons", _("Недавно добавленные сезоны"), seasons, recent_ids(seasons), False),
+            ("recent-series", _("Недавно добавленные сериалы"), shows, recent_ids(shows), False),
+        ]),
+    ]
+    ids_by_kind = defaultdict(set)
+    for _title, rails in groups:
+        for _key, _label, kind, ids, _wide in rails:
+            ids_by_kind[kind].update(ids)
+    items = {kind: dashboard_items(kind, ids) for kind, ids in ids_by_kind.items() if ids}
+    progress = catalog_progress(
+        request.user, set().union(*ids_by_kind.values()), settings, playback=(partial, completed),
+    )
+    rendered_groups = []
+    for title, rails in groups:
+        shelves = []
+        for key, label, kind, ids, wide in rails:
+            by_id = items.get(kind, {})
+            shelves.append({
+                "key": key, "title": label, "wide": wide,
+                "cards": [
+                    dashboard_card(
+                        by_id[pk], kind, settings, language, wide=wide, watch_progress=progress.get(pk),
+                    )
+                    for pk in ids if pk in by_id
+                ],
+            })
+        rendered_groups.append({"title": title, "shelves": shelves})
+    return render(request, "client/home.html", {
+        "section": "client_home", "section_title": _("Главная"), "dashboard_groups": rendered_groups,
+    })

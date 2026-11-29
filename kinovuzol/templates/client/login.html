@@ -1,0 +1,39 @@
+{% extends "client/base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Вход" %} · KinoVuzol{% endblock %}
+
+{% block body %}
+  <div class="mx-auto grid min-h-dvh max-w-screen-2xl md:grid-cols-[1fr_1fr]">
+    <div class="flex items-center justify-between gap-4 border-b border-edge bg-panel px-5 py-4 md:flex-col md:items-start md:justify-center md:gap-8 md:border-r md:border-b-0 md:px-12 lg:px-20">
+      <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-6">
+        <span aria-hidden="true" class="grid size-10 place-items-center rounded-2xl bg-mint text-xl font-black text-canvas md:size-20 md:text-4xl">J</span>
+        <span class="text-xl font-semibold tracking-tight md:text-5xl">KinoVuzol</span>
+      </div>
+    </div>
+    <main class="flex flex-col px-5 py-6 sm:px-10 md:px-12 lg:px-20">
+      <div class="self-end">{% include "client/languages.html" %}</div>
+      <div class="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+        <h1 class="mb-8 text-3xl font-semibold tracking-tight sm:text-4xl">{% translate "Вход" %}</h1>
+        <form method="post" class="grid gap-5">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+          {% if form.non_field_errors %}
+            <div class="rounded-xl border border-red-300/30 bg-red-400/10 p-3 text-sm text-red-200" role="alert">{{ form.non_field_errors }}</div>
+          {% endif %}
+          <div class="client-field">
+            <label class="text-sm font-medium" for="{{ form.username.id_for_label }}">{% translate "Имя пользователя" %}</label>
+            {{ form.username }}
+            {% if form.username.errors %}<div class="mt-2 text-sm text-red-200">{{ form.username.errors }}</div>{% endif %}
+          </div>
+          <div class="client-field">
+            <label class="text-sm font-medium" for="{{ form.password.id_for_label }}">{% translate "Пароль" %}</label>
+            {{ form.password }}
+            {% if form.password.errors %}<div class="mt-2 text-sm text-red-200">{{ form.password.errors }}</div>{% endif %}
+          </div>
+          <button class="mt-1 min-h-12 rounded-xl bg-mint px-4 font-semibold text-canvas hover:bg-mint-hover" type="submit">{% translate "Войти" %}</button>
+        </form>
+      </div>
+    </main>
+  </div>
+{% endblock %}

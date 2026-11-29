@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="merge_companies">
+    <input type="hidden" name="confirm_merge" value="1">
+    <p class="mb-4">{% translate "Привязки и роли перейдут в выбранную компанию. Остальные внутренние карточки компаний будут удалены." %}</p>
+    <fieldset class="mb-4">
+      <legend class="mb-2 font-semibold">{% translate "Какую карточку оставить?" %}</legend>
+      {% for company in companies %}
+        <input type="hidden" name="{{ action_checkbox_name }}" value="{{ company.pk }}">
+        <label class="flex items-center gap-2 py-2">
+          <input type="radio" name="merge_target" value="{{ company.pk }}" required>
+          <span>{{ company.name }}{% for card in company.provider_cards.all %} · {{ card.get_provider_display }} #{{ card.external_id }}{% endfor %}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="{{ form_classes.button }}">{% translate "Подтвердить объединение" %}</button>
+    <a class="ms-3" href="{{ request.get_full_path }}">{% translate "Назад" %}</a>
+  </form>
+{% endblock %}

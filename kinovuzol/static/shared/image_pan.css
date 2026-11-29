@@ -1,0 +1,8 @@
+[data-pan-image][data-original] {
+  cursor: grab;
+  user-select: none;
+}
+
+[data-pan-image][data-original][data-panning] {
+  cursor: grabbing;
+}

@@ -1,0 +1,49 @@
+{% load i18n l10n %}
+<section class="mb-5 rounded-xl border border-edge bg-panel p-4" aria-labelledby="provider-search-results">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <h2 id="provider-search-results" class="font-semibold">{% translate "Результаты поиска" %}</h2>
+    {% querystring provider_query=None as clear_search_url %}
+    <a class="text-muted hover:underline" href="{{ clear_search_url|default:request.path }}">{% translate "Очистить поиск" %}</a>
+  </div>
+  {% for message in messages %}<p role="status" class="mb-3">{{ message }}</p>{% endfor %}
+  {% if provider_search_error %}
+    <p role="alert">{{ provider_search_error }}</p>
+  {% elif provider_search_results %}
+    <ul class="divide-y divide-edge">
+      {% for result in provider_search_results %}
+        <li class="relative flex flex-wrap items-start justify-between gap-3 py-3 sm:flex-nowrap">
+          <div class="flex min-w-0 items-start gap-3">
+            {% if provider_search_people %}
+              <div class="w-12 shrink-0 overflow-hidden rounded-lg border border-edge">
+                {% include "client/directory_portrait.html" with photo=result.photo only %}
+              </div>
+            {% endif %}
+            <div class="min-w-0">
+              <a class="text-mint hover:underline" href="{{ result.url }}" target="_blank" rel="noopener">{{ result.title }}</a>
+              {% if result.year %}<span class="text-muted"> · {{ result.year|unlocalize }}</span>{% endif %}
+              {% if result.overview %}<p class="mt-1 text-sm text-muted">{{ result.overview }}</p>{% endif %}
+            </div>
+          </div>
+          {% if result.detail_url %}
+            <a href="{{ result.detail_url }}"
+               class="ms-auto shrink-0 rounded-lg border border-edge px-3 py-2 text-mint hover:bg-edge">{% translate "Перейти" %}</a>
+          {% elif provider_search_can_add %}
+            <form method="post" class="ms-auto flex shrink-0 flex-wrap gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="provider_result" value="1">
+              <input type="hidden" name="source" value="{{ provider_search_source }}">
+              <input type="hidden" name="external_id" value="{{ result.id }}">
+              <button type="submit" name="operation" value="add" class="rounded-lg border border-edge px-3 py-2 hover:bg-edge">{% translate "Добавить" %}</button>
+              {% if not provider_search_people %}
+                <button type="submit" name="operation" value="plan_watch" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Посмотреть" %}</button>
+              {% endif %}
+            </form>
+          {% endif %}
+          {% include "client/catalog_watch_progress.html" with progress=result.watch_progress only %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-muted">{% translate "Ничего не найдено." %}</p>
+  {% endif %}
+</section>

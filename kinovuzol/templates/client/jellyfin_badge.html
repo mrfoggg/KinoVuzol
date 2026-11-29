@@ -1,0 +1,12 @@
+{% load i18n %}
+{% if series.has_jellyfin %}
+  {% translate "Есть привязка к Jellyfin" as jellyfin_label %}
+  <span class="absolute bottom-1 left-1 inline-flex rounded bg-canvas/95 p-0.5" title="{{ jellyfin_label }}">
+    <span class="sr-only">{{ jellyfin_label }}</span>
+    {% if series_view == "grid" %}
+      {% include "client/jellyfin_icon.html" with icon_class="size-3 text-sky-300 sm:size-4" only %}
+    {% else %}
+      {% include "client/jellyfin_icon.html" with icon_class="size-3 text-sky-300" only %}
+    {% endif %}
+  </span>
+{% endif %}

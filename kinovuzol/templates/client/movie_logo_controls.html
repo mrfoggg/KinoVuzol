@@ -1,0 +1,25 @@
+{% load i18n %}
+
+<div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+  <button type="button" data-logo-step="-1" aria-label="{% translate 'Предыдущий логотип' %}" disabled
+          class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint disabled:opacity-40">
+    <span aria-hidden="true">‹</span>
+  </button>
+  <fieldset class="flex min-w-0 flex-wrap items-center justify-center gap-1">
+    <legend class="sr-only">{{ provider_label }}</legend>
+    {% include "client/movie_field_provider_choices.html" with field=field only %}
+    <button type="button" data-pin-logo title="{% translate 'Сделать основным' %}" disabled
+            class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint data-[primary]:border-mint data-[primary]:text-mint">
+      <span data-logo-pin-label class="sr-only">{% translate "Сделать основным" %}</span>
+      <span data-logo-primary-label class="sr-only" hidden>{% translate "Основной логотип" %}</span>
+      <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 12 4 4L19 6"/>
+      </svg>
+    </button>
+  </fieldset>
+  <button type="button" data-logo-step="1" aria-label="{% translate 'Следующий логотип' %}" disabled
+          class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint disabled:opacity-40">
+    <span aria-hidden="true">›</span>
+  </button>
+</div>

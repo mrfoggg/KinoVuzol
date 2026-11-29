@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% load i18n l10n %}
+
+{% block content %}
+  {% if error %}
+    <p class="text-red-600 dark:text-red-400 mb-4" role="alert">{{ error }}</p>
+    {% if existing_url %}<p class="mb-4"><a href="{{ existing_url }}">{% translate "Открыть карточку" %}</a></p>{% endif %}
+  {% else %}
+    <dl class="mb-4">
+      <dt class="font-semibold">{% translate "Текущая привязка" %}</dt>
+      <dd class="mb-2">{{ current.get_provider_display }} · {{ current.external_id }} · {{ current.original_title }}</dd>
+      <dt class="font-semibold">{% translate "Новая привязка" %}</dt>
+      <dd>{{ current.get_provider_display }} · {{ candidate.id }} · {{ candidate.name }}</dd>
+    </dl>
+    <p class="mb-4">{% translate "Текущая карточка будет сохранена в истории привязок." %}</p>
+    <form method="post" class="mb-4">
+      {% csrf_token %}
+      <input type="hidden" name="current_card" value="{{ current.pk|unlocalize }}">
+      <button type="submit" class="{{ form_classes.button }}">{% translate "Подтвердить замену" %}</button>
+    </form>
+  {% endif %}
+  <a href="{{ search_url }}">{% translate "Назад" %}</a>
+{% endblock %}

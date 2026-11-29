@@ -1,0 +1,14 @@
+{% load i18n %}
+<section class="mt-6 max-w-xl rounded-xl border border-edge bg-panel p-4">
+  <h2 class="text-lg font-semibold">{% translate "Импорт из Trakt" %}</h2>
+  <p class="mt-2 text-sm text-muted">{% translate "Выберите ZIP-архив экспорта Trakt или отдельный JSON из него." %}</p>
+  {% for message in messages %}
+    <p role="status" class="mt-3 rounded-lg border border-edge px-3 py-2">{{ message }}</p>
+  {% endfor %}
+  <form method="post" enctype="multipart/form-data" class="client-field mt-4 space-y-3">
+    {% csrf_token %}
+    <label for="trakt-file">{% translate "Файл экспорта Trakt" %}</label>
+    <input id="trakt-file" type="file" name="trakt_file" accept=".zip,.json" required>
+    <button type="submit" data-page-refresh{% if page_refresh_pending %} disabled{% endif %} class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas disabled:opacity-50">{% translate "Импортировать" %}</button>
+  </form>
+</section>

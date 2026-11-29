@@ -1,0 +1,83 @@
+{% load i18n static %}
+<form method="get" class="client-field mb-5 flex flex-wrap items-end gap-3">
+  {% if directory_descending %}<input type="hidden" name="sort" value="-name">{% endif %}
+  {% if directory_kind %}<input type="hidden" name="kind" value="{{ directory_kind }}">{% endif %}
+  {% if directory_provider %}<input type="hidden" name="provider" value="{{ directory_provider }}">{% endif %}
+  <div class="w-full sm:max-w-sm">
+    <label for="directory-query">{% translate "Поиск по названию или имени" %}</label>
+    <input type="search" id="directory-query" name="q" value="{{ directory_query }}" maxlength="255">
+  </div>
+  <button class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Найти" %}</button>
+  {% if directory_query %}
+    {% querystring q=None page=None kind=directory_kind provider=directory_provider as clear_search_url %}
+    <a class="py-2 text-muted hover:underline" href="{{ clear_search_url|default:request.path }}">{% translate "Сбросить фильтр" %}</a>
+  {% endif %}
+</form>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  {% if directory_kinds %}
+    <nav class="flex flex-wrap gap-2" aria-label="{% translate 'Тип роли' %}">
+      {% for code, label in directory_kinds %}
+        {% if code == directory_kind %}
+          {% querystring kind=None page=None as kind_url %}
+        {% else %}
+          {% querystring kind=code page=None as kind_url %}
+        {% endif %}
+        <a href="{{ kind_url|default:request.path }}"{% if code == directory_kind %} aria-current="true"{% endif %}
+           class="rounded-lg border border-edge px-3 py-2 text-sm text-muted hover:bg-edge hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+
+  <nav class="flex flex-wrap gap-2" aria-label="{% translate 'Провайдер' %}">
+    {% for code, label in directory_providers %}
+      {% if code == directory_provider %}
+        {% querystring provider=None page=None as provider_url %}
+      {% else %}
+        {% querystring provider=code page=None as provider_url %}
+      {% endif %}
+      <a href="{{ provider_url|default:request.path }}"{% if code == directory_provider %} aria-current="true"{% endif %}
+         class="rounded-lg border border-edge px-3 py-2 text-sm text-muted hover:bg-edge hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% if directory_rows and directory_merge_label %}
+    <form method="post" id="directory-merge" class="ms-auto" hidden>
+      {% csrf_token %}
+      <button type="submit" class="rounded-lg border border-edge px-3 py-2 text-sm hover:bg-edge">{{ directory_merge_label }}</button>
+    </form>
+  {% endif %}
+</div>
+
+<div id="directory-feedback" aria-live="polite">
+  {% for message in messages %}
+    <p class="mb-3 rounded-lg border border-edge bg-panel px-4 py-2">{{ message }}</p>
+  {% endfor %}
+</div>
+
+{% if directory_rows %}
+  {% if directory_merge_label %}
+    <dialog id="directory-merge-dialog" aria-label="{{ directory_merge_label }}"
+            class="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-auto rounded-xl border border-edge bg-panel text-ink backdrop:bg-black/70">
+      <div data-merge-content></div>
+    </dialog>
+    <script src="{% static 'client/directory_merge.js' %}" defer></script>
+  {% endif %}
+  {% if directory_scroll %}
+    <div data-catalog-results>{% include "client/directory_results.html" %}</div>
+  {% else %}
+    {% include "client/directory_table.html" %}
+    {% if directory_page.has_other_pages %}
+      <nav class="mt-4 flex items-center gap-4 text-sm" aria-label="{% translate 'Страницы результатов' %}">
+        {% if directory_page.has_previous %}
+          <a class="text-mint hover:underline" href="{% querystring page=directory_page.previous_page_number %}">{% translate "Назад" %}</a>
+        {% endif %}
+        <span class="text-muted">{% blocktranslate with page=directory_page.number total=directory_page.paginator.num_pages %}Страница {{ page }} из {{ total }}{% endblocktranslate %}</span>
+        {% if directory_page.has_next %}
+          <a class="text-mint hover:underline" href="{% querystring page=directory_page.next_page_number %}">{% translate "Далее" %}</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
+{% else %}
+  <p class="text-muted">{% translate "Нет записей для отображения." %}</p>
+{% endif %}

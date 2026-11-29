@@ -1,0 +1,184 @@
+(() => {
+  function setupViewingDialog() {
+    const viewingDialog = document.querySelector("[data-viewing-dialog]");
+    const viewingToggle = document.querySelector("[data-viewing-dialog-toggle]");
+    if (viewingDialog && viewingToggle) {
+      viewingToggle.addEventListener("click", () => viewingDialog.showModal());
+      viewingDialog.querySelector("[data-viewing-dialog-close]").addEventListener("click", () => viewingDialog.close());
+      viewingDialog.addEventListener("close", () => viewingToggle.focus({ preventScroll: true }));
+    }
+  }
+
+  setupViewingDialog();
+  document.addEventListener("media-detail-rendered", setupViewingDialog);
+
+  const container = document.querySelector("[data-now-playing-url]");
+  if (!container) return;
+
+  const detail = document.querySelector("[data-now-playing-media]");
+  const url = new URL(container.dataset.nowPlayingUrl, window.location.href);
+  if (detail) url.searchParams.set("media", detail.dataset.nowPlayingMedia);
+  let previousMarkup = "";
+  let sidebarPlayback;
+  let detailPlayback;
+  let positionAge = 0;
+  let syncedAt = 0;
+  let commandPending = false;
+
+  const followKey = "jellytrack.followPlayback";
+  const lastPlaybackKey = "jellytrack.lastFollowedPlayback";
+
+  function followPlayback() {
+    const checkbox = container.querySelector("[data-follow-playback]");
+    if (!checkbox) {
+      window.sessionStorage.removeItem(lastPlaybackKey);
+      return;
+    }
+    checkbox.checked = window.localStorage.getItem(followKey) === "1";
+    if (
+      !checkbox.checked || document.hidden || sidebarPlayback.dataset.playbackPaused === "true"
+      || document.querySelector("dialog[open], [data-preview-mode]:not([hidden])")
+    ) return;
+
+    const destination = new URL(container.querySelector("[data-playback-link]").href);
+    if (destination.origin !== window.location.origin) return;
+    if (window.sessionStorage.getItem(lastPlaybackKey) === destination.pathname) return;
+
+    // Запоминаем переход на вкладку, чтобы дальше можно было свободно переходить по каталогу.
+    // Remember the navigation per tab so the user can keep browsing the catalog afterward.
+    window.sessionStorage.setItem(lastPlaybackKey, destination.pathname);
+    if (destination.pathname !== window.location.pathname) window.location.assign(destination.href);
+  }
+
+  container.addEventListener("change", (event) => {
+    const checkbox = event.target;
+    if (!checkbox.matches("[data-follow-playback]")) return;
+    try {
+      window.localStorage.setItem(followKey, checkbox.checked ? "1" : "0");
+      window.sessionStorage.removeItem(lastPlaybackKey);
+      followPlayback();
+    } catch {
+      checkbox.checked = false;
+    }
+  });
+
+  container.addEventListener("submit", async (event) => {
+    const form = event.target;
+    if (!form.matches("[data-playback-command]")) return;
+
+    event.preventDefault();
+    if (commandPending || !event.submitter) return;
+    const button = event.submitter;
+    const status = container.querySelector("[data-playback-command-status]");
+    const body = new FormData(form);
+    body.set("command", button.value);
+    commandPending = button.disabled = true;
+    status.hidden = true;
+    try {
+      const response = await fetch(form.action, { method: "POST", body, redirect: "error" });
+      if (!response.ok) {
+        const data = await response.json();
+        status.textContent = data.error || form.dataset.error;
+        status.hidden = false;
+      }
+    } catch {
+      status.textContent = form.dataset.error;
+      status.hidden = false;
+    } finally {
+      commandPending = button.disabled = false;
+    }
+  });
+
+  function paintPosition(playback) {
+    if (!playback) return;
+
+    const counter = playback.querySelector("[data-playback-counter]");
+    const bar = playback.querySelector("progress");
+    const basePosition = Number(playback.dataset.playbackPosition);
+    const elapsed = playback.dataset.playbackPaused === "true"
+      ? 0
+      : positionAge + (performance.now() - syncedAt) / 1000;
+    const position = Math.floor(Math.min(basePosition + elapsed, bar?.max ?? Infinity));
+    const hours = Math.floor(position / 3600);
+    const minutes = Math.floor(position / 60) % 60;
+    const seconds = String(position % 60).padStart(2, "0");
+
+    counter.textContent = hours
+      ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
+      : `${minutes}:${seconds}`;
+    if (bar) bar.value = position;
+  }
+
+  async function refresh() {
+    if (!document.hidden) {
+      try {
+        const response = await fetch(url, { redirect: "manual" });
+        if (response.ok) {
+          const markup = (await response.text()).trim();
+          // Маска CSRF меняется между ответами, даже если воспроизведение не изменилось.
+          // The CSRF mask changes between responses even when playback is unchanged.
+          const comparison = markup.replace(/(<input type="hidden" name="csrfmiddlewaretoken" value=")[^"]+/g, "$1");
+          if (comparison !== previousMarkup) {
+            container.innerHTML = markup;
+            previousMarkup = comparison;
+            sidebarPlayback = container.querySelector("[data-playback-position]");
+            if (detail) {
+              const template = container.querySelector("template[data-playback-detail]");
+              const matches = template?.dataset.playbackDetail === detail.dataset.nowPlayingMedia;
+              detail.replaceChildren();
+              if (matches) detail.append(template.content.cloneNode(true));
+              detail.hidden = !matches;
+              detailPlayback = detail.firstElementChild;
+              updateViewing();
+            }
+          }
+          positionAge = Number(response.headers.get("X-Playback-Age")) || 0;
+          syncedAt = performance.now();
+          paintPositions();
+          followPlayback();
+        }
+      } catch {
+        // Повторяем запрос при следующем обновлении.
+        // Retry on the next refresh.
+      }
+    }
+    window.setTimeout(refresh, 10_000);
+  }
+
+  function updateViewing() {
+    const viewing = container.querySelector("template[data-playback-viewing]");
+    if (!viewing) return;
+
+    for (const field of ["status", "count", "date"]) {
+      const selector = `[data-viewing-${field}]`;
+      const target = document.querySelector(selector);
+      if (target) target.textContent = viewing.content.querySelector(selector).textContent;
+    }
+    const dateRow = document.querySelector("[data-viewing-date-row]");
+    if (dateRow) dateRow.hidden = !viewing.content.querySelector("[data-viewing-date]").textContent.trim();
+    const locked = viewing.dataset.viewingLocked === "true";
+    const actions = document.querySelector("[data-viewing-actions]");
+    if (actions) {
+      actions.disabled = locked;
+      const select = actions.querySelector('select[name="viewing_operation"]');
+      const options = viewing.content.querySelector("[data-viewing-options]");
+      if (select && options && select.innerHTML.trim() !== options.innerHTML.trim()) {
+        const previousValue = select.value;
+        select.replaceChildren(...Array.from(options.childNodes, node => node.cloneNode(true)));
+        if (Array.from(select.options).some(option => option.value === previousValue && !option.disabled)) {
+          select.value = previousValue;
+        }
+      }
+    }
+    const lockNote = document.querySelector("[data-viewing-lock-note]");
+    if (lockNote) lockNote.hidden = !locked;
+  }
+
+  function paintPositions() {
+    paintPosition(sidebarPlayback);
+    paintPosition(detailPlayback);
+  }
+
+  window.setInterval(paintPositions, 1000);
+  refresh();
+})();

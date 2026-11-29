@@ -1,0 +1,37 @@
+{% load i18n %}
+  <form method="get"{% if catalog_anchor %} action="{{ catalog_anchor }}"{% endif %} class="client-field mt-3 grid gap-3">
+    <input type="hidden" name="filter" value="rating">
+    {% for key, values in preserved_rating_query %}
+      {% if key != "filter" %}
+        {% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      {% endif %}
+    {% endfor %}
+    <div class="grid gap-4 sm:grid-cols-2">
+      {% if include_tmdb %}
+      <fieldset class="grid grid-cols-2 gap-2">
+        <legend class="mb-1">{% translate "Рейтинг TMDB из 10" %}</legend>
+        <div>{{ rating_filter.tmdb_min.as_field_group }}</div>
+        <div>{{ rating_filter.tmdb_max.as_field_group }}</div>
+      </fieldset>
+      {% endif %}
+      <fieldset class="grid grid-cols-2 gap-2">
+        <legend class="mb-1">
+          {% if is_seasons %}{% translate "Средний рейтинг эпизодов по IMDb" %}{% else %}{% translate "Рейтинг IMDb из 10" %}{% endif %}
+        </legend>
+        <div>{{ rating_filter.imdb_min.as_field_group }}</div>
+        <div>{{ rating_filter.imdb_max.as_field_group }}</div>
+      </fieldset>
+      <fieldset class="grid grid-cols-2 gap-2">
+        <legend class="mb-1">{% translate "Моя оценка" %}</legend>
+        <div>{{ rating_filter.personal_min.as_field_group }}</div>
+        <div>{{ rating_filter.personal_max.as_field_group }}</div>
+      </fieldset>
+    </div>
+    <div class="flex items-center gap-3">
+      <button type="submit" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Применить" %}</button>
+      {% if has_rating_filter %}
+        {% querystring tmdb_min=None tmdb_max=None imdb_min=None imdb_max=None personal_min=None personal_max=None as reset_url %}
+        <a class="text-muted hover:underline" href="{{ reset_url|default:request.path }}{{ catalog_anchor }}">{% translate "Сбросить фильтр" %}</a>
+      {% endif %}
+    </div>
+  </form>

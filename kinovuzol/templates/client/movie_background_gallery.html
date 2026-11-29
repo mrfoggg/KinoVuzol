@@ -1,0 +1,45 @@
+{% load i18n %}
+{% if posters %}
+  {% translate "Галерея постеров" as gallery_title %}
+  {% translate "Постер" as image_name %}
+  {% translate "Увеличить постер" as open_label %}
+{% else %}
+  {% translate "Галерея горизонтальных изображений" as gallery_title %}
+  {% translate "Горизонтальное изображение" as image_name %}
+  {% translate "Увеличить горизонтальное изображение" as open_label %}
+{% endif %}
+
+<dialog id="{{ gallery_id }}" data-image-gallery aria-labelledby="{{ gallery_id }}-title"
+        class="fixed inset-0 m-auto max-h-[90dvh] w-5xl max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-edge bg-panel p-4 text-ink shadow-lg backdrop:bg-black/70 sm:p-6">
+  <div class="mb-4 flex items-start justify-between gap-3">
+    <h2 id="{{ gallery_id }}-title" class="text-xl font-semibold">{{ gallery_title }}</h2>
+    <form method="dialog" class="shrink-0">
+      <button type="submit" autofocus aria-label="{% translate 'Закрыть галерею' %}"
+              class="grid size-9 place-items-center rounded-lg border border-edge hover:bg-edge">
+        <span aria-hidden="true">×</span>
+      </button>
+    </form>
+  </div>
+  <div class="space-y-5">
+    {% for option in field.options %}
+      <section>
+        <h3 class="mb-2 font-medium text-mint">{{ option.label }}</h3>
+        <ul class="grid gap-3 {% if posters %}grid-cols-2 sm:grid-cols-3 lg:grid-cols-5{% else %}sm:grid-cols-2 lg:grid-cols-3{% endif %}">
+          {% if posters %}
+            {% for image in option.poster_choices %}
+              <li>
+                {% include "client/movie_image_thumbnail.html" with image=image name=image_name open_label=open_label image_class="aspect-[2/3] w-full object-contain" poster_provider=option.code provider_selected=option.selected only %}
+              </li>
+            {% endfor %}
+          {% else %}
+            {% for image in option.value %}
+              <li>
+                {% include "client/movie_image_thumbnail.html" with image=image name=image_name open_label=open_label image_class="aspect-video w-full object-contain" background_provider=option.code only %}
+              </li>
+            {% endfor %}
+          {% endif %}
+        </ul>
+      </section>
+    {% endfor %}
+  </div>
+</dialog>

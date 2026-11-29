@@ -1,0 +1,129 @@
+{% load i18n %}
+
+<div class="overflow-x-auto rounded-xl border border-edge bg-panel">
+  <table class="w-full text-start text-sm">
+    <thead class="border-b border-edge text-muted">
+      <tr>
+        {% if directory_merge_label %}<th scope="col" class="w-10"><span class="sr-only">{% translate "Выбрать карточку" %}</span></th>{% endif %}
+        <th scope="col" class="px-4 py-3 text-start" aria-sort="{% if directory_descending %}descending{% else %}ascending{% endif %}">
+          <a class="inline-flex items-center gap-1 hover:text-ink hover:underline"
+             href="{% querystring sort=directory_next_sort page=None %}">
+            {% if section == "client_people" %}{% translate "Имя" %}{% elif section == "client_roles" %}{% translate "Роль" %}{% else %}{% translate "Название" %}{% endif %}
+            <span aria-hidden="true">{% if directory_descending %}↓{% else %}↑{% endif %}</span>
+          </a>
+        </th>
+        {% if directory_show_roles %}
+          <th scope="col" class="px-4 py-3 text-start">{% translate "Роли" %}</th>
+        {% endif %}
+        {% if section == "client_roles" %}
+          <th scope="col" class="px-4 py-3 text-start">
+            {% if directory_kind == "character" %}{% translate "Актёры" %}{% elif directory_kind == "job" %}{% translate "Съёмочная группа" %}{% else %}{% translate "Люди" %}{% endif %}
+          </th>
+        {% endif %}
+        {% if section == "client_roles" %}
+          <th scope="col" class="px-4 py-3 text-start">{% translate "Связанные фильмы и сериалы" %}</th>
+        {% endif %}
+        <th scope="col" class="px-4 py-3 text-start">{{ directory_detail_label }}</th>
+        <th scope="col" class="px-4 py-3 text-start">{% translate "В каталоге" %}</th>
+      </tr>
+    </thead>
+    <tbody{% if directory_scroll %} data-catalog-items{% endif %} class="divide-y divide-edge">
+      {% for row in directory_rows %}
+        {% if row.catalog_letter %}
+          <tr data-catalog-letter="{{ row.catalog_letter }}">
+            <th colspan="{% if section == "client_roles" %}5{% elif directory_merge_label %}5{% else %}4{% endif %}" class="bg-canvas px-4 py-2 text-start text-lg font-semibold text-mint">{{ row.catalog_letter }}</th>
+          </tr>
+        {% endif %}
+        <tr>
+          {% if directory_merge_label %}
+            <td class="px-4 py-3">
+              <label class="inline-flex items-center">
+                <input type="checkbox" form="directory-merge" name="_selected_action" value="{{ row.id }}" class="accent-mint">
+                <span class="sr-only">{% translate "Выбрать карточку" %} {{ row.name }}</span>
+              </label>
+            </td>
+          {% endif %}
+          <th scope="row" class="px-4 py-3 text-start font-medium">
+            <span class="flex items-center gap-3">
+              {% if section == "client_people" %}
+                <a href="{{ row.detail_url }}" aria-label="{{ row.name }}" class="w-16 shrink-0 overflow-hidden rounded-lg border border-edge sm:w-20">
+                  {% include "client/directory_portrait.html" with photo=row.photo only %}
+                </a>
+              {% endif %}
+              {% if row.detail_url %}
+                <a href="{{ row.detail_url }}" class="inline-flex items-center gap-3 hover:text-mint hover:underline">
+                  {% if row.logo %}
+                    <img src="{{ row.logo.thumbnail }}" alt="" loading="lazy" decoding="async"
+                         class="h-12 w-16 shrink-0 rounded-lg border border-edge bg-white object-contain p-1 sm:w-20">
+                  {% endif %}
+                  {{ row.name }}
+                </a>
+              {% else %}
+                {{ row.name }}
+              {% endif %}
+            </span>
+          </th>
+          {% if directory_show_roles %}
+            <td class="px-4 py-3 text-muted">
+              {% if row.roles %}
+                <ul class="grid gap-1">
+                  {% for role in row.roles %}
+                    <li>
+                      {{ role.label }}
+                      {% if role.works %}
+                        ({% for work in role.works %}<a href="{{ work.url }}" class="text-mint hover:underline">{{ work.title }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}) · {{ role.providers }}
+                      {% else %}
+                        ({{ role.providers }})
+                      {% endif %}
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+          {% endif %}
+          {% if section == "client_roles" %}
+            <td class="px-4 py-3">
+              <ul class="flex flex-wrap gap-x-3 gap-y-2">
+                {% for person in row.people %}
+                  <li>
+                    <a href="{{ person.detail_url }}" class="inline-flex items-center gap-2 hover:text-mint hover:underline">
+                      <span class="w-10 shrink-0 overflow-hidden rounded-md border border-edge">
+                        {% include "client/directory_portrait.html" with photo=person.photo only %}
+                      </span>
+                      <span>{{ person.name }}</span>
+                    </a>
+                  </li>
+                {% endfor %}
+              </ul>
+            </td>
+            <td class="px-4 py-3">
+              {% if row.movies %}
+                <div>
+                  <p class="mb-1 text-muted">{% translate "Фильмы" %}</p>
+                  {% include "client/role_media_links.html" with works=row.movies only %}
+                </div>
+              {% endif %}
+              {% if row.shows %}
+                <div{% if row.movies %} class="mt-2"{% endif %}>
+                  <p class="mb-1 text-muted">{% translate "Сериалы" %}</p>
+                  {% include "client/role_media_links.html" with works=row.shows only %}
+                </div>
+              {% endif %}
+            </td>
+          {% endif %}
+          <td class="px-4 py-3 text-muted">{{ row.detail|default:"—" }}</td>
+          <td class="px-4 py-3">
+            <div class="flex flex-wrap gap-x-3 gap-y-2 text-mint">
+              <a class="hover:underline" href="{% url 'client_series' %}?{{ row.query }}">{% translate "Сериалы" %}</a>
+              <a class="hover:underline" href="{% url 'client_seasons' %}?{{ row.query }}">{% translate "Сезоны" %}</a>
+              <a class="hover:underline" href="{% url 'client_episodes' %}?{{ row.query }}">{% translate "Эпизоды" %}</a>
+              <a class="hover:underline" href="{% url 'client_movies' %}?{{ row.query }}">{% translate "Фильмы" %}</a>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,7 @@
+{% load i18n l10n %}
+{% if progress %}
+  <progress data-catalog-progress
+            class="pointer-events-none absolute inset-x-0 bottom-0 z-20 block h-1 w-full appearance-none bg-canvas/80 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-mint [&::-moz-progress-bar]:bg-mint"
+            aria-label="{% translate 'Прогресс просмотра' %}"
+            max="{{ progress.max|unlocalize }}" value="{{ progress.value|unlocalize }}"></progress>
+{% endif %}

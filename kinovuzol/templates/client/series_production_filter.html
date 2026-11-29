@@ -1,0 +1,36 @@
+{% load i18n %}
+<form method="get"{% if catalog_anchor %} action="{{ catalog_anchor }}"{% endif %} class="mt-3 grid gap-3" data-role-options="catalog-production-options">
+  <input type="hidden" name="filter" value="production">
+  {% for key, values in preserved_production_query %}
+    {% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  {% endfor %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="catalog-production-provider">{% translate "Провайдер" %}</label>
+      <select id="catalog-production-provider" name="production_provider" data-role-owner class="mt-2 w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink">
+        <option value="">{% translate "Все провайдеры" %}</option>
+        {% for code, provider in production_filter.providers.items %}
+          <option value="{{ code }}"{% if code == production_filter.provider %} selected{% endif %}>{{ provider.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="catalog-production-status">{% translate "Статус производства" %}</label>
+      <select id="catalog-production-status" name="production_status" data-role-select{% if not production_filter.selected_statuses %} disabled{% endif %}
+              class="mt-2 w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink">
+        <option value="">{% translate "Любой статус" %}</option>
+        {% for id, name in production_filter.selected_statuses %}
+          <option value="{{ id }}"{% if id == production_filter.status %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <button type="submit" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Применить" %}</button>
+    {% if production_filter.provider %}
+      {% querystring production_provider=None production_status=None as reset_url %}
+      <a class="text-muted hover:underline" href="{{ reset_url }}{{ catalog_anchor }}">{% translate "Сбросить фильтр" %}</a>
+    {% endif %}
+  </div>
+</form>
+{{ production_filter.providers|json_script:"catalog-production-options" }}

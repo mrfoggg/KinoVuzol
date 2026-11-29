@@ -1,0 +1,36 @@
+{% load i18n %}
+<form method="get"{% if catalog_anchor %} action="{{ catalog_anchor }}"{% endif %} class="mt-3 grid gap-3" data-role-options="catalog-company-options">
+  <input type="hidden" name="filter" value="company">
+  {% for key, values in preserved_company_query %}
+    {% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  {% endfor %}
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <label for="catalog-company">{% translate "Компания" %}</label>
+      <select id="catalog-company" name="company" data-role-owner class="mt-2 w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink">
+        <option value="">{% translate "Все компании" %}</option>
+        {% for id, company in company_filter.companies.items %}
+          <option value="{{ id }}"{% if id == company_filter.selection %} selected{% endif %}>{{ company.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="catalog-company-role">{% translate "Роль" %}</label>
+      <select id="catalog-company-role" name="company_role" data-role-select{% if not company_roles %} disabled{% endif %}
+              class="mt-2 w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink">
+        <option value="">{% translate "Любая роль" %}</option>
+        {% for code, label in company_roles %}
+          <option value="{{ code }}"{% if code == company_filter.role %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <button type="submit" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Применить" %}</button>
+    {% if company_filter.selection %}
+      {% querystring company=None company_role=None as reset_url %}
+      <a class="text-muted hover:underline" href="{{ reset_url }}{{ catalog_anchor }}">{% translate "Сбросить фильтр" %}</a>
+    {% endif %}
+  </div>
+</form>
+{{ company_filter.companies|json_script:"catalog-company-options" }}

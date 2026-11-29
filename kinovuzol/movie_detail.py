@@ -1,0 +1,1116 @@
+from urllib.parse import quote, urlencode, urlsplit
+from zoneinfo import ZoneInfo
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
+from django.db.models import Prefetch
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import Resolver404, resolve, reverse
+from django.utils import timezone
+from django.utils.cache import patch_vary_headers
+from django.utils.translation import gettext, gettext_lazy as _
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_http_methods
+from kombu.exceptions import OperationalError
+from redis.exceptions import RedisError
+
+from catalog.imdb_ids import normalize_imdb_id
+from catalog.imdb_seasons import season_imdb_averages
+from catalog.tmdb_seasons import season_tmdb_ratings
+from catalog.import_notifications import is_full_detail_get, page_refresh_pending, track_import
+from catalog.models import (
+    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MetadataProvider, Movie, MovieProviderPreference,
+    Season, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow,
+)
+from catalog.tasks import queue_all_media_updates, queue_linked_media_updates
+from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
+from catalog.viewing import (
+    PLAN_OPERATIONS, parse_viewing_priority,
+    CLIENT_VIEWING_OPERATIONS, CONTAINER_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive, episode_air_date, episode_viewing_history,
+    has_live_playback, update_viewing, viewing_state,
+)
+from integrations.models import jellyfin_item_url
+
+from .catalog_progress import catalog_progress
+from .image_urls import preview_image
+from .client import add_metacritic_ratings, imdb_ids_for, individual_viewing_summaries
+from .media_lists import list_controls
+from .languages import LANGUAGES
+from .torrent_links import TorrentLinkForm
+
+
+COVER_TEXT_FIELDS = ("title", "overview")
+COVER_IMAGE_FIELDS = ("poster", "logo_images")
+COVER_ARTWORK_FIELDS = (*COVER_IMAGE_FIELDS, "landscape_images")
+PRIMARY_LANDSCAPE = "primary_landscape"
+LOGOS_BY_LANGUAGE = "logos_by_language"
+POSTERS_BY_LANGUAGE = "posters_by_language"
+BANNER_DETAIL_FIELDS = ("release_date", "year", "runtime", "genres", "original_title", "original_language")
+
+
+FIELDS = {
+    "poster": _("Постер"),
+    "landscape_images": _("Горизонтальные изображения"),
+    "logo_images": _("Логотипы"),
+    "overview": _("Описание"),
+    "title": _("Название"),
+    "original_title": _("Оригинальное название"),
+    "original_language": _("Язык оригинала"),
+    "release_date": _("Дата премьеры"),
+    "year": _("Год"),
+    "runtime": _("Длительность, мин"),
+    "budget": _("Бюджет"),
+    "box_office": _("Кассовые сборы"),
+    "genres": _("Жанры"),
+    "companies": _("Компании"),
+    "credits": _("Титры"),
+}
+
+SEASON_FIELDS = {
+    field: FIELDS[field] for field in (
+        "poster", "landscape_images", "logo_images", "overview", "title", "release_date", "year", "companies", "credits",
+    )
+}
+SEASON_FIELDS["episode_count"] = _("Количество эпизодов")
+SEASON_FIELDS["episodes"] = _("Эпизоды")
+SERIES_FIELDS = {field: label for field, label in FIELDS.items() if field not in {"runtime", "budget", "box_office"}}
+SERIES_FIELDS.update(
+    status=_("Статус сериала"),
+    last_air_date=_("Дата последнего показа"),
+    season_count=_("Количество сезонов"),
+    episode_count=SEASON_FIELDS["episode_count"],
+)
+EPISODE_FIELDS = {
+    field: FIELDS[field] for field in ("poster", "title", "overview", "release_date", "runtime", "credits")
+}
+EPISODE_FIELDS["poster"] = _("Кадр эпизода")
+SINGLE_PROVIDER_FIELDS = (FIELDS.keys() | SEASON_FIELDS.keys() | SERIES_FIELDS.keys()) - {"landscape_images"}
+
+
+CREDIT_ROLE_ICONS = {
+    "director": "directing",
+    "series director": "directing",
+    "writer": "writing",
+    "screenplay": "writing",
+    "screenwriter": "writing",
+    "director of photography": "camera",
+    "cinematographer": "camera",
+    "camera operator": "camera",
+    "editor": "editing",
+    "film editor": "editing",
+    "sound designer": "sound",
+    "sound editor": "sound",
+    "composer": "music",
+    "original music composer": "music",
+    "music": "music",
+}
+CREDIT_DEPARTMENT_ICONS = {
+    "directing": "directing",
+    "writing": "writing",
+    "camera": "camera",
+    "editing": "editing",
+    "sound": "sound",
+    "music": "music",
+}
+
+
+def credit_placeholder_icon(credit, kind):
+    if kind == "cast":
+        return "acting"
+    # Точная должность важнее отдела: например, композитор может числиться в отделе звука.
+    # The specific job takes precedence: a composer may be listed in the sound department.
+    return CREDIT_ROLE_ICONS.get(credit.job.strip().casefold()) or CREDIT_DEPARTMENT_ICONS.get(
+        credit.department.strip().casefold(), "person",
+    )
+
+
+def gallery_values(records, *, tmdb_size, by_rating=False):
+    images = []
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        image = preview_image(record.get("url"), record.get("thumbnail_url"), tmdb_size=tmdb_size)
+        if image:
+            rating = record.get("rating")
+            images.append((image, rating if type(rating) in (int, float) else float("-inf")))
+    if by_rating:
+        images.sort(key=lambda entry: entry[1], reverse=True)
+    return [image for image, _ in images]
+
+
+def logo_matches_language(record, language):
+    if not isinstance(record, dict):
+        return False
+    code = record.get("language")
+    if code in (None, ""):
+        return True
+    if not isinstance(code, str):
+        return False
+    code = code.strip().lower().replace("_", "-").split("-", 1)[0]
+    return code in ("", language, TVDB_LANGUAGE_CODES.get(language))
+
+
+def logo_preferences_by_language(overrides):
+    stored = overrides.get(LOGOS_BY_LANGUAGE)
+    if isinstance(stored, dict):
+        return stored.copy()
+
+    # Старый выбор действовал для всех языков. Сохраняем его как отправную точку для каждого языка.
+    # The old selection applied to every language. Keep it as the starting point for each one.
+    legacy = {}
+    if "logo_images" in overrides:
+        legacy["providers"] = overrides["logo_images"]
+    if overrides.get("primary_logos"):
+        legacy["primary"] = overrides["primary_logos"]
+    return {language: legacy.copy() for language, _ in LANGUAGES} if legacy else {}
+
+
+def company_values(card):
+    companies = {}
+    for credit in card.company_credits.all():
+        company = companies.setdefault(credit.company_card_id, {
+            "name": credit.company_card.name,
+            "detail_url": reverse("client_company_detail", args=[credit.company_card.company_id]),
+            "roles": [],
+            "logo": preview_image(credit.company_card.logo_url, tmdb_size="w185"),
+        })
+        role = credit.get_role_display()
+        if credit.role == CompanyCredit.Role.UNKNOWN and credit.source_type:
+            role = credit.source_type
+        company["roles"].append(role)
+    return list(companies.values())
+
+
+def translated_values(card, language, fields):
+    translations = {entry.language: entry for entry in card.translations.all()}
+    preferred = [translations[code] for code in dict.fromkeys((language, "en")) if code in translations]
+    return {
+        field: next((getattr(entry, field) for entry in preferred if getattr(entry, field)), None)
+        for field in fields
+    }
+
+
+def localized_logos(records, language):
+    matches = [record for record in records if logo_matches_language(record, language)]
+    matches.sort(key=lambda record: not (record.get("language") or "").strip())
+    return gallery_values(matches, tmdb_size="w185")
+
+
+def poster_gallery(records, default_url):
+    images = gallery_values(records, tmdb_size="w342", by_rating=True)
+    # Основной постер остаётся доступным, даже если его нет в галерее API.
+    # Keep the primary poster available even when it is missing from the API gallery.
+    if default_image := preview_image(default_url, tmdb_size="w342"):
+        images.insert(0, default_image)
+    posters = {}
+    for image in images:
+        posters.setdefault(image["url"], image)
+    return list(posters.values())
+
+
+def card_values(card, language, *, is_series=False):
+    values = translated_values(card, language, ("title", "overview", "poster_path", "genres"))
+    poster_path = values.pop("poster_path")
+    values["genres"] = [genre["name"] for genre in values["genres"] or () if genre.get("name")]
+    values["title"] = values["title"] or card.original_title
+    values["poster"] = artwork_url(card.poster_url) if card.provider == MetadataProvider.TVDB else None
+    if card.provider == MetadataProvider.TMDB and poster_path and poster_path.startswith("/"):
+        size = "original" if is_series else "w342"
+        values["poster"] = f"https://image.tmdb.org/t/p/{size}{quote(poster_path)}"
+    premiere = card.first_air_date if is_series else card.release_date
+    values.update(
+        original_title=card.original_title,
+        original_language=card.original_language,
+        release_date=premiere,
+        year=premiere.year if premiere else None,
+        landscape_images=gallery_values(card.landscape_images, tmdb_size="w300", by_rating=True),
+        logo_images=localized_logos(card.logo_images, language),
+        rating=card.vote_average,
+        vote_count=card.vote_count,
+        credits=list(card.cast_credits.all()),
+        companies=company_values(card),
+    )
+    if is_series:
+        values.update(
+            poster=poster_gallery(card.poster_images, values["poster"]),
+            status=card.get_status_display(),
+            last_air_date=card.last_air_date,
+            season_count=card.season_count,
+            episode_count=card.episode_count,
+        )
+    else:
+        values.update(runtime=card.runtime, budget=card.budget or None, box_office=card.box_office or None)
+    return values
+
+
+def screen_sources(movie, settings, language, *, is_series=False):
+    priority = settings.tv_provider_priority if is_series else settings.movie_provider_priority
+    cards = prioritized_cards(movie.provider_cards.all(), priority)
+    sources = {
+        card.provider: (card.get_provider_display(), card_values(card, language, is_series=is_series))
+        for card in cards
+    }
+
+    imdb_card = getattr(movie.item, "imdb_card", None)
+    imdb_ids = imdb_ids_for(movie.item, cards)
+    if imdb_card:
+        sources["imdb"] = ("IMDb", {
+            "title": imdb_card.localized_title(language),
+            "year": imdb_card.year,
+            "original_title": imdb_card.metadata.get("originalTitle"),
+            "runtime": imdb_card.metadata.get("runtimeMinutes"),
+            "genres": imdb_card.metadata.get("genres"),
+        })
+
+    jellyfin_cards = list(movie.item.jellyfin_cards.all())
+    if jellyfin_cards:
+        sources["jellyfin"] = ("Jellyfin", {
+            field: next((getattr(card, field) for card in jellyfin_cards if getattr(card, field)), None)
+            for field in ("title", "year", "overview")
+        })
+    return sources, imdb_ids
+
+
+def prioritized_cards(cards, provider_order):
+    priority = {code: index for index, code in enumerate(provider_order)}
+    return sorted(cards, key=lambda card: (priority.get(card.provider, len(priority)), card.provider))
+
+
+def selected_banner_background(landscapes, providers, primary):
+    pinned = next((
+        (code, image) for code in providers for image in landscapes[code] if image["url"] == primary
+    ), None)
+    if pinned is not None:
+        return pinned
+    if providers:
+        first_provider = providers[0]
+        return first_provider, landscapes[first_provider][0]
+    return None
+
+
+def series_background_for_season(show, user, provider_order):
+    galleries = {}
+    for card in prioritized_cards(show.provider_cards.all(), provider_order):
+        images = gallery_values(card.landscape_images, tmdb_size="w300", by_rating=True)
+        if images:
+            galleries[card.provider] = [preview_image(image["url"], tmdb_size="w780") for image in images]
+    if not galleries:
+        return ""
+
+    overrides = SeriesProviderPreference.objects.filter(user=user, show=show).values_list(
+        "providers_by_field", flat=True,
+    ).first() or {}
+    default = [next(iter(galleries))]
+    selected = overrides.get("landscape_images", default)
+    providers = [code for code in galleries if code in selected]
+    if selected and not providers:
+        providers = default
+    background = selected_banner_background(galleries, providers, overrides.get(PRIMARY_LANDSCAPE, ""))
+    return background[1]["thumbnail"] if background else ""
+
+
+def season_navigation(show, user, provider_order, *, current=None, current_viewing=None):
+    seasons = show.seasons.order_by("number").prefetch_related("provider_cards", "episodes__provider_cards")
+    rank = {code: index for index, code in enumerate(provider_order)}
+    today = timezone.localdate(timezone=ZoneInfo("Europe/Kyiv"))
+    navigation = []
+    for other in seasons:
+        cards = prioritized_cards(other.provider_cards.all(), provider_order)
+        premiere = next((card.air_date for card in cards if card.air_date), None)
+        episode_dates = [episode_air_date(episode, rank) for episode in other.episodes.all()]
+        expected_count = max((card.episode_count or 0 for card in cards), default=0)
+        known_dates = [date for date in episode_dates if date is not None]
+        complete_schedule = bool(known_dates) and len(known_dates) == len(episode_dates) >= expected_count
+        # У сезона нет отдельного статуса от провайдера, поэтому используем расписание его эпизодов.
+        # Providers do not supply a separate season status, so use the season's episode schedule.
+        started = (premiere is not None and premiere <= today) or any(date <= today for date in known_dates)
+        has_future_episode = any(date > today for date in known_dates)
+        if not started and (premiere or complete_schedule):
+            production_status = _("Запланирован")
+        elif started and has_future_episode:
+            production_status = _("Выходит")
+        elif started and complete_schedule:
+            production_status = _("Завершён")
+        else:
+            production_status = _("Неизвестно")
+        viewing_status = (
+            current_viewing if other.pk == current and current_viewing is not None
+            else viewing_state(user, other, summary=False).label
+        )
+        navigation.append({
+            "label": str(other),
+            "year": premiere.year if premiere else None,
+            "url": reverse("client_season_detail", args=[other.pk]),
+            "current": other.pk == current,
+            "viewing_status": viewing_status,
+            "production_status": production_status,
+        })
+    return navigation
+
+
+def season_sources(season, settings, language):
+    cards = prioritized_cards(season.provider_cards.all(), settings.tv_provider_priority)
+    show_cards = {card.provider: card for card in season.show.provider_cards.all()}
+    sources = {}
+    for card in cards:
+        values = translated_values(card, language, ("title", "overview", "poster_path"))
+        if not (values["overview"] or "").strip():
+            values["overview"] = next((entry.overview for entry in card.translations.all() if entry.overview.strip()), "")
+        path = values.pop("poster_path")
+        poster = artwork_url(card.poster_url)
+        if card.provider == MetadataProvider.TMDB and path and path.startswith("/"):
+            poster = f"https://image.tmdb.org/t/p/original{quote(path)}"
+        show_card = show_cards.get(card.provider)
+        values.update(
+            poster=poster_gallery(card.poster_images, poster),
+            release_date=card.air_date,
+            year=card.air_date.year if card.air_date else None,
+            episode_count=card.episode_count,
+            landscape_images=gallery_values(card.landscape_images, tmdb_size="w300", by_rating=True),
+            logo_images=localized_logos(show_card.logo_images, language) if show_card else [],
+            credits=list(card.cast_credits.all()),
+        )
+        sources[card.provider] = (card.get_provider_display(), values)
+
+    # У сезона нет собственных записей о компаниях, поэтому показываем компании сериала.
+    # Seasons have no company credits of their own, so show those of the parent series.
+    for provider, show_card in show_cards.items():
+        if companies := company_values(show_card):
+            _label, values = sources.setdefault(provider, (show_card.get_provider_display(), {}))
+            values["companies"] = companies
+
+    jellyfin_cards = list(season.item.jellyfin_cards.all())
+    if jellyfin_cards:
+        sources["jellyfin"] = ("Jellyfin", {
+            field: next((getattr(card, field) for card in jellyfin_cards if getattr(card, field)), None)
+            for field in ("title", "year", "overview")
+        })
+    return sources
+
+
+def episode_still(card, size):
+    if card.provider == MetadataProvider.TMDB and card.still_path.startswith("/"):
+        return f"https://image.tmdb.org/t/p/{size}{quote(card.still_path)}"
+    return artwork_url(card.still_path)
+
+
+def episode_sources(episode, settings, language):
+    cards = prioritized_cards(episode.provider_cards.all(), settings.tv_provider_priority)
+    sources = {
+        card.provider: (card.get_provider_display(), {
+            **translated_values(card, language, ("title", "overview")),
+            "poster": episode_still(card, "w780"),
+            "release_date": card.air_date,
+            "runtime": card.runtime,
+            "rating": card.vote_average,
+            "credits": list(card.cast_credits.all()),
+        }) for card in cards
+    }
+    imdb_card = getattr(episode.item, "imdb_card", None)
+    if imdb_card:
+        sources["imdb"] = ("IMDb", {"title": imdb_card.localized_title(language)})
+    jellyfin_card = next(iter(episode.item.jellyfin_cards.all()), None)
+    if jellyfin_card:
+        sources["jellyfin"] = ("Jellyfin", {"title": jellyfin_card.title, "overview": jellyfin_card.overview})
+    return sources, imdb_ids_for(episode.item, cards)
+
+
+def episode_source_links(episode, imdb_ids):
+    links = []
+    if any(card.provider == MetadataProvider.TMDB for card in episode.provider_cards.all()):
+        show_card = next((card for card in episode.season.show.provider_cards.all()
+                          if card.provider == MetadataProvider.TMDB and card.external_id), None)
+        if show_card:
+            show_id = quote(show_card.external_id, safe="")
+            links.append({
+                "label": show_card.get_provider_display(),
+                "url": f"https://www.themoviedb.org/tv/{show_id}/season/{episode.season.number}/episode/{episode.number}",
+            })
+    imdb_id = next(filter(None, map(normalize_imdb_id, imdb_ids)), "")
+    if imdb_id:
+        links.append({"label": "IMDb", "url": f"https://www.imdb.com/title/{imdb_id}/"})
+    return links
+
+
+def season_episodes(season, user, settings, language):
+    episodes = list(Episode.objects.filter(season=season).order_by("number").prefetch_related(
+        "provider_cards__translations", "item__jellyfin_cards",
+    ).select_related("item__trakt_card"))
+    item_ids = [episode.pk for episode in episodes]
+    summaries = individual_viewing_summaries(user, item_ids)
+    progress = catalog_progress(user, item_ids, settings)
+    by_provider = {}
+    local_rows = []
+    for episode in episodes:
+        jellyfin_card = min(episode.item.jellyfin_cards.all(), key=lambda card: card.pk, default=None)
+        number_label = str(episode)
+        trakt = getattr(episode.item, "trakt_card", None)
+        shared = {
+            "number_label": number_label,
+            "detail_url": reverse("client_episode_detail", args=[episode.pk]),
+            "viewing": summaries[episode.pk],
+            "watch_progress": progress.get(episode.pk),
+            "jellyfin_url": jellyfin_item_url(
+                settings.jellyfin_base_url, jellyfin_card.external_id if jellyfin_card else None,
+            ),
+        }
+        local_rows.append({
+            **shared,
+            "title": (jellyfin_card.title if jellyfin_card else "") or (trakt.title if trakt else "") or number_label,
+            "overview": jellyfin_card.overview if jellyfin_card else "",
+        })
+        for card in episode.provider_cards.all():
+            values = translated_values(card, language, ("title", "overview"))
+            still = episode_still(card, "w300")
+            by_provider.setdefault(card.provider, []).append({
+                **shared, **values,
+                "title": values["title"] or number_label,
+                "still": still,
+                "air_date": card.air_date,
+                "runtime": card.runtime,
+            })
+
+    provider_order = dict.fromkeys((*settings.tv_provider_priority, *MetadataProvider.values))
+    return {code: by_provider[code] for code in provider_order if code in by_provider}, local_rows
+
+
+def season_source_links(season):
+    links = []
+    show_cards = list(season.show.provider_cards.all())
+    season_providers = {card.provider for card in season.provider_cards.all()}
+    series_label = gettext("Сериал")
+    for card in show_cards:
+        label = card.get_provider_display()
+        if card.provider == MetadataProvider.TMDB and card.external_id:
+            show_url = f"https://www.themoviedb.org/tv/{quote(card.external_id, safe='')}"
+            if card.provider in season_providers:
+                links.append({"label": label, "url": f"{show_url}/season/{season.number}"})
+            else:
+                links.append({"label": f"{label} · {series_label}", "url": show_url})
+        elif card.provider == MetadataProvider.TVDB and (url := tvdb_source_url(card.source_url, "/series/")):
+            if card.provider in season_providers:
+                source = urlsplit(url)
+                path = f"{source.path.rstrip('/')}/seasons/official/{season.number}"
+                links.append({"label": label, "url": source._replace(path=path, query="", fragment="").geturl()})
+            else:
+                links.append({"label": f"{label} · {series_label}", "url": url})
+
+    imdb_id = next(filter(None, map(normalize_imdb_id, imdb_ids_for(season.show.item, show_cards))), "")
+    if imdb_id:
+        links.append({"label": "IMDb", "url": f"https://www.imdb.com/title/{imdb_id}/episodes/?season={season.number}"})
+
+    return links
+
+
+def tvdb_source_url(value, path_prefix):
+    try:
+        source = urlsplit(value)
+    except ValueError:
+        return ""
+    if source.scheme == "https" and source.netloc in {"thetvdb.com", "www.thetvdb.com"}:
+        if source.path.startswith(path_prefix) and source.path != path_prefix:
+            return value
+    return ""
+
+
+def screen_source_links(movie, imdb_ids, *, is_series=False):
+    tmdb_kind, tvdb_kind = ("tv", "/series/") if is_series else ("movie", "/movies/")
+    links = []
+    for card in movie.provider_cards.all():
+        if card.provider == MetadataProvider.TMDB and card.external_id:
+            url = f"https://www.themoviedb.org/{tmdb_kind}/{quote(card.external_id, safe='')}"
+        elif card.provider == MetadataProvider.TVDB and (source := tvdb_source_url(card.source_url, tvdb_kind)):
+            url = source
+        else:
+            continue
+        links.append({"label": card.get_provider_display(), "url": url})
+
+    imdb_id = next(filter(None, map(normalize_imdb_id, imdb_ids)), "")
+    if imdb_id:
+        links.append({"label": "IMDb", "url": f"https://www.imdb.com/title/{imdb_id}/"})
+    return links
+
+
+def movie_ratings(sources, imdb_ids):
+    providers = [
+        {"code": code, "label": label, "rating": values["rating"], "vote_count": values.get("vote_count")}
+        for code, (label, values) in sources.items() if values.get("rating") is not None
+    ]
+    ratings = IMDbRating.objects.in_bulk(imdb_ids)
+    imdb_rating = next((ratings[imdb_id] for imdb_id in imdb_ids if imdb_id in ratings), None)
+    if imdb_rating:
+        providers.append({
+            "code": "imdb", "label": "IMDb", "rating": imdb_rating.average_rating, "vote_count": imdb_rating.vote_count,
+        })
+    if imdb_ids:
+        add_metacritic_ratings([{"imdb_ids": imdb_ids, "providers": providers}])
+    for rating in providers:
+        rating.setdefault("vote_count", None)
+        rating["suffix"] = {"metacritic": " / 100", "rotten_tomatoes": "%"}.get(rating["code"], " / 10")
+    return providers
+
+
+@login_required(login_url="client_login")
+@require_http_methods(["GET", "POST"])
+def movie_detail(request, movie_id):
+    return render_media_detail(request, get_screen_detail(Movie, movie_id))
+
+
+@login_required(login_url="client_login")
+@require_http_methods(["GET", "POST"])
+def series_detail(request, show_id):
+    return render_media_detail(request, get_screen_detail(TVShow, show_id), is_series=True)
+
+
+def get_screen_detail(model, media_id):
+    return get_object_or_404(
+        model.objects.select_related("item__imdb_card").prefetch_related(
+            "provider_cards__translations",
+            "item__jellyfin_cards",
+            Prefetch(
+                "provider_cards__cast_credits",
+                queryset=CastCredit.objects.select_related("person_card"),
+            ),
+            Prefetch(
+                "provider_cards__company_credits",
+                queryset=CompanyCredit.objects.select_related("company_card").order_by(
+                    "company_card__name", "company_card_id", "role",
+                ),
+            ),
+        ),
+        pk=media_id,
+    )
+
+
+@login_required(login_url="client_login")
+@require_http_methods(["GET", "POST"])
+def season_detail(request, season_id):
+    season = get_object_or_404(
+        Season.objects.select_related("show__item__imdb_card").prefetch_related(
+            "show__item__jellyfin_cards", "show__provider_cards__translations",
+            Prefetch(
+                "show__provider_cards__company_credits",
+                queryset=CompanyCredit.objects.select_related("company_card").order_by(
+                    "company_card__name", "company_card_id", "role",
+                ),
+            ),
+            "provider_cards__translations", "item__jellyfin_cards",
+            Prefetch("provider_cards__cast_credits", queryset=CastCredit.objects.select_related("person_card")),
+        ),
+        pk=season_id,
+    )
+    return render_media_detail(request, season, is_season=True)
+
+
+@login_required(login_url="client_login")
+@require_http_methods(["GET", "POST"])
+def episode_detail(request, episode_id):
+    episode = get_object_or_404(
+        Episode.objects.select_related("season__show__item__imdb_card", "item__imdb_card").prefetch_related(
+            "season__show__provider_cards__translations", "season__show__item__jellyfin_cards",
+            "provider_cards__translations", "item__jellyfin_cards",
+            Prefetch("provider_cards__cast_credits", queryset=CastCredit.objects.select_related("person_card")),
+        ),
+        pk=episode_id,
+    )
+    return render_media_detail(request, episode, is_episode=True)
+
+
+def media_detail_url(route, media_id, filmography_url=""):
+    return reverse(route, args=[media_id], query={"from_filmography": filmography_url} if filmography_url else None)
+
+
+def catalog_return_url(request, parameter, routes, fallback_anchor, *, allowed_anchors=()):
+    candidate = request.GET.get(parameter, "")
+    if not candidate.startswith("/") or not url_has_allowed_host_and_scheme(candidate, allowed_hosts=set()):
+        return ""
+    parts = urlsplit(candidate)
+    try:
+        match = resolve(parts.path)
+    except Resolver404:
+        return ""
+    if match.url_name not in routes:
+        return ""
+    anchor = parts.fragment if parts.fragment in allowed_anchors else fallback_anchor
+    return parts._replace(fragment=anchor).geturl()
+
+
+def parent_refresh_paths(media, owner):
+    if owner not in {"season", "episode"}:
+        return []
+    season = media if owner == "season" else media.season
+    # Обновление сериала охватывает его сезоны и эпизоды, а обновление сезона — его эпизоды.
+    # Updating a series covers its seasons and episodes, and updating a season covers its episodes.
+    paths = [reverse("client_series_detail", args=[season.show_id])]
+    if owner == "episode":
+        paths.append(reverse("client_season_detail", args=[season.pk]))
+    return paths
+
+
+def uninitialized_media_providers(media, owner):
+    candidates = {
+        card.provider for card in media.provider_cards.all()
+        if card.provider in MetadataProvider.values and card.external_id and not card.metadata_loaded
+    }
+    if candidates and owner in {"season", "episode"}:
+        season = media if owner == "season" else media.season
+        candidates.intersection_update(card.provider for card in season.show.provider_cards.all())
+        if owner == "episode":
+            candidates.intersection_update(season.provider_cards.values_list("provider", flat=True))
+    return sorted(candidates)
+
+
+def render_media_detail(request, media, *, is_season=False, is_series=False, is_episode=False):
+    has_poster_gallery = is_season or is_series
+    if is_season:
+        owner, preference_model, detail_type, field_labels = "season", SeasonProviderPreference, "season", SEASON_FIELDS
+    elif is_episode:
+        owner, preference_model, detail_type, field_labels = "episode", EpisodeProviderPreference, "episode", EPISODE_FIELDS
+    elif is_series:
+        owner, preference_model, detail_type, field_labels = "show", SeriesProviderPreference, "series", SERIES_FIELDS
+    else:
+        owner, preference_model, detail_type, field_labels = "movie", MovieProviderPreference, "movie", FIELDS
+    preference_key = {"user": request.user, owner: media}
+    return_to = catalog_return_url(request, "from_filmography", {"client_person_detail"}, "filmography-title")
+    company_return_url = catalog_return_url(request, "from_company", {"client_company_detail"}, "company-works")
+    route = f"client_{detail_type}_detail"
+    detail_url = (
+        reverse(route, args=[media.pk], query={"from_company": company_return_url})
+        if company_return_url else media_detail_url(route, media.pk, return_to)
+    )
+    model = type(media)
+    permission_model = model._meta.model_name
+    viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
+    if request.method == "POST" and request.POST.get("action") == "update_viewing":
+        operation = request.POST.get("viewing_operation")
+        raw_priority = request.POST.get("priority") if operation in PLAN_OPERATIONS else None
+        priority = parse_viewing_priority(raw_priority)
+        if (
+            operation not in viewing_operations
+            or (raw_priority is not None and priority is None)
+        ):
+            messages.error(request, gettext("Недопустимое действие просмотра."))
+        else:
+            try:
+                update_viewing(request.user, media, operation, priority=priority, client=True)
+            except ViewingPlaybackActive:
+                messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
+            except ViewingActionUnavailable as error:
+                messages.warning(request, str(error))
+        return redirect(detail_url)
+    settings = SiteSettings.get_solo()
+    language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
+    can_change = request.user.has_perm(f"catalog.change_{permission_model}")
+    torrent_form = None
+    if can_change:
+        torrent_data = request.POST if request.method == "POST" and request.POST.get("action") == "add_torrent_link" else None
+        torrent_form = TorrentLinkForm(torrent_data, prefix="torrent")
+    if request.method == "POST" and request.POST.get("action") in {"add_torrent_link", "remove_torrent_link"}:
+        if not can_change:
+            raise PermissionDenied
+        if request.POST["action"] == "remove_torrent_link":
+            link_id = request.POST.get("torrent_link_id", "")
+            if not (link_id.isascii() and link_id.isdecimal() and len(link_id) < 19):
+                raise Http404
+            get_object_or_404(media.item.torrent_links, pk=int(link_id)).delete()
+            return redirect(f"{detail_url}#torrent-links")
+        if torrent_form.is_valid():
+            link = torrent_form.save(commit=False)
+            link.item_id = media.pk
+            link.save()
+            return redirect(f"{detail_url}#torrent-links")
+    invalid_torrent = torrent_form is not None and torrent_form.is_bound
+
+    can_refresh_movie = can_change and (
+        not (is_season or is_series) or request.user.has_perm("catalog.add_episode")
+    ) and (not is_series or request.user.has_perm("catalog.add_season"))
+    manual_refresh = request.method == "POST" and request.POST.get("action") == "refresh"
+    if manual_refresh and not can_refresh_movie:
+        raise PermissionDenied
+    related_refresh_paths = parent_refresh_paths(media, owner)
+    pending = page_refresh_pending(request) or any(
+        page_refresh_pending(request, path=path) for path in related_refresh_paths
+    )
+    if can_refresh_movie and not pending:
+        initial_providers = (
+            uninitialized_media_providers(media, owner) if is_full_detail_get(request) else []
+        )
+        if manual_refresh or initial_providers:
+            try:
+                if manual_refresh:
+                    result = queue_all_media_updates.delay(owner, [str(media.pk)], language)
+                else:
+                    result = queue_linked_media_updates.delay(owner, str(media.pk), initial_providers, language)
+            except (OperationalError, RedisError):
+                messages.error(request, gettext("Очередь импорта недоступна. Проверьте подключение к Redis."))
+            else:
+                track_import(request, result, gettext("Все провайдеры"), media, bulk=True, staged=True, refresh_path=request.path)
+                pending = True
+    if manual_refresh:
+        return redirect(detail_url)
+
+    if request.method == "POST" and not invalid_torrent:
+        submitted_language = request.POST.get("poster_metadata_language") if has_poster_gallery else None
+        if not submitted_language and request.POST.get("present_logo_images") == "1":
+            submitted_language = request.POST.get("logo_metadata_language")
+        if submitted_language in dict(LANGUAGES):
+            language = submitted_language
+    local_episodes = []
+    if is_season:
+        sources, imdb_ids = season_sources(media, settings, language), ()
+        episode_groups, local_episodes = season_episodes(media, request.user, settings, language)
+        for code, episodes in episode_groups.items():
+            _label, values = sources.setdefault(code, (MetadataProvider(code).label, {}))
+            values["episodes"] = episodes
+    elif is_episode:
+        sources, imdb_ids = episode_sources(media, settings, language)
+    else:
+        sources, imdb_ids = screen_sources(media, settings, language, is_series=is_series)
+    company_query = urlencode({"from_media": reverse(route, args=[media.pk])})
+    for _label, values in sources.values():
+        for company in values.get("companies", ()):
+            company["detail_url"] = f"{company['detail_url']}?{company_query}"
+    trakt = getattr(media.item, "trakt_card", None)
+    if trakt and not is_season:
+        sources["trakt"] = ("Trakt", {"title": trakt.title, "year": trakt.year})
+    available = {
+        field: {
+            code: (label, values[field]) for code, (label, values) in sources.items()
+            if values.get(field) is not None and values[field] != "" and values[field] != []
+        }
+        for field in field_labels
+    }
+    if is_season:
+        available["overview"] = {
+            code: (label, values["overview"] or "") for code, (label, values) in sources.items()
+            if "overview" in values and (code in MetadataProvider.values or values["overview"])
+        }
+    default_provider = next((code for code in sources if any(code in options for options in available.values())), None)
+    defaults = {
+        field: [default_provider] if default_provider in options else []
+        for field, options in available.items()
+    }
+
+    for field in field_labels if is_season or is_series or is_episode else (*COVER_TEXT_FIELDS, "logo_images"):
+        if not defaults[field] and available[field]:
+            defaults[field] = [next(iter(available[field]))]
+
+    if is_season and (options := available["overview"]):
+        preferred = defaults["overview"][0]
+        if not options[preferred][1]:
+            defaults["overview"] = [next((code for code, (_, value) in options.items() if value), preferred)]
+
+    landscapes = {
+        code: [preview_image(image["url"], tmdb_size="w780") for image in images]
+        for code, (_, images) in available.get("landscape_images", {}).items()
+    }
+    landscape_urls = {image["url"] for images in landscapes.values() for image in images}
+    logos = {
+        code: [image["url"] for image in images]
+        for code, (_, images) in available.get("logo_images", {}).items()
+    }
+    posters = {
+        code: {image["url"]: image for image in images}
+        for code, (_, images) in available.get("poster", {}).items()
+    } if has_poster_gallery else {}
+
+    preferences = preference_model.objects.filter(**preference_key)
+    if request.method == "POST" and not invalid_torrent:
+        with transaction.atomic():
+            # Блокируем карточку фильма, чтобы сохранения из двух вкладок не затёрли настройки другого языка.
+            # Lock the movie so saves from two tabs cannot overwrite another language's choices.
+            model.objects.select_for_update().values_list("pk", flat=True).get(pk=media.pk)
+            saved = preferences.first()
+            saved_fields = saved.providers_by_field if saved else {}
+            logos_by_language = logo_preferences_by_language(saved_fields)
+            posters_by_language = saved_fields.get(POSTERS_BY_LANGUAGE, {}).copy()
+            overrides = {}
+            if request.POST.get("action") == "save":
+                updated_logos = {}
+                for field, options in available.items():
+                    if request.POST.get(f"present_{field}") != "1":
+                        continue
+                    submitted = set(request.POST.getlist(field))
+                    selected = [code for code in options if code in submitted]
+                    if field in SINGLE_PROVIDER_FIELDS:
+                        selected = selected[:1]
+                    if selected != defaults[field]:
+                        if field == "logo_images":
+                            updated_logos["providers"] = selected
+                        else:
+                            overrides[field] = selected
+                primary_landscape = request.POST.get(PRIMARY_LANDSCAPE)
+                if primary_landscape in landscape_urls:
+                    overrides[PRIMARY_LANDSCAPE] = primary_landscape
+                if request.POST.get("present_logo_images") == "1" and logos:
+                    primary_logos = {
+                        code: url for code, images in logos.items()
+                        if (url := request.POST.get(f"primary_logo_{code}")) in images
+                    }
+                    if primary_logos:
+                        updated_logos["primary"] = primary_logos
+                    if updated_logos:
+                        logos_by_language[language] = updated_logos
+                    else:
+                        logos_by_language.pop(language, None)
+                if logos_by_language:
+                    overrides[LOGOS_BY_LANGUAGE] = logos_by_language
+                if has_poster_gallery and request.POST.get("present_poster") == "1":
+                    primary_posters = {
+                        code: url for code, images in posters.items()
+                        if (url := request.POST.get(f"primary_poster_{code}")) in images
+                        and url != next(iter(images))
+                    }
+                    if primary_posters:
+                        posters_by_language[language] = primary_posters
+                    else:
+                        posters_by_language.pop(language, None)
+                if posters_by_language:
+                    overrides[POSTERS_BY_LANGUAGE] = posters_by_language
+            if overrides:
+                preference_model.objects.update_or_create(**preference_key, defaults={"providers_by_field": overrides})
+            elif request.POST.get("action") in {"save", "reset"}:
+                preferences.delete()
+        return redirect(detail_url)
+
+    saved = preferences.first()
+    saved_overrides = saved.providers_by_field if saved else {}
+    logo_preferences = logo_preferences_by_language(saved_overrides).get(language, {})
+    saved_logos = logo_preferences.get("primary", {})
+    saved_posters = saved_overrides.get(POSTERS_BY_LANGUAGE, {}).get(language, {})
+    primary_logos = {
+        code: url for code, images in logos.items()
+        if isinstance(saved_logos, dict) and (url := saved_logos.get(code)) in images
+    }
+    primary_landscape = saved_overrides.get(PRIMARY_LANDSCAPE, "")
+    if primary_landscape not in landscape_urls:
+        primary_landscape = ""
+    fields = []
+    cover = {}
+    active_landscapes = []
+    cover_text = {}
+    for field, options in available.items():
+        if not options:
+            continue
+        if field == "logo_images":
+            selected = logo_preferences.get("providers", defaults[field])
+        else:
+            selected = saved_overrides.get(field, defaults[field])
+        # Пустой список означает, что пользователь намеренно скрыл все значения поля.
+        # An empty list means the user intentionally hid all values for this field.
+        if selected and not any(code in options for code in selected):
+            selected = defaults[field]
+        if field in SINGLE_PROVIDER_FIELDS:
+            # В старых настройках могло быть несколько источников. Берём первый доступный по приоритету.
+            # Older preferences could contain multiple sources. Use the first available one by priority.
+            selected = [code for code in options if code in selected][:1]
+        if field in COVER_TEXT_FIELDS:
+            selected_code = next(iter(selected), "")
+            cover_text[field] = {
+                "selected": selected_code,
+                "default": next(iter(defaults[field]), ""),
+                "value": options[selected_code][1] if selected_code else "",
+                "selected_label": options[selected_code][0] if selected_code else "",
+                "options": [
+                    {"code": code, "label": label, "value": value} for code, (label, value) in options.items()
+                ],
+            }
+            continue
+        if field == "landscape_images":
+            active_landscapes = [code for code in options if code in selected]
+        field_options = []
+        for code, (label, value) in options.items():
+            cover_url = ""
+            poster_choices = []
+            primary_poster = ""
+            if field == "poster":
+                if has_poster_gallery:
+                    images = posters[code]
+                    default_url = next(iter(images))
+                    chosen_url = saved_posters.get(code)
+                    if chosen_url not in images:
+                        chosen_url = default_url
+                    cover_url = images[chosen_url]["thumbnail"]
+                    primary_poster = chosen_url if chosen_url != default_url else ""
+                    poster_choices = [
+                        {**image, "value": "" if url == default_url else url, "selected": url == chosen_url}
+                        for url, image in images.items()
+                    ]
+                else:
+                    cover_url = value
+            elif field == "logo_images" and code in selected:
+                cover["logo_images"] = primary_logos.get(code) or logos[code][0]
+            if field == "credits":
+                credits = {"cast": [], "crew": []}
+                for credit in value:
+                    kind = "crew" if credit.job or credit.department else "cast"
+                    if not credit.person_card.photo_url:
+                        credit.placeholder_icon = credit_placeholder_icon(credit, kind)
+                    credits[kind].append(credit)
+                value = credits
+            if cover_url and code in selected:
+                cover.setdefault(field, cover_url)
+            field_options.append({
+                "code": code, "label": label, "value": value, "selected": code in selected,
+                "default": code in defaults[field], "cover_url": cover_url,
+                "primary_logo": primary_logos.get(code, "") if field == "logo_images" else "",
+                "poster_choices": poster_choices,
+                "primary_poster": primary_poster,
+            })
+        fields.append({
+            "name": field,
+            "label": field_labels[field],
+            "options": field_options,
+            "visible": any(code in selected for code in options),
+        })
+    active_background = selected_banner_background(landscapes, active_landscapes, primary_landscape)
+    if active_background:
+        background_provider, background = active_background
+        cover["landscape_images"] = background["thumbnail"]
+    else:
+        background_provider = ""
+
+    # Подставляем фон сериала только при отсутствии картинок сезона. Явный выбор скрыть фон сохраняем.
+    # Inherit the show background only when the season has no images. Respect an explicit choice to hide them.
+    if is_season and not landscapes:
+        cover["landscape_images"] = series_background_for_season(media.show, request.user, settings.tv_provider_priority)
+
+    jellyfin_card = min(media.item.jellyfin_cards.all(), key=lambda card: card.pk, default=None)
+    jellyfin_url = jellyfin_item_url(
+        settings.jellyfin_base_url, jellyfin_card.external_id if jellyfin_card else None,
+    )
+    jellyfin_series_fallback = False
+    if is_season and not jellyfin_url:
+        parent_card = min(media.show.item.jellyfin_cards.all(), key=lambda card: card.pk, default=None)
+        if parent_card:
+            jellyfin_url = jellyfin_item_url(settings.jellyfin_base_url, parent_card.external_id)
+            jellyfin_series_fallback = bool(jellyfin_url)
+    heading = cover_text.get("title", {}).get("value")
+    cover_artwork = {field["name"]: field for field in fields if field["name"] in COVER_ARTWORK_FIELDS}
+    fields_by_name = {field["name"]: field for field in fields}
+    credits_field = fields_by_name.get("credits")
+    banner_names = (*BANNER_DETAIL_FIELDS, "episode_count") if is_season else BANNER_DETAIL_FIELDS
+    series_summary_names = ("status", "last_air_date", "season_count", "episode_count") if is_series else ()
+    banner_fields = [fields_by_name[name] for name in banner_names if name in fields_by_name]
+    side_fields = [
+        field for field in fields
+        if field["name"] not in (*COVER_ARTWORK_FIELDS, *banner_names, *series_summary_names, "credits", "episodes")
+    ]
+    if is_season:
+        average = season_imdb_averages([media.pk], settings.tv_provider_priority).get(media.pk)
+        ratings = [{"label": _("Средняя оценка эпизодов IMDb"), "rating": average,
+                    "vote_count": None, "suffix": " / 10"}] if average is not None else []
+        tmdb_rating = season_tmdb_ratings([media.pk]).get(media.pk)
+        if tmdb_rating is not None:
+            ratings.insert(0, {
+                "label": _("Рейтинг TMDB из 10"), "rating": tmdb_rating,
+                "vote_count": None, "suffix": " / 10",
+            })
+        source_links = season_source_links(media)
+        show_title = str(media.show)
+        fallback_title = str(media)
+    elif is_episode:
+        ratings = movie_ratings(sources, imdb_ids)
+        source_links = episode_source_links(media, imdb_ids)
+        show_title = ""
+        fallback_title = str(media)
+    else:
+        ratings = movie_ratings(sources, imdb_ids)
+        source_links = screen_source_links(media, imdb_ids, is_series=is_series)
+        show_title = ""
+        fallback_title = _("Сериал") if is_series else _("Фильм")
+    viewing = viewing_state(request.user, media)
+    episode_history = episode_viewing_history(request.user, media) if is_season or is_series else []
+    seasons = []
+    if is_season or is_series:
+        seasons = season_navigation(
+            media.show if is_season else media, request.user, settings.tv_provider_priority,
+            current=media.pk if is_season else None, current_viewing=viewing["status"] if is_season else None,
+        )
+    is_fragment = (
+        request.method == "GET" and request.headers.get("X-Media-Detail-Fragment") == "1"
+    )
+    torrent_links = list(media.item.torrent_links.all())
+    template = "client/movie_detail.html" if is_fragment else "client/home.html"
+    response = render(request, template, {
+        "section": {"season": "client_seasons", "series": "client_series", "episode": "client_episodes", "movie": "client_movies"}[detail_type],
+        "section_title": heading or fallback_title,
+        "cover_fallback_title": fallback_title,
+        "cover_show_title": show_title,
+        "season_detail": is_season,
+        "series_detail": is_series,
+        "episode_detail": is_episode,
+        "episode_number_label": str(media) if is_episode and heading else "",
+        "episode_breadcrumbs": [
+            {"label": str(media.season.show), "url": reverse("client_series_detail", args=[media.season.show_id])},
+            {"label": str(media.season), "url": reverse("client_season_detail", args=[media.season_id])},
+        ] if is_episode else [],
+        "parent_series_url": reverse("client_series_detail", args=[media.show_id]) if is_season else "",
+        "season_episodes_field": fields_by_name.get("episodes"),
+        "season_navigation": seasons,
+        "season_local_episodes": local_episodes,
+        "movie_detail": True,
+        "filmography_return_url": return_to,
+        "company_return_url": company_return_url,
+        **list_controls(request, media.pk),
+        "can_refresh_movie": can_refresh_movie,
+        "page_refresh_pending": pending,
+        "related_refresh_paths": related_refresh_paths,
+        "media_admin_url": reverse(f"admin:catalog_{permission_model}_change", args=[media.pk]) if (
+            request.user.is_staff and (can_change or request.user.has_perm(f"catalog.view_{permission_model}"))
+        ) else "",
+        "movie_viewing": viewing,
+        "can_edit_viewing": True,
+        "viewing_locked": has_live_playback(request.user, media.pk),
+        "episode_viewing_history": episode_history,
+        "show_viewing_history": bool(
+            viewing["completed"] or episode_history or viewing["history"]
+        ),
+        "jellyfin_movie_url": jellyfin_url,
+        "jellyfin_series_fallback": jellyfin_series_fallback,
+        "movie_ratings": ratings,
+        "movie_source_links": source_links,
+        "torrent_links": torrent_links,
+        "torrent_form": torrent_form,
+        "show_torrent_links": bool(torrent_links or torrent_form is not None),
+        "movie_banner_fields": banner_fields,
+        "banner_dimming": settings if (
+            settings.banner_dimming_enabled and not is_episode
+            and settings.banner_dimming_start and settings.banner_dimming_strength
+        ) else None,
+        "banner_blur": settings if (
+            settings.banner_blur_enabled and not is_episode
+            and settings.banner_blur_start and settings.banner_blur_radius
+        ) else None,
+        "banner_badge_shadow": settings.banner_badge_shadow if not (is_season or is_episode) else 0,
+        "banner_overview_shadow": settings.banner_overview_shadow if not (is_season or is_episode) else 0,
+        "banner_overview_font_size": settings.banner_overview_font_size if (
+            not (is_season or is_episode) and settings.banner_overview_font_size != 100
+        ) else None,
+        "banner_full_dimming": settings.banner_full_dimming if not is_episode else 0,
+        "banner_full_blur": settings.banner_full_blur if not is_episode else 0,
+        "series_summary_fields": [fields_by_name[name] for name in series_summary_names if name in fields_by_name],
+        "movie_side_fields": side_fields,
+        "movie_credits_field": credits_field,
+        "movie_cover_artwork": cover_artwork,
+        "poster_metadata_language": language,
+        "movie_cover": cover,
+        "cover_logos": logos,
+        "logo_metadata_language": language,
+        "cover_landscapes": landscapes,
+        "cover_landscape_providers": [(code, sources[code][0]) for code in landscapes],
+        "cover_landscape_provider": background_provider,
+        "primary_landscape": primary_landscape,
+        "movie_cover_text": cover_text,
+        "movie_providers": [(code, label) for code, (label, _) in sources.items()
+                            if any(code in options for options in available.values())],
+        "default_provider_label": sources[default_provider][0] if default_provider else "",
+        "has_provider_preferences": bool(saved_overrides.keys() - {"rating", "vote_count"}),
+    })
+    if invalid_torrent:
+        response.status_code = 400
+    patch_vary_headers(response, ("X-Media-Detail-Fragment",))
+    return response

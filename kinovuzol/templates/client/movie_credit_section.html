@@ -1,0 +1,13 @@
+{% load i18n %}
+
+<section id="movie-credits-{{ kind }}" data-credit-kind="{{ kind }}" class="movie-credit-section min-w-0">
+  {% for option in field.options %}
+    <div data-provider-value="{{ option.code }}"{% if not option.selected %} hidden{% endif %} class="mt-2 min-w-0">
+      {% if kind == "cast" %}
+        {% include "client/movie_credit_rail.html" with credits=option.value.cast heading=heading provider=option.label code=option.code kind=kind credits_return_path=credits_return_path only %}
+      {% else %}
+        {% include "client/movie_credit_rail.html" with credits=option.value.crew heading=heading provider=option.label code=option.code kind=kind credits_return_path=credits_return_path only %}
+      {% endif %}
+    </div>
+  {% endfor %}
+</section>

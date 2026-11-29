@@ -1,0 +1,19 @@
+{% load i18n static %}
+{% if request.session.catalog_pending_imports %}
+  <link rel="stylesheet" href="{% static 'client/import_progress.css' %}">
+  <form hidden data-import-progress action="{% if admin_progress %}{% url 'catalog_import_notifications' %}{% else %}{% url 'client_import_notifications' %}{% endif %}">
+    {% csrf_token %}
+  </form>
+  <div data-import-toasts aria-live="polite"></div>
+  <template data-import-toast>
+    <article class="{% if admin_progress %}bg-white dark:bg-base-900{% else %}bg-panel border-edge{% endif %} rounded-xl border p-4 shadow-lg">
+      <div class="flex items-start justify-between gap-3">
+        <p data-import-title class="min-w-0 break-words font-semibold"></p>
+        <button type="button" data-import-close hidden aria-label="{% translate 'Закрыть уведомление' %}" class="text-muted hover:text-ink">×</button>
+      </div>
+      <p data-import-message class="mt-1 text-sm"></p>
+      <ul data-import-stages class="mt-2 space-y-1 text-sm text-muted"></ul>
+    </article>
+  </template>
+  <script src="{% static 'client/import_progress.js' %}?v=4" defer></script>
+{% endif %}

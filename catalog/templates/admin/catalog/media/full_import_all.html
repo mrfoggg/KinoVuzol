@@ -1,0 +1,22 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+    {% if count %}
+        {% if provider_label %}
+            <p class="mb-3">{% blocktranslate %}Карточек с привязкой к {{ provider_label }}: {{ count }}.{% endblocktranslate %}</p>
+        {% else %}
+            <p class="mb-3">{% blocktranslate %}Записей к обновлению: {{ count }}.{% endblocktranslate %}</p>
+        {% endif %}
+        <p class="mb-4">{{ bulk_description }}</p>
+    {% else %}
+        <p class="mb-4">{{ empty_message }}</p>
+    {% endif %}
+    <form method="post" class="flex flex-wrap items-center gap-3">
+        {% csrf_token %}
+        {% if count %}
+            <button type="submit" class="{{ form_classes.button }}">{% translate "Запустить импорт" %}</button>
+        {% endif %}
+        <a href="{{ list_url }}">{% translate "Назад" %}</a>
+    </form>
+{% endblock %}

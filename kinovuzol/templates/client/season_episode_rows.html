@@ -1,0 +1,42 @@
+{% load i18n %}
+
+{% if episodes %}
+  <ol class="space-y-3">
+    {% for episode in episodes %}
+      <li class="grid min-w-0 gap-3 rounded-xl border border-edge bg-panel p-3 sm:grid-cols-[minmax(8rem,14rem)_minmax(0,1fr)] sm:items-start">
+        <div class="relative min-w-0">
+          {% if episode.still %}
+            <button type="button" data-image-preview data-image-name="{{ episode.title }}" aria-haspopup="dialog"
+                    aria-label="{% translate 'Увеличить кадр' %}" class="block w-full cursor-zoom-in overflow-hidden rounded-lg">
+              <img src="{{ episode.still }}" alt="" loading="lazy" decoding="async" class="aspect-video w-full object-cover">
+            </button>
+          {% else %}
+            <div class="grid aspect-video place-items-center rounded-lg border border-edge bg-canvas px-2 text-center text-sm text-muted">
+              {% translate "Нет кадра" %}
+            </div>
+          {% endif %}
+          {% include "client/catalog_watch_progress.html" with progress=episode.watch_progress only %}
+          {% if episode.jellyfin_url %}
+            {% translate "Открыть в Jellyfin" as jellyfin_label %}
+            <a href="{{ episode.jellyfin_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ jellyfin_label }}" title="{{ jellyfin_label }}"
+               class="absolute right-2 bottom-2 grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-sky-300 hover:border-mint">
+              {% include "client/jellyfin_icon.html" with icon_class="size-4" only %}
+            </a>
+          {% endif %}
+        </div>
+        <div class="min-w-0">
+          <h3 class="font-semibold break-words"><a href="{{ episode.detail_url }}" class="hover:text-mint hover:underline">{{ episode.title }}</a></h3>
+          <p class="mt-1 text-sm text-muted">
+            {% if episode.title != episode.number_label %}{{ episode.number_label }}{% endif %}
+            {% if episode.air_date %}{% if episode.title != episode.number_label %} · {% endif %}{{ episode.air_date|date:"SHORT_DATE_FORMAT" }}{% endif %}
+            {% if episode.runtime is not None and episode.runtime %}{% if episode.title != episode.number_label or episode.air_date %} · {% endif %}{% blocktranslate with runtime=episode.runtime %}{{ runtime }} мин{% endblocktranslate %}{% endif %}
+          </p>
+          {% if episode.overview %}<p class="mt-2 break-words text-sm">{{ episode.overview }}</p>{% endif %}
+          {% include "client/series_viewing.html" with series=episode only %}
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p class="rounded-xl border border-edge bg-panel p-3 text-sm text-muted">{% translate "В этом сезоне пока нет эпизодов." %}</p>
+{% endif %}

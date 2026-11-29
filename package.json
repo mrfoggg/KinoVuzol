@@ -1,0 +1,12 @@
+{
+  "name": "jellytrack-client",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i frontend/client.css -o kinovuzol/static/client/client.css --minify",
+    "watch:css": "tailwindcss -i frontend/client.css -o kinovuzol/static/client/client.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.0",
+    "tailwindcss": "^4.3.0"
+  }
+}

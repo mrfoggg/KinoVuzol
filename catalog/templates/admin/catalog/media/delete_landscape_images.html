@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+  {% if logos %}
+    {% translate "Логотип" as image_label %}
+  {% else %}
+    {% translate "Горизонтальное изображение" as image_label %}
+  {% endif %}
+  {% if image_url %}
+    <img src="{{ image_url }}" alt="{{ image_label }}" width="320" class="mb-4 rounded-default">
+  {% elif logos %}
+    <p class="mb-4">{% translate "Будут удалены все логотипы этой карточки провайдера." %}</p>
+  {% else %}
+    <p class="mb-4">{% translate "Будут удалены все горизонтальные изображения этой карточки провайдера." %}</p>
+  {% endif %}
+  <p class="mb-4">{% translate "Удалённые изображения исключаются из последующих обновлений этой карточки." %}</p>
+  <form method="post" class="flex flex-wrap items-center gap-3">
+    {% csrf_token %}
+    <button type="submit" class="{{ form_classes.button }}">{% translate "Удалить" %}</button>
+    <a href="{{ change_url }}">{% translate "Назад" %}</a>
+  </form>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% load i18n %}
+<a href="{{ series.detail_url }}" aria-label="{{ series.title }}"
+   class="absolute inset-0 focus-visible:outline-offset-[-3px]">
+  <img src="{{ series.poster }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
+</a>
+<button type="button" data-image-preview data-image-src="{{ series.poster }}" data-image-name="{{ series.title }}"
+        aria-haspopup="dialog" aria-label="{% translate 'Увеличить постер' %}"
+        class="absolute {% if is_filmography and series.has_viewing_history %}{% if series_view == 'grid' %}bottom-0.5 left-1/2 -translate-x-1/2{% else %}top-0.5 right-0.5{% endif %}{% else %}right-0.5 bottom-0.5{% endif %} z-10 grid size-6 cursor-zoom-in place-items-center rounded-md bg-canvas/95 text-base leading-none hover:bg-edge focus-visible:outline-offset-[-2px]">
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <circle cx="10.5" cy="10.5" r="5.5"/>
+    <path d="m15 15 4 4"/>
+  </svg>
+</button>

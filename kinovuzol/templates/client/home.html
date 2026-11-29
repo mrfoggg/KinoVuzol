@@ -1,0 +1,170 @@
+{% extends "client/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if section_title %}{{ section_title }} · {% endif %}KinoVuzol{% endblock %}
+
+{% block vendor_assets %}
+  <script src="{% static 'client/sidebar.js' %}" defer></script>
+  <script src="{% static 'client/now_playing.js' %}?v=4" defer></script>
+  {% if show_catalog or directory_scroll or is_mixed_catalog or person_detail or show_favorite_people %}
+    <script src="{% static 'client/catalog_scroll.js' %}?v=2" defer></script>
+  {% endif %}
+  {% if is_watchlist %}
+    <script src="{% static 'client/watchlist_priority.js' %}" defer></script>
+  {% endif %}
+  {% if movie_detail %}
+    <script src="{% static 'client/movie_providers.js' %}?v=2" defer></script>
+    <script src="{% static 'client/movie_background_gallery.js' %}?v=2" defer></script>
+    <script src="{% static 'client/movie_credit_scroll.js' %}?v=3" defer></script>
+    <script src="{% static 'client/movie_viewing_history.js' %}?v=4" defer></script>
+  {% endif %}
+  {% if movie_detail or person_detail or company_detail or is_movies or is_seasons or is_mixed_catalog %}
+    <link rel="stylesheet" href="{% static 'shared/image_pan.css' %}">
+    <script src="{% static 'client/image_preview.js' %}" defer></script>
+    <script src="{% static 'shared/image_pan.js' %}" defer></script>
+  {% endif %}
+  {% if filter_tab == "company" or filter_tab == "people" or filter_tab == "roles" or filter_tab == "production" %}
+    <link rel="stylesheet" href="{% static 'admin/css/vendor/select2/select2.min.css' %}">
+    <script src="{% static 'admin/js/vendor/jquery/jquery.min.js' %}" defer></script>
+    <script src="{% static 'admin/js/vendor/select2/select2.full.min.js' %}" defer></script>
+    {% if request.LANGUAGE_CODE == "uk" %}
+      <script src="{% static 'admin/js/vendor/select2/i18n/uk.js' %}" defer></script>
+    {% elif request.LANGUAGE_CODE == "ru" %}
+      <script src="{% static 'admin/js/vendor/select2/i18n/ru.js' %}" defer></script>
+    {% endif %}
+    <script src="{% static 'client/role_filter.js' %}?v=2" defer></script>
+  {% endif %}
+{% endblock %}
+
+{% block body %}
+  <div data-client-layout class="md:grid md:min-h-dvh md:grid-cols-[15rem_minmax(0,1fr)] md:data-[nav-collapsed]:grid-cols-[4.5rem_minmax(0,1fr)]">
+    <aside id="client-sidebar" class="border-b border-edge bg-panel px-4 py-4 md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:border-r md:border-b-0 md:py-6">
+      <nav aria-label="{% translate 'Основная навигация' %}" class="flex h-full flex-col gap-5">
+        <div class="flex items-center justify-between gap-2" data-sidebar-header>
+          <a href="{% url 'client_home' %}" title="KinoVuzol" data-sidebar-brand class="flex items-center gap-3 px-2 text-lg font-semibold tracking-tight">
+            <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-xl bg-mint font-black text-canvas">J</span>
+            <span data-nav-label>KinoVuzol</span>
+          </a>
+          {% translate "Свернуть боковую панель" as collapse_sidebar %}
+          {% translate "Развернуть боковую панель" as expand_sidebar %}
+          <button type="button" data-sidebar-toggle data-expand-label="{{ expand_sidebar }}" data-collapse-label="{{ collapse_sidebar }}"
+                  aria-controls="client-sidebar" aria-expanded="true" aria-label="{{ collapse_sidebar }}" title="{{ collapse_sidebar }}" hidden
+                  class="inline-grid size-10 shrink-0 place-items-center rounded-lg border border-edge bg-panel hover:border-mint hover:text-mint">
+            <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2"/>
+              <path d="M9 4v16"/>
+            </svg>
+          </button>
+        </div>
+        {% translate "Сериалы" as series_label %}
+        {% translate "Сезоны" as seasons_label %}
+        {% translate "Эпизоды" as episodes_label %}
+        {% translate "Фильмы" as movies_label %}
+        {% translate "Компании" as companies_label %}
+        {% translate "Люди" as people_label %}
+        {% translate "Роли" as roles_label %}
+        {% translate "Посмотреть" as watchlist_label %}
+        {% translate "История просмотров" as history_label %}
+        {% translate "Избранное" as favorites_label %}
+        {% translate "Списки" as lists_label %}
+        {% translate "Настройки" as settings_label %}
+        {% translate "Кабинет" as account_label %}
+        <div class="flex flex-wrap gap-1 md:flex-col">
+          {% include "client/nav_link.html" with route="client_series" label=series_label %}
+          {% include "client/nav_link.html" with route="client_seasons" label=seasons_label %}
+          {% include "client/nav_link.html" with route="client_episodes" label=episodes_label %}
+          {% include "client/nav_link.html" with route="client_movies" label=movies_label %}
+          {% include "client/nav_link.html" with route="client_companies" label=companies_label %}
+          {% include "client/nav_link.html" with route="client_people" label=people_label %}
+          {% include "client/nav_link.html" with route="client_roles" label=roles_label %}
+          {% include "client/nav_link.html" with route="client_watchlist" label=watchlist_label %}
+          {% include "client/nav_link.html" with route="client_history" label=history_label %}
+          {% include "client/nav_link.html" with route="client_favorites" label=favorites_label %}
+          {% include "client/nav_link.html" with route="client_lists" label=lists_label %}
+        </div>
+        <div class="md:mt-auto">
+          <div data-now-playing-url="{% url 'client_now_playing' %}"></div>
+          <div class="flex flex-wrap gap-1 border-t border-edge pt-3 md:flex-col" data-sidebar-account>
+            {% include "client/nav_link.html" with route="client_settings" label=settings_label %}
+            {% include "client/nav_link.html" with route="client_account" label=account_label %}
+          </div>
+        </div>
+      </nav>
+    </aside>
+    <main class="min-w-0 px-5 pb-6 md:px-10 md:pb-10 {% if movie_detail %}pt-3 md:pt-4{% else %}pt-6 md:pt-10{% endif %}">
+      {% if section_title and not movie_detail and not person_detail and not company_detail %}
+        <header class="mb-5 flex flex-wrap items-center justify-between gap-3{% if show_provider_search %} lg:grid lg:grid-cols-[1fr_minmax(0,2fr)_1fr]{% endif %}">
+          <h1 class="text-3xl font-semibold tracking-tight">{{ section_title }}</h1>
+          {% if show_provider_search %}
+            {% include "client/provider_search_form.html" %}
+          {% endif %}
+          {% if dashboard_groups or show_catalog or show_directory or is_mixed_catalog or show_favorite_people %}
+            <div class="ms-auto">{% include "client/languages.html" %}</div>
+          {% endif %}
+        </header>
+      {% endif %}
+      {% if dashboard_groups %}
+        {% include "client/dashboard.html" %}
+      {% elif movie_detail %}
+        {% for message in messages %}
+          <p role="status" class="mb-3 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">{{ message }}</p>
+        {% endfor %}
+        {% include "client/movie_detail.html" %}
+      {% elif person_detail %}
+        {% for message in messages %}
+          <p role="status" class="mt-3 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">{{ message }}</p>
+        {% endfor %}
+        {% include "client/person_detail.html" %}
+      {% elif company_detail %}
+        {% include "client/company_detail.html" %}
+      {% elif is_mixed_catalog and not show_catalog %}
+        <div class="mb-4 flex flex-wrap items-center gap-3">
+          {% if is_viewing_history %}
+            {% include "client/catalog_type_filter.html" %}
+          {% endif %}
+          {% include "client/series_view_switcher.html" %}
+        </div>
+        <div data-catalog-results>{% include "client/catalog_results.html" %}</div>
+      {% elif show_favorite_people %}
+        <div class="mb-4">{% include "client/catalog_type_filter.html" %}</div>
+        <div data-catalog-results>{% include "client/favorite_people_results.html" %}</div>
+      {% elif show_catalog %}
+        {% if show_provider_search and provider_search_query %}
+          {% include "client/provider_search_results.html" %}
+        {% endif %}
+        {% if is_custom_list_catalog %}
+          <a href="{% url 'client_lists' %}" class="mb-4 inline-block text-mint hover:underline">{% translate "Все списки" %}</a>
+        {% endif %}
+        {% if current_list.description %}
+          <p class="mb-4 whitespace-pre-line text-muted">{{ current_list.description }}</p>
+        {% endif %}
+        {% if is_saved_catalog %}
+          <div class="mb-4">{% include "client/catalog_type_filter.html" %}</div>
+        {% endif %}
+        {% include "client/series_list.html" %}
+      {% elif show_directory_merge %}
+        {% include "client/directory_merge.html" %}
+      {% elif show_directory %}
+        {% if show_provider_search and provider_search_query %}
+          {% include "client/provider_search_results.html" %}
+        {% endif %}
+        {% include "client/directory.html" %}
+      {% elif show_media_lists %}
+        {% include "client/media_lists.html" %}
+      {% elif section == "client_settings" %}
+        {% include "client/languages.html" %}
+        {% include "client/trakt_import.html" %}
+      {% elif section == "client_account" %}
+        <p class="mb-4 text-muted">{{ request.user.get_username }}</p>
+        <form method="post" action="{% url 'client_logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="min-h-11 rounded-xl border border-edge px-4 hover:bg-panel">{% translate "Выйти" %}</button>
+        </form>
+      {% endif %}
+      {% if movie_detail or person_detail or company_detail or is_movies or is_seasons or is_mixed_catalog %}
+        {% include "client/image_preview_dialog.html" %}
+      {% endif %}
+    </main>
+  </div>
+{% endblock %}

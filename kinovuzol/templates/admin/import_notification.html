@@ -1,0 +1,21 @@
+{% load i18n %}
+<div x-data="{ visible: true }" x-show="visible" class="flex items-start gap-2">
+    <div class="grow">
+        {% if warning %}
+            {% include "unfold/helpers/messages/warning.html" %}
+        {% elif success %}
+            {% include "unfold/helpers/messages/success.html" %}
+        {% else %}
+            {% include "unfold/helpers/messages/error.html" %}
+        {% endif %}
+        {% if stages %}
+            <ul class="px-3 pb-2 text-sm">
+                {% for stage in stages %}<li>{% if stage.label %}{{ stage.label }} · {% endif %}{{ stage.message }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+    <button type="button" x-on:click="visible = false" class="p-2 cursor-pointer"
+            aria-label="{% translate 'Закрыть уведомление' %}">
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    </button>
+</div>

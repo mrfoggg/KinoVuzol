@@ -1,0 +1,5 @@
+{% load i18n l10n %}
+{% if duration_seconds %}
+  <progress class="mt-2 h-1 w-full accent-mint" aria-label="{% translate 'Прогресс просмотра' %}"
+            max="{{ duration_seconds|unlocalize }}" value="{{ position_seconds|unlocalize }}"></progress>
+{% endif %}

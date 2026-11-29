@@ -1,0 +1,111 @@
+{% extends "admin/base_site.html" %}
+{% load i18n l10n %}
+
+{% block content %}
+  {% include "admin/catalog/media/search_breadcrumbs.html" %}
+  {% if show_title_search %}
+  <form method="get" class="flex flex-wrap items-center gap-2 mb-4">
+    {% if mode %}<input type="hidden" name="mode" value="title">{% endif %}
+    <label for="tmdb-query">{{ query_label }}</label>
+    <input id="tmdb-query" class="{{ form_classes.text_input }}" type="search" name="q" maxlength="200" value="{{ query }}" required>
+    <label for="series-year">{% translate "Год премьеры (необязательно)" %}</label>
+    <input id="series-year" class="{{ form_classes.text_input }}" type="number" name="year" min="1000" max="9999" step="1" value="{{ year }}">
+    <button type="submit" class="{{ form_classes.button }}">{% translate "Найти" %}</button>
+  </form>
+  {% endif %}
+
+  {% if show_id_search %}
+    <form method="get" class="flex flex-wrap items-center gap-2 mb-4">
+      {% if mode %}<input type="hidden" name="mode" value="id">{% endif %}
+      <label for="series-external-id">{{ provider_label }} ID</label>
+      <input id="series-external-id" class="{{ form_classes.text_input }}" type="text" inputmode="numeric" pattern="[0-9]{1,10}" name="external_id" maxlength="10" value="{{ external_id }}" required>
+      <button type="submit" class="{{ form_classes.button }}">{% translate "Найти по ID" %}</button>
+    </form>
+  {% endif %}
+
+  {% if error %}
+    <p class="mb-4 text-red-600 dark:text-red-400" role="alert">{{ error }}</p>
+  {% elif results %}
+    <div class="overflow-x-auto mb-4">
+    <table class="w-full text-start">
+      <thead>
+        <tr>
+          <th class="p-3 text-start">{% translate "Название" %}</th>
+          <th class="p-3 text-start">{% translate "Год" %}</th>
+          <th class="p-3 text-start">{{ provider_label }} ID</th>
+          <th class="p-3 text-start">{% translate "Действие" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for show in results %}
+          <tr class="border-t border-base-200 dark:border-base-700">
+            <td class="p-3">
+              {{ show.name }}
+              {% if show.original_name and show.original_name != show.name %}
+                <br><small>{{ show.original_name }}</small>
+              {% endif %}
+              {% if show.overview %}<br>{{ show.overview|truncatechars:240 }}{% endif %}
+            </td>
+            <td class="p-3">{{ show.first_air_date|slice:":4"|default:"—" }}</td>
+            <td class="p-3">{% if is_tmdb %}<a class="text-primary-600 dark:text-primary-500" href="https://www.themoviedb.org/{{ tmdb_media_type }}/{{ show.id|urlencode }}">{{ show.id }}</a>{% elif show.source_url %}<a class="text-primary-600 dark:text-primary-500" href="{{ show.source_url }}">{{ show.id }}</a>{% else %}{{ show.id }}{% endif %}</td>
+            <td class="p-3">
+              {% if show.existing_url %}
+                <a href="{{ show.existing_url }}" class="{{ form_classes.button }}">{% translate "Открыть карточку" %}</a>
+              {% elif show.exists %}
+                {% translate "Карточка уже существует." %}
+              {% elif relink_media %}
+                <a href="{% url relink_url_name relink_media.pk provider_code show.id %}" class="{{ form_classes.button }}">{% translate "Выбрать карточку" %}</a>
+              {% elif link_movie %}
+                <form method="post" action="{% url 'admin:catalog_movie_tvdb_link_result' link_movie.pk show.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="{{ form_classes.button }}">{% translate "Привязать к фильму" %}</button>
+                </form>
+              {% elif can_create %}
+                <form method="post" action="{% url create_url_name show.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="language" value="{{ metadata_language }}">
+                  <input type="hidden" name="q" value="{{ query }}">
+                  {% if mode %}<input type="hidden" name="mode" value="{{ mode }}">{% endif %}
+                  <input type="hidden" name="year" value="{{ year }}">
+                  <input type="hidden" name="external_id" value="{{ external_id }}">
+                  <input type="hidden" name="page" value="{{ page|unlocalize }}">
+                  <button type="submit" class="{{ form_classes.button }}">{% translate "Создать карточку" %}</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  {% elif query %}
+    <p>{{ empty_results }}</p>
+  {% endif %}
+
+  {% if previous_page or next_page %}
+    <nav class="flex flex-wrap gap-2 mb-4" aria-label="{% translate "Страницы результатов" %}">
+      {% if previous_page %}<a href="{% querystring q=query page=previous_page %}">{% translate "Назад" %}</a>{% endif %}
+      <span>{% translate "Страница" %} {{ page }}</span>
+      {% if next_page %}<a href="{% querystring q=query page=next_page %}">{% translate "Далее" %}</a>{% endif %}
+    </nav>
+  {% endif %}
+
+  {% if provider_history %}
+    <h2 class="font-semibold mt-4 mb-2">{% translate "История привязок" %}</h2>
+    <ul class="mb-4">
+      {% for archive in provider_history %}
+        <li class="mb-2">
+          {{ archive.external_id }} · {{ archive.snapshot.fields.original_title }} · {{ archive.archived_at }}
+          <a class="text-primary-600 dark:text-primary-400" href="{% url restore_url_name relink_media.pk provider_code archive.pk %}">{% translate "Восстановить привязку" %}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if is_tmdb %}
+  <p>{% translate "Источник данных" %} — <a href="https://www.themoviedb.org/">TMDB</a>.</p>
+  <p>{% translate "Это приложение использует API TMDB и не имеет одобрения или сертификации TMDB." %}</p>
+  {% else %}
+    <p>{% translate "Источник данных" %} — <a href="https://www.thetvdb.com/">TheTVDB</a>.</p>
+  {% endif %}
+{% endblock %}

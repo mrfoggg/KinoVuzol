@@ -1,0 +1,469 @@
+import json
+import re
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from django.utils.translation import gettext as _
+from django.views.decorators.debug import sensitive_variables
+
+from kinovuzol.languages import TMDB_LANGUAGES
+
+from .company_import import tmdb_companies
+from .imdb_ids import normalize_imdb_id
+from .landscape_images import supports_image_language
+from .movie_finances import movie_amount
+from .provider_credentials import ProviderCredentialsError, get_provider_credentials
+
+
+class TMDBSearchError(Exception):
+    pass
+
+
+def search_people(query, *, language):
+    return _search("person", query, "1", language=language)["results"]
+
+
+def search_tv_shows(query, page, *, language, year=None):
+    return _search("tv", query, page, language=language, year=year)
+
+
+def search_movies(query, page, *, language, year=None):
+    response = _search("movie", query, page, language=language, year=year)
+    response["results"] = [
+        {
+            **movie,
+            "name": movie.get("title"),
+            "original_name": movie.get("original_title"),
+            "first_air_date": movie.get("release_date") or "",
+        }
+        for movie in response["results"]
+    ]
+    return response
+
+
+def _search(media_type, query, page, *, language, year=None):
+    if len(query) > 200:
+        raise TMDBSearchError(_("Название должно содержать не более 200 символов."))
+    if not (len(page) <= 3 and page.isascii() and page.isdecimal() and 1 <= int(page) <= 500):
+        raise TMDBSearchError(_("Номер страницы должен быть от 1 до 500."))
+    page = int(page)
+
+    params = {
+        "query": query,
+        "language": TMDB_LANGUAGES[language],
+        "include_adult": "false",
+        "page": page,
+    }
+    if year is not None:
+        params["first_air_date_year" if media_type == "tv" else "primary_release_year"] = year
+    payload = _get_json(f"search/{media_type}", params)
+    try:
+        results = payload["results"]
+        total_pages = payload["total_pages"]
+        if not (
+            isinstance(results, list)
+            and isinstance(total_pages, int)
+            and all(
+                isinstance(show, dict)
+                and type(show.get("id")) is int
+                and 1 <= show["id"] <= 2147483647
+                for show in results
+            )
+        ):
+            raise ValueError
+    except (ValueError, TypeError, KeyError) as error:
+        raise TMDBSearchError(_("Не удалось получить результаты от TMDB. Повторите позже.")) from error
+
+    return {
+        "results": results,
+        "page": page,
+        "previous_page": page - 1 if page > 1 else None,
+        "next_page": page + 1 if page < min(total_pages, 500) else None,
+    }
+
+
+def get_tv_show(external_id, *, language, credit_data=None, company_data=None, include_images=False):
+    params = {"language": TMDB_LANGUAGES[language], "append_to_response": "external_ids"}
+    if credit_data is not None:
+        params["append_to_response"] += ",aggregate_credits"
+    payload = _get_json(f"tv/{external_id}", params)
+    if credit_data is not None:
+        credit_data.extend(parse_credits(payload.get("aggregate_credits")))
+    try:
+        if company_data is not None:
+            company_data.update(tmdb_companies(payload, _image_url))
+        title = payload["name"]
+        if payload["id"] != external_id or not isinstance(title, str) or not title.strip():
+            raise ValueError
+        first_air_date = payload.get("first_air_date")
+        last_air_date = payload.get("last_air_date")
+        card_fields = {
+            "imdb_id": normalize_imdb_id((payload.get("external_ids") or {}).get("imdb_id")),
+            "original_title": payload.get("original_name") or "",
+            "original_language": payload.get("original_language") or "",
+            "first_air_date": date.fromisoformat(first_air_date) if first_air_date else None,
+            "status": payload.get("status") or "",
+            "last_air_date": date.fromisoformat(last_air_date) if last_air_date else None,
+            "season_count": payload.get("number_of_seasons"),
+            "episode_count": payload.get("number_of_episodes"),
+            "vote_count": payload.get("vote_count"),
+        }
+        if any(
+            count is not None and (type(count) is not int or not 0 <= count <= 2147483647)
+            for count in (card_fields["season_count"], card_fields["episode_count"], card_fields["vote_count"])
+        ):
+            raise ValueError
+        card_fields["vote_average"] = vote_average(payload, card_fields["vote_count"])
+        if not isinstance(card_fields["status"], str) or len(card_fields["status"]) > 64:
+            raise ValueError
+        if include_images:
+            card_fields.update(_media_image_fields(f"tv/{external_id}", payload, include_posters=True))
+        return card_fields, _translation_fields(payload, title)
+    except (InvalidOperation, KeyError, TypeError, ValueError) as error:
+        raise TMDBSearchError(_("TMDB вернул неполные данные сериала.")) from error
+
+
+def get_movie(external_id, *, language, credit_data=None, company_data=None, include_images=False):
+    params = {"language": TMDB_LANGUAGES[language]}
+    if credit_data is not None:
+        params["append_to_response"] = "credits"
+    payload = _get_json(f"movie/{external_id}", params)
+    if credit_data is not None:
+        credit_data.extend(parse_credits(payload.get("credits")))
+    try:
+        if company_data is not None:
+            company_data.update(tmdb_companies(payload, _image_url))
+        title = payload["title"]
+        if payload["id"] != external_id or not isinstance(title, str) or not title.strip():
+            raise ValueError
+        release_date = payload.get("release_date")
+        runtime = payload.get("runtime")
+        vote_count = payload.get("vote_count")
+        if any(
+            value is not None and (type(value) is not int or not 0 <= value <= 2147483647)
+            for value in (runtime, vote_count)
+        ):
+            raise ValueError
+        card_fields = {
+            "imdb_id": normalize_imdb_id(payload.get("imdb_id")),
+            "original_title": payload.get("original_title") or "",
+            "original_language": payload.get("original_language") or "",
+            "release_date": date.fromisoformat(release_date) if release_date else None,
+            "runtime": runtime,
+            "budget": movie_amount(payload.get("budget")),
+            "box_office": movie_amount(payload.get("revenue")),
+            "vote_average": vote_average(payload, vote_count),
+            "vote_count": vote_count,
+        }
+        if include_images:
+            card_fields.update(_media_image_fields(f"movie/{external_id}", payload))
+        return card_fields, _translation_fields(payload, title)
+    except (InvalidOperation, KeyError, TypeError, ValueError) as error:
+        raise TMDBSearchError(_("TMDB вернул неполные данные фильма.")) from error
+
+
+def get_tvdb_id(external_id):
+    payload = _get_json(f"tv/{external_id}/external_ids", {})
+    tvdb_id = payload.get("tvdb_id") if isinstance(payload, dict) else None
+    if type(tvdb_id) is int and tvdb_id > 0:
+        return tvdb_id
+    return None
+
+
+def vote_average(payload, vote_count):
+    average = payload.get("vote_average")
+    if average is not None:
+        average = Decimal(str(average))
+        if not average.is_finite() or not 0 <= average <= 10:
+            raise ValueError
+    return average if vote_count != 0 else None
+
+
+def _media_image_fields(path, details, *, include_posters=False):
+    # Загружаем изображения одним запросом без языкового фильтра API.
+    # Fetch images in one request without an API language filter.
+    images = _get_json(f"{path}/images", {})
+    backdrops = images.get("backdrops") if isinstance(images, dict) else None
+    logos = images.get("logos", []) if isinstance(images, dict) else []
+    if not isinstance(backdrops, list) or not isinstance(logos, list):
+        raise TMDBSearchError(_("TMDB вернул некорректные данные изображений."))
+    fields = {
+        "landscape_images": _image_records(backdrops, "backdrop", primary_path=details.get("backdrop_path")),
+        "logo_images": _image_records(logos, "logo"),
+    }
+    if include_posters:
+        posters = images.get("posters", [])
+        if not isinstance(posters, list):
+            raise TMDBSearchError(_("TMDB вернул некорректные данные изображений."))
+        fields["poster_images"] = _image_records(posters, "poster", all_languages=True)
+    return fields
+
+
+def _image_records(entries, image_type, *, primary_path=None, all_languages=False):
+    primary = _image_url(primary_path)
+    records = {primary: {"url": primary, "type": image_type}} if primary else {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not (url := _image_url(entry.get("file_path"))):
+            continue
+        if not all_languages and not supports_image_language(entry.get("iso_639_1")):
+            records.pop(url, None)
+            continue
+        records[url] = {
+            "url": url,
+            "type": image_type,
+            "language": entry.get("iso_639_1"),
+            "width": entry.get("width"),
+            "height": entry.get("height"),
+            "aspect_ratio": entry.get("aspect_ratio"),
+            "rating": entry.get("vote_average"),
+            "vote_count": entry.get("vote_count"),
+        }
+    return list(records.values())
+
+
+def _image_url(path):
+    if isinstance(path, str) and re.fullmatch(r"/[A-Za-z0-9_-]{1,200}\.[A-Za-z0-9]{1,5}", path):
+        return f"https://image.tmdb.org/t/p/original{path}"
+    return ""
+
+
+def _translation_fields(payload, title):
+    genres = payload.get("genres") or []
+    if not isinstance(genres, list) or not all(
+        isinstance(genre, dict)
+        and type(genre.get("id")) is int
+        and isinstance(genre.get("name"), str)
+        for genre in genres
+    ):
+        raise ValueError
+    return {
+        "title": title,
+        "overview": payload.get("overview") or "",
+        "poster_path": payload.get("poster_path") or "",
+        "genres": [{"id": genre["id"], "name": genre["name"]} for genre in genres],
+    }
+
+
+def get_season_posters(show_id, season_number):
+    payload = _get_json(f"tv/{show_id}/season/{season_number}/images", {})
+    posters = payload.get("posters") if isinstance(payload, dict) else None
+    if not isinstance(posters, list):
+        raise TMDBSearchError(_("TMDB вернул некорректные данные изображений."))
+    return _image_records(posters, "poster", all_languages=True)
+
+
+def get_tv_seasons(external_id, *, language):
+    payload = _get_json(f"tv/{external_id}", {"language": TMDB_LANGUAGES[language]})
+    try:
+        entries = payload["seasons"]
+        if payload["id"] != external_id or not isinstance(entries, list):
+            raise ValueError
+        seasons = {}
+        numbers = set()
+        for entry in entries:
+            season_id = entry["id"]
+            number = entry["season_number"]
+            count = entry.get("episode_count")
+            if (
+                type(season_id) is not int or season_id <= 0 or season_id in seasons
+                or type(number) is not int or not 0 <= number <= 2147483647 or number in numbers
+                or (count is not None and (type(count) is not int or not 0 <= count <= 2147483647))
+            ):
+                raise ValueError
+            air_date = entry.get("air_date")
+            seasons[season_id] = (
+                number,
+                {
+                    "air_date": date.fromisoformat(air_date) if air_date else None,
+                    "episode_count": count,
+                    "vote_average": vote_average(entry, entry.get("vote_count")) or None,
+                },
+                {
+                    "title": entry.get("name") or "",
+                    "overview": entry.get("overview") or "",
+                    "poster_path": entry.get("poster_path") or "",
+                },
+            )
+            numbers.add(number)
+        return seasons
+    except (InvalidOperation, KeyError, TypeError, ValueError, AttributeError) as error:
+        raise TMDBSearchError(_("TMDB вернул некорректные данные сезонов.")) from error
+
+
+def get_tv_episodes(show_id, season_id, season_number, *, language, credit_data=None):
+    params = {"language": TMDB_LANGUAGES[language]}
+    if credit_data is not None:
+        params["append_to_response"] = "aggregate_credits"
+    payload = _get_json(f"tv/{show_id}/season/{season_number}", params)
+    try:
+        entries = payload["episodes"]
+        if (
+            payload["id"] != season_id or payload["season_number"] != season_number
+            or not isinstance(entries, list)
+        ):
+            raise ValueError
+        episodes = {}
+        numbers = set()
+        for entry in entries:
+            episode_id = entry["id"]
+            number = entry["episode_number"]
+            runtime = entry.get("runtime")
+            if (
+                type(episode_id) is not int or episode_id <= 0 or episode_id in episodes
+                or type(number) is not int or not 0 <= number <= 2147483647 or number in numbers
+                or entry["season_number"] != season_number
+                or (runtime is not None and (type(runtime) is not int or not 0 <= runtime <= 2147483647))
+            ):
+                raise ValueError
+            air_date = entry.get("air_date")
+            episodes[episode_id] = (
+                number,
+                {
+                    "air_date": date.fromisoformat(air_date) if air_date else None,
+                    "runtime": runtime,
+                    "vote_average": vote_average(entry, entry.get("vote_count")) or None,
+                    "still_path": entry.get("still_path") or "",
+                },
+                {"title": entry.get("name") or "", "overview": entry.get("overview") or ""},
+            )
+            if credit_data is not None and "guest_stars" in entry and "crew" in entry:
+                credit_data["episodes"][episode_id] = parse_credits({"cast": [], **entry})
+            numbers.add(number)
+        if credit_data is not None:
+            credit_data["season"] = parse_credits(payload.get("aggregate_credits"))
+        return episodes
+    except (AttributeError, InvalidOperation, KeyError, TypeError, ValueError) as error:
+        raise TMDBSearchError(_("TMDB вернул некорректные данные эпизодов.")) from error
+
+
+@sensitive_variables()
+def _get_json(path, params):
+    try:
+        token = get_provider_credentials("TMDB_READ_ACCESS_TOKEN")["TMDB_READ_ACCESS_TOKEN"]
+    except ProviderCredentialsError as error:
+        raise TMDBSearchError(str(error)) from error
+    if not token:
+        raise TMDBSearchError(_("Укажите токен TMDB в настройках KinoVuzol."))
+    request = Request(
+        f"https://api.themoviedb.org/3/{path}?{urlencode(params)}",
+        headers={"Accept": "application/json"},
+    )
+    # Не передаём токен при перенаправлении на другой адрес.
+    # Do not forward the token when redirected to another address.
+    request.add_unredirected_header("Authorization", f"Bearer {token}")
+    try:
+        with urlopen(request, timeout=5) as response:
+            return json.load(response)
+    except HTTPError as error:
+        if error.code in (401, 403):
+            raise TMDBSearchError(_("TMDB отклонил токен. Проверьте API Read Access Token.")) from error
+        if error.code == 429:
+            raise TMDBSearchError(_("TMDB ограничил частоту запросов. Повторите поиск позже.")) from error
+        raise TMDBSearchError(_("TMDB не смог выполнить запрос. Повторите позже.")) from error
+    except (URLError, TimeoutError, ValueError) as error:
+        raise TMDBSearchError(_("Не удалось получить результаты от TMDB. Повторите позже.")) from error
+
+
+def fetch_credits(path, *, remote_language):
+    return parse_credits(_get_json(path, {"language": remote_language}))
+
+
+def parse_credits(payload):
+    try:
+        rows = []
+        cast = payload["cast"] + payload.get("guest_stars", [])
+        for section, entries in (("cast", cast), ("crew", payload["crew"])):
+            if not isinstance(entries, list):
+                raise ValueError
+            for index, entry in enumerate(entries):
+                if type(entry["id"]) is not int or entry["id"] <= 0 or not entry["name"]:
+                    raise ValueError
+                profile = entry.get("profile_path") or ""
+                photo = f"https://image.tmdb.org/t/p/w185{profile}" if profile.startswith("/") else ""
+                order = entry.get("order", index)
+                if type(order) is not int or not 0 <= order <= 2147483647:
+                    order = index
+                if section == "cast":
+                    roles = entry.get("roles") or [entry]
+                    for role in roles:
+                        rows.append((str(entry["id"]), entry["name"][:255], photo, (role.get("character") or "")[:500], "", "", order))
+                else:
+                    for job in entry.get("jobs") or [entry]:
+                        if job.get("job"):
+                            rows.append((str(entry["id"]), entry["name"][:255], photo, "", job["job"][:500], (entry.get("department") or "")[:255], order))
+        return rows
+    except (AttributeError, KeyError, TypeError, ValueError) as error:
+        raise TMDBSearchError(_("TMDB вернул некорректные данные титров.")) from error
+
+
+def get_episode(show_id, season_number, number, *, language):
+    payload = _get_json(
+        f"tv/{show_id}/season/{season_number}/episode/{number}",
+        {"language": TMDB_LANGUAGES[language], "append_to_response": "external_ids"},
+    )
+    try:
+        external_id = payload["id"]
+        runtime = payload.get("runtime")
+        if (
+            type(external_id) is not int or external_id <= 0
+            or (payload["season_number"], payload["episode_number"]) != (season_number, number)
+            or (runtime is not None and (type(runtime) is not int or not 0 <= runtime <= 2147483647))
+        ):
+            raise ValueError
+        aired = payload.get("air_date")
+        return external_id, {
+            "imdb_id": normalize_imdb_id((payload.get("external_ids") or {}).get("imdb_id")),
+            "air_date": date.fromisoformat(aired) if aired else None,
+            "runtime": runtime,
+            "vote_average": vote_average(payload, payload.get("vote_count")) or None,
+            "still_path": payload.get("still_path") or "",
+        }, {"title": payload.get("name") or "", "overview": payload.get("overview") or ""}
+    except (InvalidOperation, KeyError, TypeError, ValueError) as error:
+        raise TMDBSearchError(_("TMDB вернул некорректные данные эпизодов.")) from error
+
+
+
+def get_person_imdb_id(external_id):
+    payload = _get_json(f"person/{external_id}/external_ids", {})
+    if not isinstance(payload, dict) or payload.get("id") != external_id:
+        raise TMDBSearchError(_("Не удалось загрузить IMDb ID человека."))
+    return normalize_imdb_id(payload.get("imdb_id"), person=True)
+
+
+def get_person_details(external_id, language):
+    payload = _get_json(f"person/{external_id}", {"language": TMDB_LANGUAGES[language]})
+    if not isinstance(payload, dict) or payload.get("id") != external_id:
+        raise TMDBSearchError(_("TMDB вернул некорректные данные человека."))
+    return payload
+
+
+def get_person_biography(external_id, language):
+    payload = get_person_details(external_id, language)
+    value = payload.get("biography")
+    return value.strip() if isinstance(value, str) else ""
+
+
+def get_person_filmography(external_id, *, language="en"):
+    return _get_json(f"person/{external_id}/combined_credits", {"language": TMDB_LANGUAGES[language]})
+
+
+def get_company_details(namespace, external_id):
+    return _get_json(f"{namespace}/{external_id}", {})
+
+
+def discover_company_works(namespace, external_id, media_type, language):
+    filter_name = "with_companies" if namespace == "company" else "with_networks"
+    params = {filter_name: external_id, "language": TMDB_LANGUAGES[language], "include_adult": "false"}
+    for page in range(1, 501):
+        payload = _get_json(f"discover/{media_type}", {**params, "page": page})
+        if not isinstance(payload, dict):
+            raise TMDBSearchError(_("Провайдер вернул некорректные данные компании."))
+        rows, total = payload.get("results"), payload.get("total_pages")
+        if not isinstance(rows, list) or type(total) is not int or total < 0:
+            raise TMDBSearchError(_("Провайдер вернул некорректные данные компании."))
+        yield from rows
+        if page >= total:
+            break

@@ -1,0 +1,15 @@
+{% extends "admin/catalog/media/imdb_search_list.html" %}
+{% load i18n admin_urls %}
+
+{% block object-tools-items %}
+  {% if provider_actions %}
+    {% for group in provider_actions %}
+      {% include "unfold/helpers/tab_action.html" with title=group.title action=group link="" %}
+    {% endfor %}
+  {% else %}
+    {% url opts|admin_urlname:'tmdb_search' as search_url %}
+    {% translate "Поиск в TMDB" as search_label %}
+    {% include "unfold/helpers/tab_action.html" with title=search_label link=search_url icon="search" %}
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

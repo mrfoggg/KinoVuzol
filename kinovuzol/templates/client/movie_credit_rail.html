@@ -1,0 +1,59 @@
+{% load i18n %}
+
+<div{% if credits %} data-credit-rail{% endif %}>
+  <div class="mb-2 flex items-start justify-between gap-3">
+    <div class="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+      <h2 class="text-lg font-semibold">{{ heading }}</h2>
+      <span class="text-sm font-medium text-mint">{{ provider }}</span>
+    </div>
+    {% if credits %}
+      <div data-credit-arrows hidden class="flex shrink-0 gap-2">
+        <button type="button" data-credit-scroll="-1" aria-controls="movie-credit-list-{{ kind }}-{{ code }}"
+                aria-label="{% translate 'Прокрутить влево' %}"
+                class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas hover:border-mint disabled:opacity-40">
+          <span aria-hidden="true">‹</span>
+        </button>
+        <button type="button" data-credit-scroll="1" aria-controls="movie-credit-list-{{ kind }}-{{ code }}"
+                aria-label="{% translate 'Прокрутить вправо' %}"
+                class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas hover:border-mint disabled:opacity-40">
+          <span aria-hidden="true">›</span>
+        </button>
+      </div>
+    {% endif %}
+  </div>
+  {% if credits %}
+    <ul id="movie-credit-list-{{ kind }}-{{ code }}" data-credit-viewport tabindex="0" aria-label="{{ heading }} · {{ provider }}"
+        class="flex snap-x items-start gap-3 overflow-x-auto px-3 py-4.5">
+      {% for credit in credits %}
+        <li class="movie-credit-card w-28 shrink-0 snap-start rounded-lg border border-edge bg-canvas sm:w-32">
+          {% with name=credit.person_card.name %}
+            {% if credit.person_card.photo_url %}
+              <button type="button" data-image-preview data-image-name="{{ name }}"
+                      aria-haspopup="dialog" aria-label="{% blocktranslate %}Увеличить фото: {{ name }}{% endblocktranslate %}"
+                      class="block w-full cursor-zoom-in rounded-t-lg">
+                <img src="{{ credit.person_card.photo_url }}" alt="" width="128" height="160" draggable="false" loading="lazy" decoding="async"
+                     class="aspect-[4/5] w-full rounded-t-lg bg-panel object-cover">
+              </button>
+            {% else %}
+              {% include "client/movie_credit_placeholder.html" with icon=credit.placeholder_icon only %}
+            {% endif %}
+            <div class="movie-credit-caption p-2">
+              <p class="movie-credit-name text-sm leading-5 font-medium break-words">
+                <a href="{% url 'client_person_detail' credit.person_card.person_id %}?from_credits={{ credits_return_path|urlencode:'' }}%23movie-credits-{{ kind }}" class="hover:text-mint hover:underline">{{ name }}</a>
+              </p>
+              {% if credit.character or credit.job or credit.department %}
+                <p class="movie-credit-role mt-1 text-xs leading-4 break-words text-muted">
+                  {% if credit.character %}{{ credit.character }}{% endif %}
+                  {% if credit.job %}{% if credit.character %} · {% endif %}{{ credit.job }}{% endif %}
+                  {% if credit.department %}{% if credit.character or credit.job %} · {% endif %}{{ credit.department }}{% endif %}
+                </p>
+              {% endif %}
+            </div>
+          {% endwith %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="py-2 text-sm text-muted">{% translate "У этого провайдера нет участников по выбранному фильтру." %}</p>
+  {% endif %}
+</div>

@@ -1,0 +1,37 @@
+{% load i18n l10n %}
+<div class="flex flex-col gap-3">
+  {% for entry in entries %}
+    <section class="rounded-default border border-base-200 p-3 dark:border-base-700">
+      {{ entry.link }}{% if entry.title %} · {{ entry.title }}{% if entry.year %} ({{ entry.year|unlocalize }}){% endif %}{% endif %}
+      {% if entry.localized_titles %}
+        <h3 class="mt-3 font-semibold">{% translate "Переводы карточки" %}</h3>
+        <dl class="mt-2 flex flex-col gap-2">
+          {% for code, label, title in entry.localized_titles %}
+            <div>
+              <dt class="font-medium">{{ label }}</dt>
+              <dd{% if title %} lang="{{ code }}"{% endif %}>{{ title|default:"—" }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      {% endif %}
+      {% if entry.rating %}
+        <dl class="mt-2 flex flex-wrap gap-4">
+          <div><dt>{% translate "Рейтинг IMDb из 10" %}</dt><dd>{{ entry.rating.average_rating }}</dd></div>
+          <div><dt>{% translate "Голоса IMDb" %}</dt><dd>{{ entry.rating.vote_count }}</dd></div>
+          <div><dt>{% translate "Последний импорт IMDb" %}</dt><dd>{{ entry.rating.imported_at }}</dd></div>
+        </dl>
+      {% else %}
+        <p class="mt-2">{% translate "Рейтинг IMDb пока не загружен." %}</p>
+      {% endif %}
+      {% if entry.metacritic %}
+        <p class="mt-2">
+          {% translate "Metacritic из 100" %} · {{ entry.metacritic.score|default_if_none:"—" }}
+          · {% translate "Rotten Tomatoes, %" %} · {{ entry.metacritic.rotten_tomatoes_score|default_if_none:"—" }}
+          <span class="text-sm">({% translate "Источник данных" %} — OMDb)</span>
+        </p>
+      {% endif %}
+    </section>
+  {% empty %}
+    <p>{% translate "У карточек провайдеров пока нет IMDb ID." %}</p>
+  {% endfor %}
+</div>

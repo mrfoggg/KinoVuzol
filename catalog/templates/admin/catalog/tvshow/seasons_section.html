@@ -1,0 +1,35 @@
+{% load i18n %}
+
+{% if can_view_seasons %}
+  <div class="overflow-x-auto">
+    <h3 class="font-semibold mb-2">{% translate "Сезоны" %}</h3>
+    {% if rows %}
+      <table class="w-full text-start">
+        <thead>
+          <tr>
+            <th scope="col" class="p-2 text-start">{% translate "Сезон" %}</th>
+            <th scope="col" class="p-2 text-start">{% translate "Название" %}</th>
+            <th scope="col" class="p-2 text-start">{% translate "Дата премьеры" %}</th>
+            <th scope="col" class="p-2 text-start">{% translate "Количество эпизодов" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr class="border-t border-base-200 dark:border-base-700 {% cycle 'bg-white dark:bg-base-900' 'bg-base-100 dark:bg-base-800' %}">
+              <td class="p-2">
+                <a id="season-{{ row.season.pk }}"
+                   class="related-widget-wrapper-link text-primary-600 dark:text-primary-500"
+                   href="{% url 'admin:catalog_season_change' row.season.pk %}">{{ row.season }}</a>
+              </td>
+              <td class="p-2">{{ row.title|default:"—" }}</td>
+              <td class="p-2">{{ row.air_date|default:"—" }}</td>
+              <td class="p-2">{{ row.episode_count|default_if_none:"—" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>{% translate "Сезоны пока не добавлены." %}</p>
+    {% endif %}
+  </div>
+{% endif %}

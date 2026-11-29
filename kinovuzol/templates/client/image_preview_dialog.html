@@ -1,0 +1,38 @@
+{% load i18n %}
+
+<dialog data-image-dialog aria-labelledby="movie-image-title"
+        class="fixed inset-0 m-auto max-h-[90dvh] w-max max-w-[90vw] overflow-hidden rounded-xl border border-edge bg-panel p-3 text-ink backdrop:bg-black/70">
+  <h2 id="movie-image-title" class="sr-only"></h2>
+  <div class="flex flex-wrap items-center justify-end gap-2 pb-2">
+    <div data-image-navigation hidden class="me-auto flex items-center gap-2">
+      <button type="button" data-image-step="-1" aria-label="{% translate 'Предыдущий кадр' %}"
+              class="grid size-8 place-items-center rounded-lg border border-edge hover:bg-edge">
+        <span aria-hidden="true">‹</span>
+      </button>
+      <span data-image-position aria-live="polite" class="text-sm tabular-nums"></span>
+      <button type="button" data-image-step="1" aria-label="{% translate 'Следующий кадр' %}"
+              class="grid size-8 place-items-center rounded-lg border border-edge hover:bg-edge">
+        <span aria-hidden="true">›</span>
+      </button>
+    </div>
+    <button type="button" data-image-pin hidden class="rounded-lg border border-edge px-3 py-1 enabled:hover:bg-edge disabled:border-mint disabled:text-mint">
+      <span data-image-pin-label>{% translate "Сделать основным" %}</span>
+      <span data-image-pinned-label="poster" hidden>{% translate "Текущий постер" %}</span>
+      <span data-image-pinned-label="background" hidden>{% translate "Основной кадр" %}</span>
+    </button>
+    <button type="button" data-image-zoom class="rounded-lg border border-edge px-3 py-1 hover:bg-edge">
+      <span data-image-original>{% translate "Оригинальный размер" %}</span>
+      <span data-image-fit hidden>{% translate "Вписать в окно" %}</span>
+    </button>
+    <button type="button" data-image-close autofocus aria-label="{% translate 'Закрыть фото' %}"
+            class="rounded-lg border border-edge px-3 py-1 hover:bg-edge">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
+  <div data-image-viewport class="relative max-h-[calc(90dvh-4rem)] max-w-[calc(90vw-2rem)] overflow-auto data-[gallery-swipe]:overflow-hidden data-[gallery-swipe]:cursor-grab data-[gallery-swipe]:[touch-action:pan-y_pinch-zoom] data-[swipe-dragging]:cursor-grabbing">
+    <img data-pan-image draggable="false" alt="" decoding="async"
+         class="block h-auto w-auto max-h-[calc(90dvh-4rem)] max-w-full data-[original]:max-h-none data-[original]:max-w-none">
+    <img data-incoming-image hidden alt="" draggable="false" decoding="async"
+         class="pointer-events-none absolute inset-0 h-full w-full object-contain">
+  </div>
+</dialog>

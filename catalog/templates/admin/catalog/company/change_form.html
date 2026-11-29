@@ -1,0 +1,14 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block after_related_objects %}
+  {{ block.super }}
+  {% if original %}
+    {% translate "Связанные фильмы и сериалы" as title %}
+    {% if company_credits %}
+      {% include "admin/catalog/person/credit_table.html" with title=title rows=company_credits %}
+    {% else %}
+      <p>{% translate "Связанных фильмов и сериалов пока нет." %}</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

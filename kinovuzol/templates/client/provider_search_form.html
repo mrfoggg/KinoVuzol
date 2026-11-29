@@ -1,0 +1,18 @@
+{% load i18n %}
+<form method="get" role="search" aria-label="{% translate 'Поиск у провайдера' %}"
+      class="order-last flex w-full flex-wrap items-center gap-2 lg:order-none lg:flex-nowrap">
+  {% for key, values in provider_search_preserved %}
+    {% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  {% endfor %}
+  <label for="provider-query" class="sr-only">{% if provider_search_people %}{% translate "Имя" %}{% else %}{% translate "Название" %}{% endif %}</label>
+  <input type="search" id="provider-query" name="provider_query" maxlength="200"
+         placeholder="{% if provider_search_people %}{% translate 'Поиск по имени' %}{% else %}{% translate 'Поиск по названию' %}{% endif %}" value="{{ provider_search_query }}"
+         class="min-w-0 flex-1 rounded-lg border border-edge bg-canvas px-3 py-2 text-ink">
+  <label for="search-provider" class="sr-only">{% translate "Источник поиска" %}</label>
+  <select id="search-provider" name="search_provider" class="rounded-lg border border-edge bg-panel px-2 py-2 text-ink">
+    {% for code, label in provider_search_options %}
+      <option value="{{ code }}"{% if code == provider_search_source %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Найти" %}</button>
+</form>

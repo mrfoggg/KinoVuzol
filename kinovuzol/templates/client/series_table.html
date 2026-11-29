@@ -1,0 +1,92 @@
+{% load i18n l10n tz %}
+
+<div class="overflow-x-auto rounded-xl border border-edge bg-panel">
+  <table class="w-full text-start">
+    <thead class="border-b border-edge text-sm text-muted">
+      <tr>
+        <th scope="col" class="w-px px-3 py-3 text-start">{% if is_episodes %}{% translate "Кадр эпизода" %}{% elif is_mixed_catalog or is_mixed_filmography %}{% translate "Изображение" %}{% else %}{% translate "Постер" %}{% endif %}</th>
+        {% if is_mixed_catalog and not sort_headers %}
+          <th scope="col" class="px-3 py-3">{% translate "Название" %}</th>
+          <th scope="col" class="px-3 py-3">{% translate "Год" %}</th>
+          <th scope="col" class="px-3 py-3">{% translate "Провайдеры" %}</th>
+          <th scope="col" class="px-3 py-3 text-end">{% translate "Рейтинг TMDB из 10" %}</th>
+          <th scope="col" class="px-3 py-3 text-end">{% translate "Рейтинг IMDb из 10" %}</th>
+          <th scope="col" class="px-3 py-3 text-end">{% translate "Моя оценка" %}</th>
+          {% if is_viewing_history %}
+            <th scope="col" aria-sort="descending" class="px-3 py-3">{% translate "Дата просмотра" %}</th>
+          {% else %}
+            <th scope="col" class="px-3 py-3">{% translate "Статус просмотра" %}</th>
+            <th scope="col" class="px-3 py-3">{% translate "Последний просмотр" %}</th>
+            <th scope="col" class="px-3 py-3 text-end">{% translate "Всего просмотров" %}</th>
+          {% endif %}
+        {% endif %}
+        {% for column in sort_headers %}
+          <th scope="col" class="px-3 py-3 {% if column.field == 'rating' or column.field == 'tmdb' or column.field == 'imdb' or column.field == 'viewings' %}text-end{% else %}text-start{% endif %}"
+              {% if column.priority == 1 %}aria-sort="{% if column.descending %}descending{% else %}ascending{% endif %}"{% endif %}>
+            <a class="inline-flex items-center gap-1 hover:text-ink hover:underline" href="{% querystring sort=column.sort %}{{ catalog_anchor }}">
+              {{ column.label }}
+              {% if column.priority %}
+                <span aria-hidden="true">{% if column.descending %}↓{% else %}↑{% endif %}</span>
+                <span class="rounded bg-mint/10 px-1.5 text-xs text-mint tabular-nums">
+                  <span class="sr-only">{% translate "Приоритет сортировки" %} </span>{{ column.priority }}
+                </span>
+              {% endif %}
+            </a>
+          </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody data-catalog-items class="divide-y divide-edge">
+      {% for series in series_list %}
+        {% if series.catalog_letter %}
+          <tr data-catalog-letter="{{ series.catalog_letter }}">
+            <th colspan="{{ sort_headers|length|add:1 }}" class="bg-canvas px-3 py-2 text-start text-lg font-semibold text-mint">{{ series.catalog_letter }}</th>
+          </tr>
+        {% endif %}
+        <tr>
+          <td class="px-3 py-2">
+            <div class="relative {% if is_episodes or series.is_episode %}aspect-video w-16{% elif series.detail_url %}aspect-[2/3] w-12{% else %}aspect-[2/3] w-9{% endif %} overflow-hidden rounded-md border border-edge bg-canvas">
+              {% include "client/catalog_thumbnail.html" %}
+              {% if is_filmography %}
+                {% include "client/filmography_status.html" with series=series only %}
+              {% else %}
+                {% include "client/jellyfin_badge.html" %}
+              {% endif %}
+            </div>
+          </td>
+          <th scope="row" class="px-3 py-2 text-start font-medium break-words">
+            {% if series.detail_url %}<a href="{{ series.detail_url }}" class="hover:text-mint hover:underline">{{ series.title }}</a>{% elif series.can_import_work and series.external_work_id %}{% include "client/filmography_import_title.html" %}{% else %}{{ series.title }}{% endif %}
+            {% if is_mixed_catalog or is_mixed_filmography %}<p class="text-sm text-muted">{{ series.media_kind_label }}</p>{% endif %}
+            {% if series.list_entry_id %}{% include "client/list_entry_controls.html" %}{% endif %}
+            {% include "client/filmography_roles.html" with roles=series.roles only %}
+          </th>
+          <td class="px-3 py-2 text-sm text-muted tabular-nums">{% if series.year %}{{ series.year|unlocalize }}{% else %}—{% endif %}</td>
+          {% if include_release_date %}
+            <td class="px-3 py-2 whitespace-nowrap text-sm text-muted">
+              {% if series.release_date %}{% include "client/catalog_release_date.html" %}{% else %}—{% endif %}
+            </td>
+          {% endif %}
+          <td class="px-3 py-2"><div class="flex flex-wrap gap-1">{% include "client/series_providers.html" with separate_public_ratings=True %}</div></td>
+          {% if include_tmdb %}
+            <td class="px-3 py-2 text-end tabular-nums">{% if series.tmdb_rating is not None %}{{ series.tmdb_rating|floatformat:"-2" }}{% else %}—{% endif %}</td>
+          {% endif %}
+          <td class="px-3 py-2 text-end tabular-nums">{% if series.imdb_rating is not None %}{{ series.imdb_rating|floatformat:"-2" }}{% else %}—{% endif %}</td>
+          <td class="px-3 py-2 text-end">{% include "client/series_personal_rating.html" %}</td>
+          {% if is_viewing_history %}
+            <td class="px-3 py-2 whitespace-nowrap">{% if series.watched_at %}<time datetime="{{ series.watched_at|timezone:"Europe/Kyiv"|date:'c' }}">{{ series.watched_at|timezone:"Europe/Kyiv"|date:"SHORT_DATETIME_FORMAT" }}</time>{% else %}—{% endif %}</td>
+          {% else %}
+            <td class="px-3 py-2">{{ series.viewing.status }}</td>
+            <td class="px-3 py-2 whitespace-nowrap">{{ series.viewing.last_watched|date:"SHORT_DATE_FORMAT"|default:"—" }}</td>
+            <td class="px-3 py-2 text-end tabular-nums">{{ series.viewing.completed }}</td>
+          {% endif %}
+          {% if is_saved_catalog %}
+            <td class="px-3 py-2 whitespace-nowrap">{% include "client/catalog_added_time.html" %}</td>
+          {% endif %}
+          {% if is_watchlist %}
+            <td class="px-3 py-2">{% include "client/watchlist_priority.html" %}</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,64 @@
+{% load i18n l10n tz %}
+
+<ul data-catalog-items class="{% if series_view == 'list' %}divide-y divide-edge rounded-xl border border-edge bg-panel{% else %}grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:gap-x-6{% endif %}">
+  {% for series in series_list %}
+    {% if series.catalog_letter %}
+      <li data-catalog-letter="{{ series.catalog_letter }}" class="col-span-full border-b border-edge px-3 py-2">
+        <h3 class="text-lg font-semibold text-mint">{{ series.catalog_letter }}</h3>
+      </li>
+    {% endif %}
+    <li class="{% if series_view == 'list' %}flex items-center gap-4 p-3 sm:px-4{% else %}min-w-0{% endif %}">
+      <div class="relative grid {% if is_episodes or series.is_episode %}aspect-video{% else %}aspect-[2/3]{% endif %} place-items-center overflow-hidden border border-edge {% if series_view == 'list' %}w-12 shrink-0 rounded-md bg-canvas{% else %}w-full rounded-xl bg-panel{% endif %}">
+        {% include "client/catalog_thumbnail.html" %}
+        {% if series.in_library and series_view != "list" %}
+          <span class="absolute inset-x-2 {% if is_filmography and series.has_jellyfin or is_filmography and series.has_viewing_history %}bottom-7{% else %}bottom-2{% endif %} rounded-md border border-edge bg-canvas/90 px-2 py-1 text-center text-xs font-medium text-mint">{% translate "В библиотеке KinoVuzol" %}</span>
+        {% endif %}
+        {% if is_filmography %}
+          {% include "client/filmography_status.html" with series=series only %}
+        {% else %}
+          {% include "client/jellyfin_badge.html" %}
+        {% endif %}
+        {% if series_view == 'grid' %}
+          <div class="absolute start-1.5 top-1.5 flex flex-col items-start gap-1">
+            {% include "client/series_providers.html" with hide_imdb=True %}
+          </div>
+          <div class="absolute end-1.5 top-1.5 flex flex-col items-end gap-1">
+            {% include "client/series_providers.html" with only_imdb=True %}
+            {% include "client/series_personal_rating.html" %}
+          </div>
+        {% endif %}
+      </div>
+      <div class="{% if series_view == 'list' %}min-w-0{% else %}mt-2{% endif %}">
+        {% if series.can_import_work and series.external_work_id %}
+          <div class="font-semibold break-words">{% include "client/filmography_import_title.html" %}</div>
+        {% else %}
+          <h2 class="font-semibold break-words">{% if series.detail_url %}<a href="{{ series.detail_url }}" class="hover:text-mint hover:underline">{{ series.title }}</a>{% else %}{{ series.title }}{% endif %}</h2>
+        {% endif %}
+        {% if series.in_library and series_view == "list" %}<p class="text-xs text-mint">{% translate "В библиотеке KinoVuzol" %}</p>{% endif %}
+        {% include "client/filmography_roles.html" with roles=series.roles only %}
+        {% if is_mixed_catalog or is_mixed_filmography %}
+          <p class="mt-1 text-sm text-muted">{{ series.media_kind_label }}{% if series.watched_at %} · <time datetime="{{ series.watched_at|timezone:"Europe/Kyiv"|date:'c' }}">{{ series.watched_at|timezone:"Europe/Kyiv"|date:"SHORT_DATETIME_FORMAT" }}</time>{% endif %}</p>
+        {% endif %}
+        {% if series.list_entry_id %}{% include "client/list_entry_controls.html" %}{% endif %}
+        {% if is_saved_catalog and series.added_at %}
+          <p class="mt-1 text-sm text-muted">{% translate "Дата добавления" %} · {% include "client/catalog_added_time.html" %}</p>
+        {% endif %}
+        {% if is_watchlist %}{% include "client/watchlist_priority.html" %}{% endif %}
+        {% if series.viewing %}{% include "client/series_viewing.html" %}{% endif %}
+        {% if include_release_date and series.release_date %}
+          <p class="mt-1 text-sm text-muted">{% include "client/catalog_release_date.html" %}</p>
+        {% elif series.year %}
+          <p class="mt-1 text-sm text-muted">{{ series.year|unlocalize }}</p>
+        {% endif %}
+        {% if series_view == 'list' %}
+          <div class="mt-2 flex flex-wrap gap-1">
+            {% include "client/series_providers.html" %}
+          </div>
+        {% endif %}
+      </div>
+      {% if series_view == 'list' %}
+        <div class="ms-auto shrink-0 self-start">{% include "client/series_personal_rating.html" %}</div>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>

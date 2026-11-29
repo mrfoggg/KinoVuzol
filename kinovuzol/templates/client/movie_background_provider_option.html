@@ -1,0 +1,5 @@
+<label class="relative cursor-pointer">
+  <input type="radio" name="background_preview_provider" value="{{ code }}" data-background-provider
+         class="peer sr-only"{% if code == selected %} checked{% endif %}>
+  <span class="inline-block rounded border border-edge bg-canvas/85 px-2 py-1 text-xs hover:border-mint peer-checked:border-mint peer-checked:bg-mint peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mint">{{ label }}</span>
+</label>

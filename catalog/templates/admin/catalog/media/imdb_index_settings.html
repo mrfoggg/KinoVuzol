@@ -1,0 +1,35 @@
+{% load i18n %}
+{% if can_refresh_imdb %}
+  <section class="mt-6 rounded-default border border-base-200 p-4 dark:border-base-700" aria-labelledby="imdb-index-heading">
+    <h2 id="imdb-index-heading" class="mb-2 font-semibold">IMDb</h2>
+    <p class="mb-4">{% translate "Загрузить свежие данные IMDb для поиска по фильмам, сериалам, эпизодам и людям." %}</p>
+    <form method="post" action="{% url 'admin:catalog_sitesettings_refresh_imdb_index' %}">
+      {% csrf_token %}
+      <button type="submit" class="{{ form_classes.button }}">{% translate "Обновить индекс IMDb" %}</button>
+    </form>
+    <div class="mt-4 border-t border-base-200 pt-4 dark:border-base-700">
+      <p class="mb-4">{% translate "Скачать свежий файл рейтингов IMDb и обновить оценки и число голосов в каталоге." %}</p>
+      <form method="post" action="{% url 'admin:catalog_sitesettings_refresh_imdb_ratings' %}">
+        {% csrf_token %}
+        <button type="submit" class="{{ form_classes.button }}">{% translate "Обновить файл рейтингов IMDb" %}</button>
+      </form>
+    </div>
+  </section>
+{% endif %}
+{% if can_refresh_imdb %}
+  <section class="mt-6 rounded-default border border-base-200 p-4 dark:border-base-700" aria-labelledby="jellyfin-import-heading">
+    <h2 id="jellyfin-import-heading" class="mb-2 font-semibold">Jellyfin</h2>
+    {% if can_import_jellyfin %}
+      <form method="post" action="{% url 'admin:catalog_sitesettings_import_jellyfin_library' %}">
+        {% csrf_token %}
+        <button type="submit" class="{{ form_classes.button }}">{% translate "Импортировать фильмы и сериалы из Jellyfin" %}</button>
+      </form>
+    {% endif %}
+    {% url 'admin:catalog_sitesettings_import_jellyfin_viewing' as viewing_url %}
+    <div class="mt-4">
+      <a id="jellyfin-viewing-trigger" href="{{ viewing_url }}" hx-get="{{ viewing_url }}" hx-target="#jellyfin-viewing-dialog" hx-sync="this:drop"
+         aria-haspopup="dialog" class="{{ form_classes.button }}">{% translate "Импортировать просмотры из Jellyfin" %}</a>
+    </div>
+    <div id="jellyfin-viewing-dialog"></div>
+  </section>
+{% endif %}

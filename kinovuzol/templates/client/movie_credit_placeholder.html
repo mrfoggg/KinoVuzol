@@ -1,0 +1,32 @@
+<div aria-hidden="true" data-credit-placeholder="{{ icon|default:'person' }}" class="grid {% if thumbnail %}absolute inset-0{% elif poster_shape %}aspect-[2/3]{% else %}aspect-[4/5]{% endif %} place-items-center rounded-t-lg bg-panel text-muted">
+  <svg viewBox="0 0 24 24" class="{% if thumbnail %}size-1/2 max-h-12 max-w-12{% else %}size-12{% endif %}" fill="none" stroke="currentColor" stroke-width="1.25"
+       stroke-linecap="round" stroke-linejoin="round" focusable="false">
+    {% if icon == "poster" %}
+      <rect x="3" y="4" width="18" height="16" rx="2"/>
+      <circle cx="8.5" cy="9" r="1.5"/>
+      <path d="m3 16 4-4 4 4 4-5 6 7"/>
+    {% elif icon == "acting" %}
+      <path d="M4 4c5 2 11 2 16 0v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V4Z"/>
+      <path d="M7 10c.8-1 2.2-1 3 0m4 0c.8-1 2.2-1 3 0m-8 4c1.5 2 4.5 2 6 0"/>
+    {% elif icon == "directing" %}
+      <path d="M4 11h16v9H4zM4 11 3 7l15-4 1 4zM7 6l3 3m3-5 3 3M4 14h16"/>
+    {% elif icon == "writing" %}
+      <path d="M11 4H5v16h14v-6M8 15l1-4 8-8 3 3-8 8-4 1zm7-10 3 3M8 17h7"/>
+    {% elif icon == "camera" %}
+      <rect x="3" y="8" width="12" height="10" rx="2"/>
+      <path d="m15 12 6-3v8l-6-3M6 5h6"/>
+    {% elif icon == "editing" %}
+      <circle cx="6" cy="6" r="3"/>
+      <circle cx="6" cy="18" r="3"/>
+      <path d="m8 8 12 12M8 16 20 4"/>
+    {% elif icon == "sound" %}
+      <path d="M3 12h2l2-5 3 10 3-13 3 16 3-8h2"/>
+    {% elif icon == "music" %}
+      <ellipse cx="7.5" cy="17.5" rx="3.5" ry="2.5"/>
+      <path d="M11 17.5V4l8-1v5l-8 1"/>
+    {% else %}
+      <circle cx="12" cy="8" r="3"/>
+      <path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/>
+    {% endif %}
+  </svg>
+</div>

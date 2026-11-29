@@ -1,0 +1,8 @@
+{% load i18n %}
+<nav class="flex flex-wrap items-center gap-2 mb-4">
+    <a href="{% url 'admin:index' %}">{% translate "Админка" %}</a>
+    › <a href="{{ list_url }}">{{ opts.verbose_name_plural|capfirst }}</a>
+    {% if link_movie %}› <a href="{{ movie_url }}">{{ link_movie }}</a>{% endif %}
+    {% if relink_media %}› <a href="{{ movie_url }}">{{ relink_media }}</a>{% endif %}
+    › {{ search_label }}
+  </nav>

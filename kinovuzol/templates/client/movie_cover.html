@@ -1,0 +1,303 @@
+{% load i18n l10n %}
+
+<div class="movie-cover relative mb-5 isolate overflow-hidden rounded-2xl border border-edge bg-panel py-4">
+  {% if banner_badge_shadow or banner_overview_shadow or banner_overview_font_size %}
+    <style nonce="{{ csp_nonce }}">
+      {% if banner_badge_shadow %}
+        .movie-cover [data-banner-badge] {
+          box-shadow: 0 2px 4px rgb(0 0 0 / {{ banner_badge_shadow|unlocalize }}%);
+        }
+      {% endif %}
+      {% if banner_overview_shadow or banner_overview_font_size %}
+        .movie-cover [data-cover-text="overview"] {
+          {% if banner_overview_shadow %}
+            text-shadow: 0 1px 3px rgb(0 0 0 / {{ banner_overview_shadow|unlocalize }}%);
+          {% endif %}
+          {% if banner_overview_font_size %}
+            font-size: {{ banner_overview_font_size|unlocalize }}%;
+          {% endif %}
+        }
+      {% endif %}
+    </style>
+  {% endif %}
+  <img data-cover-background {% if movie_cover.landscape_images %}src="{{ movie_cover.landscape_images }}"{% else %}hidden{% endif %}
+       alt="" decoding="async" class="pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover">
+  {% if banner_dimming or banner_blur or banner_full_dimming or banner_full_blur %}
+    {% if banner_full_blur %}
+      <div aria-hidden="true" class="movie-cover-full-blur pointer-events-none absolute inset-0 -z-10"></div>
+    {% endif %}
+    {% if banner_blur %}
+      <div aria-hidden="true" class="movie-cover-effect movie-cover-blur pointer-events-none absolute inset-0 -z-10"></div>
+    {% endif %}
+    {% if banner_full_dimming %}
+      <div aria-hidden="true" class="movie-cover-full-dimming pointer-events-none absolute inset-0 -z-10"></div>
+    {% endif %}
+    {% if banner_dimming %}
+      <div aria-hidden="true" class="movie-cover-effect movie-cover-dimming pointer-events-none absolute inset-0 -z-10"></div>
+    {% endif %}
+    <style nonce="{{ csp_nonce }}">
+      {% if banner_full_blur %}
+        .movie-cover > [data-cover-background]:not([hidden]) ~ .movie-cover-full-blur {
+          backdrop-filter: blur({{ banner_full_blur|unlocalize }}px);
+        }
+      {% endif %}
+      {% if banner_full_dimming %}
+        .movie-cover > [data-cover-background]:not([hidden]) ~ .movie-cover-full-dimming {
+          background-color: rgb(0 0 0 / {{ banner_full_dimming|unlocalize }}%);
+        }
+      {% endif %}
+      {% if banner_dimming or banner_blur %}
+      .movie-cover > [data-cover-background]:not([hidden]) ~ .movie-cover-effect {
+        /* Точки взяты из кривой smootherstep: возле краёв непрозрачность меняется медленнее.
+           The stops sample a smootherstep curve, so opacity changes more slowly near both ends. */
+        --effect-gradient: linear-gradient(
+          to right,
+          rgb(0 0 0 / var(--effect-opacity)),
+          rgb(0 0 0 / calc(var(--effect-opacity) * 0.984)) calc(var(--effect-start) * 0.125),
+          rgb(0 0 0 / calc(var(--effect-opacity) * 0.896)) calc(var(--effect-start) * 0.25),
+          rgb(0 0 0 / calc(var(--effect-opacity) * 0.725)) calc(var(--effect-start) * 0.375),
+          rgb(0 0 0 / calc(var(--effect-opacity) * 0.5)) calc(var(--effect-start) * 0.5),
+          rgb(0 0 0 / calc(var(--effect-opacity) * 0.275)) calc(var(--effect-start) * 0.625),
+          rgb(0 0 0 / calc(var(--effect-opacity) * 0.104)) calc(var(--effect-start) * 0.75),
+          rgb(0 0 0 / calc(var(--effect-opacity) * 0.016)) calc(var(--effect-start) * 0.875),
+          rgb(0 0 0 / 0%) var(--effect-start)
+        );
+      }
+      {% endif %}
+      {% if banner_blur %}
+        .movie-cover > [data-cover-background]:not([hidden]) ~ .movie-cover-blur {
+          --effect-opacity: 100%;
+          --effect-start: {{ banner_blur.banner_blur_start|unlocalize }}%;
+          /* Маска плавно смешивает размытый слой с исходным изображением.
+             The mask gradually blends the blurred layer with the original image. */
+          mask-image: var(--effect-gradient);
+          backdrop-filter: blur({{ banner_blur.banner_blur_radius|unlocalize }}px);
+        }
+      {% endif %}
+      {% if banner_dimming %}
+        .movie-cover-dimming {
+          --effect-opacity: {{ banner_dimming.banner_dimming_strength|unlocalize }}%;
+          --effect-start: {{ banner_dimming.banner_dimming_start|unlocalize }}%;
+          background-image: var(--effect-gradient);
+        }
+      {% endif %}
+    </style>
+  {% elif episode_detail %}
+    <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-canvas/45 via-canvas/65 to-canvas"></div>
+  {% endif %}
+
+  {% if media_admin_url or can_refresh_movie %}
+    <div class="absolute top-2 right-2 z-20 flex gap-2">
+      {% if media_admin_url %}
+        {% translate "Открыть в админке" as admin_label %}
+        <a href="{{ media_admin_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ admin_label }}" title="{{ admin_label }}"
+           class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-mint hover:border-mint">
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 5 6v5c0 4 3 7 7 10 4-3 7-6 7-10V6l-7-3Z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </a>
+      {% endif %}
+      {% if can_refresh_movie %}
+        {% if season_detail %}
+          {% translate "Обновить все данные сезона" as refresh_label %}
+        {% elif episode_detail %}
+          {% translate "Обновить все данные эпизода" as refresh_label %}
+        {% elif series_detail %}
+          {% translate "Обновить все данные сериала" as refresh_label %}
+        {% else %}
+          {% translate "Обновить все данные фильма" as refresh_label %}
+        {% endif %}
+        <button type="submit" name="action" value="refresh" data-page-refresh{% if page_refresh_pending %} disabled{% endif %} aria-label="{{ refresh_label }}" title="{{ refresh_label }}"
+                class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-mint enabled:hover:border-mint disabled:opacity-50">
+          <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.75"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 8a8 8 0 0 0-13-2L4 9m0 0h5M4 9V4m0 12a8 8 0 0 0 13 2l3-3m0 0h-5m5 0v5"/>
+          </svg>
+        </button>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  <div class="flex flex-col{% if episode_detail %} gap-5 px-5 pt-5 md:gap-8 md:px-8 lg:flex-row{% elif season_detail %} lg:min-h-[27rem] lg:flex-row xl:min-h-[30rem]{% else %} has-[[data-movie-cover=poster]:not([hidden])]:lg:min-h-[27rem] has-[[data-movie-cover=poster]:not([hidden])]:lg:flex-row has-[[data-movie-cover=poster]:not([hidden])]:xl:min-h-[30rem]{% endif %}">
+    <div class="shrink-0{% if episode_detail %} lg:w-[38%] lg:max-w-xl lg:self-start{% elif season_detail %} mx-5 mt-5 self-start lg:my-5 lg:me-0 lg:self-center{% else %} mx-5 mt-5 self-start has-[[data-movie-cover=poster][hidden]]:md:mx-8 has-[[data-movie-cover=poster]:not([hidden])]:lg:my-5 has-[[data-movie-cover=poster]:not([hidden])]:lg:me-0 has-[[data-movie-cover=poster]:not([hidden])]:lg:self-center{% endif %}{% if not episode_detail or not movie_banner_fields %} has-[div:only-child>button[hidden]:only-child]:hidden{% endif %}">
+      <div data-cover-menu-frame="poster" class="relative has-[button[hidden]:only-child]:hidden{% if season_detail or series_detail %} has-[[data-cover-menu-toggle][aria-expanded=true]]:z-20{% endif %}">
+        <button type="button" data-movie-cover="poster" data-image-name="{{ section_title }}"
+                {% if not movie_cover.poster %}hidden{% endif %}
+                {% if movie_cover_artwork.poster and season_detail or movie_cover_artwork.poster and series_detail %}
+                  data-image-gallery-toggle aria-controls="movie-poster-gallery" aria-label="{% translate 'Галерея постеров' %}"
+                {% else %}
+                  data-image-preview aria-label="{% if episode_detail %}{% translate 'Увеличить кадр' %}{% else %}{% translate 'Увеличить постер' %}{% endif %}"
+                {% endif %}
+                aria-haspopup="dialog"
+                class="peer block {% if episode_detail %}w-full{% else %}w-(--movie-cover-poster-width){% endif %} cursor-zoom-in overflow-hidden rounded-xl border border-edge bg-panel">
+          <img {% if movie_cover.poster %}src="{{ movie_cover.poster }}"{% endif %} alt="" decoding="async"
+               class="block h-auto w-full">
+        </button>
+        {% if season_detail %}
+          <div data-cover-placeholder class="hidden w-(--movie-cover-poster-width) overflow-hidden rounded-xl border border-edge peer-[[hidden]]:block">
+            {% include "client/movie_credit_placeholder.html" with icon="poster" poster_shape=True only %}
+          </div>
+        {% endif %}
+        {% if movie_cover_artwork.poster %}
+          {% if season_detail or series_detail %}
+            <input type="hidden" name="poster_metadata_language" value="{{ poster_metadata_language }}">
+            {% for option in movie_cover_artwork.poster.options %}
+              <input type="hidden" name="primary_poster_{{ option.code }}" value="{{ option.primary_poster }}" data-primary-poster="{{ option.code }}">
+            {% endfor %}
+          {% endif %}
+          {% include "client/movie_cover_menu.html" with field=movie_cover_artwork.poster name="poster" only %}
+        {% endif %}
+        {% if show_viewing_history or jellyfin_movie_url %}
+          <div class="pointer-events-none absolute inset-x-2 bottom-2 flex gap-2{% if not season_detail %} peer-[[hidden]]:static peer-[[hidden]]:mt-2{% endif %}">
+            {% if show_viewing_history %}
+              {% translate "История просмотров" as history_label %}
+              <button type="button" data-viewing-history-toggle aria-haspopup="dialog" aria-controls="movie-viewing-history"
+                      aria-label="{{ history_label }}" title="{{ history_label }}"
+                      class="pointer-events-auto grid size-9 shrink-0 place-items-center rounded-lg border border-edge bg-canvas/90 text-mint hover:border-mint">
+                <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.75"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="13" r="8"/>
+                  <path d="M10 2h4m-2 3V2m5.5 5.5L19 6m-7 3v4l2 2"/>
+                </svg>
+              </button>
+            {% endif %}
+            {% if jellyfin_movie_url %}
+              {% if jellyfin_series_fallback %}
+                {% translate "Открыть сериал в Jellyfin" as jellyfin_label %}
+              {% else %}
+                {% translate "Открыть в Jellyfin" as jellyfin_label %}
+              {% endif %}
+              <a href="{{ jellyfin_movie_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ jellyfin_label }}" title="{{ jellyfin_label }}"
+                 class="pointer-events-auto ms-auto inline-grid size-9 shrink-0 place-items-center rounded-lg border border-edge bg-canvas/90 text-sky-300 hover:border-mint">
+                {% include "client/jellyfin_icon.html" with icon_class="size-5" only %}
+              </a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+      {% if episode_detail and movie_banner_fields %}
+        <div class="flex flex-wrap gap-x-8 gap-y-2 pt-3">
+          {% for field in movie_banner_fields %}
+            {% include "client/movie_metadata_field.html" with field=field compact=True only %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+    <div class="relative flow-root min-w-0 grow{% if episode_detail %} pb-5{% else %} p-5 md:p-8{% endif %}">
+      <div class="relative z-10 mb-4{% if movie_cover_text.overview and not episode_detail %} lg:float-left lg:me-5 lg:w-[46%] lg:max-w-sm{% endif %}">
+        {% if movie_cover_artwork.logo_images %}
+          <div data-cover-menu-frame="logo" class="relative mb-3 min-h-11 w-fit min-w-32 max-w-full">
+            <img data-movie-cover="logo_images" {% if movie_cover.logo_images %}src="{{ movie_cover.logo_images }}"{% else %}hidden{% endif %}
+                 alt="" decoding="async" class="max-h-20 max-w-full object-contain object-left">
+            <input type="hidden" name="logo_metadata_language" value="{{ logo_metadata_language }}">
+            {{ cover_logos|json_script:"movie-cover-logos" }}
+            {% for option in movie_cover_artwork.logo_images.options %}
+              <input type="hidden" name="primary_logo_{{ option.code }}" value="{{ option.primary_logo }}" data-primary-logo="{{ option.code }}">
+            {% endfor %}
+            {% include "client/movie_cover_menu.html" with field=movie_cover_artwork.logo_images name="logo_images" only %}
+          </div>
+        {% endif %}
+        {% if episode_breadcrumbs %}
+          <p class="mb-1 text-sm text-muted">
+            {% for crumb in episode_breadcrumbs %}
+              {% if not forloop.first %}<span aria-hidden="true"> · </span>{% endif %}
+              <a href="{{ crumb.url }}" class="hover:text-mint hover:underline">{{ crumb.label }}</a>
+            {% endfor %}
+            {% if episode_number_label %}<span> · {{ episode_number_label }}</span>{% endif %}
+          </p>
+        {% endif %}
+        {% if cover_show_title %}
+          <p class="mb-1 text-sm text-muted"><a href="{{ parent_series_url }}" class="hover:text-mint hover:underline">{{ cover_show_title }}</a></p>
+        {% endif %}
+        <div data-cover-menu-frame="title" class="relative mb-2 min-h-11">
+          <h1 data-cover-text="title" data-fallback-title="{{ cover_fallback_title }}" class="text-3xl font-semibold tracking-tight break-words md:text-4xl">{{ section_title }}</h1>
+          {% if movie_cover_text.title %}
+            {% include "client/movie_cover_menu.html" with field=movie_cover_text.title name="title" only %}
+          {% endif %}
+        </div>
+        {% if not episode_detail %}
+          {% include "client/movie_viewing.html" with viewing=movie_viewing ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked only %}
+          {% if list_item_id %}{% include "client/media_list_controls.html" %}{% endif %}
+        {% endif %}
+      </div>
+      {% if movie_cover_text.overview %}
+        <div data-cover-menu-frame="overview" class="relative min-h-11">
+          {% if season_detail %}
+            <h2 class="mb-2 text-lg font-semibold">
+              {% translate "Описание" %}
+              <span data-cover-source="overview"{% if not movie_cover_text.overview.selected_label %} hidden{% endif %}
+                    class="ms-2 text-sm font-medium text-mint">{{ movie_cover_text.overview.selected_label }}</span>
+            </h2>
+          {% endif %}
+          <p data-cover-text="overview" {% if not movie_cover_text.overview.value %}hidden{% endif %}
+             class="whitespace-pre-line break-words leading-relaxed">{{ movie_cover_text.overview.value }}</p>
+          {% if season_detail %}
+            <p data-cover-empty="overview"{% if not movie_cover_text.overview.selected or movie_cover_text.overview.value %} hidden{% endif %}
+               class="text-sm text-muted">{% translate "У этого провайдера нет описания сезона." %}</p>
+          {% endif %}
+          {% include "client/movie_cover_menu.html" with field=movie_cover_text.overview name="overview" only %}
+        </div>
+      {% endif %}
+      {% if series_detail and season_navigation or season_detail and season_navigation|length > 1 %}
+        {% include "client/season_navigation.html" with seasons=season_navigation only %}
+      {% endif %}
+      {% if series_summary_fields %}
+        <div class="flex min-w-0 flex-wrap gap-x-8 gap-y-2 pt-3">
+          {% for field in series_summary_fields %}
+            {% include "client/movie_metadata_field.html" with field=field compact=True only %}
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if episode_detail %}
+        <div class="mt-4">
+          {% include "client/movie_viewing.html" with viewing=movie_viewing ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked only %}
+          {% if list_item_id %}{% include "client/media_list_controls.html" %}{% endif %}
+        </div>
+      {% endif %}
+      {% if season_detail and movie_banner_fields %}
+        <div class="clear-both flex flex-wrap gap-x-8 gap-y-2 pt-3">
+          {% for field in movie_banner_fields %}
+            {% include "client/movie_metadata_field.html" with field=field compact=True only %}
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% if season_detail and cover_landscapes %}
+        <div class="clear-both pt-3">
+          {% include "client/movie_background_controls.html" with inside_header=True %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+  {% if not season_detail and not episode_detail and cover_landscapes or not season_detail and not episode_detail and movie_banner_fields %}
+    <div class="movie-cover-footer items-end">
+      <div class="min-w-0">
+        {% if cover_landscapes %}
+          {% include "client/movie_background_controls.html" %}
+        {% endif %}
+      </div>
+      {% if movie_banner_fields %}
+        <div class="flex min-w-0 flex-wrap justify-between gap-x-5 gap-y-3 px-7 pb-4 md:px-12 xl:px-16">
+          {% for field in movie_banner_fields %}
+            {% include "client/movie_metadata_field.html" with field=field compact=True only %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+{% for field in movie_cover_artwork.values %}
+  <div data-movie-field="{{ field.name }}" hidden>
+    <input type="hidden" name="present_{{ field.name }}" value="1">
+    {% for option in field.options %}
+      {% if field.name == "landscape_images" %}
+        <input type="checkbox" name="{{ field.name }}" value="{{ option.code }}" data-provider-choice
+               {% if option.selected %}checked{% endif %}{% if option.default %} data-default-provider{% endif %}>
+      {% elif option.cover_url %}
+        <span data-provider-value="{{ option.code }}" data-cover-url="{{ option.cover_url }}"{% if not option.selected %} hidden{% endif %}></span>
+      {% endif %}
+    {% endfor %}
+  </div>
+{% endfor %}

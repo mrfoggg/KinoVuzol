@@ -1,0 +1,14 @@
+{% load i18n %}
+{% get_available_languages as languages %}
+{% get_language_info_list for languages as language_info %}
+<form action="{% url 'set_language' %}" method="post" class="flex flex-wrap gap-1">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% for language in language_info %}
+    <button type="submit" name="language" value="{{ language.code }}" lang="{{ language.code }}"
+            {% if request.LANGUAGE_CODE == language.code %}aria-current="true"{% endif %}
+            class="min-h-10 rounded-lg px-3 text-sm text-muted hover:bg-edge hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+      {{ language.name_local|capfirst }}
+    </button>
+  {% endfor %}
+</form>

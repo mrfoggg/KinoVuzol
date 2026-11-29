@@ -1,0 +1,2432 @@
+msgid ""
+msgstr "Language: en\nContent-Type: text/plain; charset=UTF-8\n"
+
+msgid "Язык интерфейса"
+msgstr "Interface language"
+
+msgid "Язык интерфейса по умолчанию"
+msgstr "Default interface language"
+
+msgid "Язык метаданных по умолчанию"
+msgstr "Default metadata language"
+
+msgid "Как в интерфейсе"
+msgstr "Same as interface"
+
+msgid "Настройки KinoVuzol"
+msgstr "KinoVuzol settings"
+
+msgid "Фильм"
+msgstr "Movie"
+
+msgid "Сериал"
+msgstr "TV show"
+
+msgid "Сезон"
+msgstr "Season"
+
+msgid "Эпизод"
+msgstr "Episode"
+
+msgid "Поиск сериалов в TMDB"
+msgstr "Search TV shows on TMDB"
+
+msgid "Поиск в TMDB"
+msgstr "Search TMDB"
+
+msgid "Админка"
+msgstr "Admin"
+
+msgid "Сериалы"
+msgstr "TV shows"
+
+msgid "Название сериала"
+msgstr "TV show title"
+
+msgid "Найти"
+msgstr "Search"
+
+msgid "Название"
+msgstr "Title"
+
+msgid "Год"
+msgstr "Year"
+
+msgid "Сериалы не найдены."
+msgstr "No TV shows found."
+
+msgid "Страницы результатов"
+msgstr "Result pages"
+
+msgid "Назад"
+msgstr "Previous"
+
+msgid "Страница"
+msgstr "Page"
+
+msgid "Далее"
+msgstr "Next"
+
+msgid "Источник данных"
+msgstr "Data source"
+
+msgid "Применить"
+msgstr "Apply"
+
+msgid "Укажите TMDB_READ_ACCESS_TOKEN и перезапустите KinoVuzol."
+msgstr "Set TMDB_READ_ACCESS_TOKEN and restart KinoVuzol."
+
+msgid "Название должно содержать не более 200 символов."
+msgstr "The title must contain at most 200 characters."
+
+msgid "Номер страницы должен быть от 1 до 500."
+msgstr "The page number must be between 1 and 500."
+
+msgid "TMDB отклонил токен. Проверьте API Read Access Token."
+msgstr "TMDB rejected the token. Check your API Read Access Token."
+
+msgid "TMDB ограничил частоту запросов. Повторите поиск позже."
+msgstr "TMDB rate limit reached. Try again later."
+
+msgid "TMDB не смог выполнить запрос. Повторите позже."
+msgstr "TMDB could not complete the request. Try again later."
+
+msgid "Не удалось получить результаты от TMDB. Повторите позже."
+msgstr "Could not retrieve TMDB results. Try again later."
+
+msgid "Каталог"
+msgstr "Catalog"
+
+msgid "Тип"
+msgstr "Type"
+
+msgid "Медиаобъект"
+msgstr "Media item"
+
+msgid "Медиаобъекты"
+msgstr "Media items"
+
+msgid "Фильмы"
+msgstr "Movies"
+
+msgid "Сезоны"
+msgstr "Seasons"
+
+msgid "Эпизоды"
+msgstr "Episodes"
+
+msgid "Номер сезона"
+msgstr "Season number"
+
+msgid "Номер эпизода"
+msgstr "Episode number"
+
+msgid "Это приложение использует API TMDB и не имеет одобрения или сертификации TMDB."
+msgstr "This product uses the TMDB API but is not endorsed or certified by TMDB."
+
+msgid "Провайдер"
+msgstr "Provider"
+
+msgid "Внешний ID"
+msgstr "External ID"
+
+msgid "Оригинальное название"
+msgstr "Original title"
+
+msgid "Язык оригинала"
+msgstr "Original language"
+
+msgid "Дата премьеры"
+msgstr "First air date"
+
+msgid "Карточка провайдера"
+msgstr "Provider card"
+
+msgid "Карточки провайдеров"
+msgstr "Provider cards"
+
+msgid "Язык метаданных"
+msgstr "Metadata language"
+
+msgid "Описание"
+msgstr "Overview"
+
+msgid "Путь к постеру"
+msgstr "Poster path"
+
+msgid "Перевод карточки"
+msgstr "Card translation"
+
+msgid "Переводы карточки"
+msgstr "Card translations"
+
+msgid "Действие"
+msgstr "Action"
+
+msgid "Создать карточку"
+msgstr "Create card"
+
+msgid "Карточка сериала создана."
+msgstr "TV show card created."
+
+msgid "Карточка сериала уже существует."
+msgstr "The TV show card already exists."
+
+msgid "TMDB вернул неполные данные сериала."
+msgstr "TMDB returned incomplete TV show details."
+
+msgid "Статус сериала"
+msgstr "TV show status"
+
+msgid "Дата последнего показа"
+msgstr "Last air date"
+
+msgid "Количество сезонов"
+msgstr "Season count"
+
+msgid "Количество эпизодов"
+msgstr "Episode count"
+
+msgid "Жанры"
+msgstr "Genres"
+
+msgid "Продолжается"
+msgstr "Returning series"
+
+msgid "Запланирован"
+msgstr "Planned"
+
+msgid "В производстве"
+msgstr "In production"
+
+msgid "Завершён"
+msgstr "Ended"
+
+msgid "Отменён"
+msgstr "Canceled"
+
+msgid "Пилотный выпуск"
+msgstr "Pilot"
+
+msgid "Карточка TMDB обновлена."
+msgstr "TMDB card updated."
+
+msgid "Обновить карточку TMDB"
+msgstr "Update TMDB card"
+
+msgid "Переводов пока нет."
+msgstr "No translations yet."
+
+msgid "Загрузить метаданные на русском, украинском и английском."
+msgstr "Fetch metadata in Russian, Ukrainian, and English."
+
+msgid "Обновить"
+msgstr "Update"
+
+msgid "Постер"
+msgstr "Poster"
+
+msgid "Постер сериала «%(title)s»"
+msgstr "Poster for “%(title)s”"
+
+msgid "Сезон %(number)s"
+msgstr "Season %(number)s"
+
+msgid "TMDB вернул некорректные данные сезонов."
+msgstr "TMDB returned invalid season data."
+
+msgid "Номера сезонов в ответах TMDB для разных языков не совпали."
+msgstr "The season numbers in the TMDB language responses did not match."
+
+msgid "Сезоны TMDB конфликтуют с уже сохранёнными привязками."
+msgstr "TMDB seasons conflict with existing matches."
+
+msgid "Загрузить сезоны TMDB"
+msgstr "Load TMDB seasons"
+
+msgid "Загрузить список сезонов и их переводы из TMDB."
+msgstr "Fetch the season list and its translations from TMDB."
+
+msgid "Загрузить"
+msgstr "Load"
+
+msgid "Сезоны TMDB загружены."
+msgstr "TMDB seasons loaded."
+
+msgid "Шкала пользовательских оценок"
+msgstr "User rating scale"
+
+msgid "5-балльная"
+msgstr "5-point scale"
+
+msgid "10-балльная"
+msgstr "10-point scale"
+
+msgid "10-балльная с шагом 0,1"
+msgstr "10-point scale in 0.1 increments"
+
+msgid "Рейтинг TMDB из 10"
+msgstr "TMDB rating out of 10"
+
+msgid "Голоса TMDB"
+msgstr "TMDB votes"
+
+msgid "Моя оценка"
+msgstr "My rating"
+
+msgid "Оставьте поле пустым, чтобы убрать оценку."
+msgstr "Leave this field blank to remove your rating."
+
+msgid "Оценить сериал"
+msgstr "Rate TV show"
+
+msgid "Сохранить"
+msgstr "Save"
+
+msgid "Оценка обновлена."
+msgstr "Rating updated."
+
+msgid "%(value)s из %(maximum)s"
+msgstr "%(value)s out of %(maximum)s"
+
+msgid "Оценки пока нет."
+msgstr "No rating yet."
+
+msgid "Сезоны пока не добавлены."
+msgstr "No seasons have been added yet."
+
+msgid "Эпизод %(number)s"
+msgstr "Episode %(number)s"
+
+msgid "Длительность, мин"
+msgstr "Runtime, min"
+
+msgid "Кадр эпизода"
+msgstr "Episode still"
+
+msgid "TMDB вернул некорректные данные эпизодов."
+msgstr "TMDB returned invalid episode data."
+
+msgid "Номера эпизодов в ответах TMDB для разных языков не совпали."
+msgstr "The episode numbers in the TMDB language responses did not match."
+
+msgid "Привязка сезона изменилась. Повторите загрузку."
+msgstr "The season match changed. Try loading again."
+
+msgid "Эпизоды TMDB конфликтуют с уже сохранёнными привязками."
+msgstr "TMDB episodes conflict with existing matches."
+
+msgid "Загрузить эпизоды TMDB"
+msgstr "Load TMDB episodes"
+
+msgid "Загрузить эпизоды сезона и их переводы из TMDB."
+msgstr "Fetch the season’s episodes and their translations from TMDB."
+
+msgid "Эпизоды TMDB загружены."
+msgstr "TMDB episodes loaded."
+
+msgid "Эпизоды пока не добавлены."
+msgstr "No episodes have been added yet."
+
+msgid "Приоритет провайдеров для фильмов"
+msgstr "Movie provider priority"
+
+msgid "Приоритет провайдеров для сериалов"
+msgstr "TV show provider priority"
+
+msgid "Введите коды провайдеров через запятую, начиная с самого приоритетного."
+msgstr "Enter provider codes separated by commas, starting with the highest priority."
+
+msgid "Укажите каждый провайдер только один раз."
+msgstr "Enter each provider only once."
+
+msgid "Перетащите провайдеров в нужном порядке. Первый источник имеет высший приоритет."
+msgstr "Drag providers into the desired order. The first provider has the highest priority."
+
+msgid "Выше"
+msgstr "Move up"
+
+msgid "Ниже"
+msgstr "Move down"
+
+msgid "Поиск фильмов в TMDB"
+msgstr "Search TMDB movies"
+
+msgid "Название фильма"
+msgstr "Movie title"
+
+msgid "Фильмы не найдены."
+msgstr "No movies found."
+
+msgid "Карточка фильма создана."
+msgstr "Movie card created."
+
+msgid "Карточка фильма уже существует."
+msgstr "The movie card already exists."
+
+msgid "Оценить фильм"
+msgstr "Rate movie"
+
+msgid "TMDB вернул неполные данные фильма."
+msgstr "TMDB returned incomplete movie details."
+
+msgid "Постер «%(title)s»"
+msgstr "Poster for “%(title)s”"
+
+msgid "Интеграции"
+msgstr "Integrations"
+
+msgid "Сервер Jellyfin"
+msgstr "Jellyfin server"
+
+msgid "Серверы Jellyfin"
+msgstr "Jellyfin servers"
+
+msgid "Адрес сервера Jellyfin"
+msgstr "Jellyfin server address"
+
+msgid "Укажите базовый адрес, например http://127.0.0.1:8096 или https://media.example.org/jellyfin."
+msgstr "Enter the base URL, for example http://127.0.0.1:8096 or https://media.example.org/jellyfin."
+
+msgid "Укажите базовый адрес Jellyfin с HTTP или HTTPS."
+msgstr "Enter a Jellyfin base URL using HTTP or HTTPS."
+
+msgid "Адрес Jellyfin должен быть без логина, пароля, параметров и фрагмента."
+msgstr "The Jellyfin address must omit credentials, query parameters, and fragments."
+
+msgid "Переменная API-ключа"
+msgstr "API key environment variable"
+
+msgid "Используйте JELLYFIN_API_KEY или имя с суффиксом, например JELLYFIN_API_KEY_HOME."
+msgstr "Use JELLYFIN_API_KEY or a suffixed name such as JELLYFIN_API_KEY_HOME."
+
+msgid "Введите имя переменной окружения, в которой хранится API-ключ Jellyfin."
+msgstr "Enter the name of the environment variable holding the Jellyfin API key."
+
+msgid "API-ключ доступен"
+msgstr "API key available"
+
+msgid "Привязать TheTVDB"
+msgstr "Link TheTVDB"
+
+msgid "Оставьте поле пустым, чтобы взять ID из связанной карточки или найти его через TMDB."
+msgstr "Leave this field blank to use the linked ID or look it up via TMDB."
+
+msgid "Карточка TheTVDB сохранена."
+msgstr "TheTVDB card saved."
+
+msgid "TheTVDB вернул некорректные данные сериала."
+msgstr "TheTVDB returned invalid TV show data."
+
+msgid "Укажите TVDB_API_KEY и перезапустите KinoVuzol."
+msgstr "Set TVDB_API_KEY and restart KinoVuzol."
+
+msgid "TheTVDB не вернул токен доступа."
+msgstr "TheTVDB did not return an access token."
+
+msgid "TheTVDB отклонил авторизацию. Проверьте ключ API и PIN."
+msgstr "TheTVDB rejected the credentials. Check the API key and PIN."
+
+msgid "Сериал с этим ID не найден в TheTVDB."
+msgstr "No TV show with this ID was found in TheTVDB."
+
+msgid "TheTVDB ограничил частоту запросов. Повторите позже."
+msgstr "TheTVDB rate limit reached. Try again later."
+
+msgid "Не удалось получить данные из TheTVDB. Повторите позже."
+msgstr "Could not retrieve data from TheTVDB. Try again later."
+
+msgid "Не удалось определить TheTVDB ID. Введите его вручную."
+msgstr "Could not find a TheTVDB ID. Enter it manually."
+
+msgid "У сериала уже есть карточка с другим TheTVDB ID."
+msgstr "This TV show already has a card with a different TheTVDB ID."
+
+msgid "Этот TheTVDB ID уже привязан к другому сериалу."
+msgstr "This TheTVDB ID is already linked to another TV show."
+
+msgid "Ключи провайдеров"
+msgstr "Provider credentials"
+
+msgid "Токен доступа TMDB"
+msgstr "TMDB read access token"
+
+msgid "Ключ API TheTVDB"
+msgstr "TheTVDB API key"
+
+msgid "PIN TheTVDB"
+msgstr "TheTVDB PIN"
+
+msgid "Удалить сохранённый токен TMDB"
+msgstr "Remove saved TMDB token"
+
+msgid "Удалить сохранённый ключ TheTVDB"
+msgstr "Remove saved TheTVDB key"
+
+msgid "Удалить сохранённый PIN TheTVDB"
+msgstr "Remove saved TheTVDB PIN"
+
+msgid "Оставьте поле пустым, чтобы сохранить прежнее значение."
+msgstr "Leave this field blank to keep the current value."
+
+msgid "Значение уже сохранено."
+msgstr "A value is saved."
+
+msgid "Выберите замену или удаление значения."
+msgstr "Choose either to replace or to remove the value."
+
+msgid "Ключ шифрования недоступен. Запустите KinoVuzol через run-local.fish или задайте JELLYTRACK_CREDENTIALS_KEY."
+msgstr "The encryption key is unavailable. Start KinoVuzol using run-local.fish or set JELLYTRACK_CREDENTIALS_KEY."
+
+msgid "Не удалось расшифровать сохранённые ключи провайдеров. Проверьте ключ шифрования."
+msgstr "Could not decrypt the saved provider credentials. Check the encryption key."
+
+msgid "Укажите токен TMDB в настройках KinoVuzol."
+msgstr "Enter the TMDB token in KinoVuzol settings."
+
+msgid "Укажите ключ TheTVDB в настройках KinoVuzol."
+msgstr "Enter the TheTVDB key in KinoVuzol settings."
+
+msgid "Загрузить сезоны TheTVDB"
+msgstr "Load TheTVDB seasons"
+
+msgid "Загрузить сезоны TheTVDB в эфирном порядке."
+msgstr "Fetch TheTVDB seasons in aired order."
+
+msgid "Сезоны TheTVDB загружены."
+msgstr "TheTVDB seasons loaded."
+
+msgid "TheTVDB вернул некорректные данные сезонов."
+msgstr "TheTVDB returned invalid season data."
+
+msgid "В TheTVDB нет сезонов в эфирном порядке для этого сериала."
+msgstr "TheTVDB has no aired-order seasons for this TV show."
+
+msgid "Сезон с этим ID не найден в TheTVDB."
+msgstr "No season with this ID was found in TheTVDB."
+
+msgid "Сезоны TheTVDB конфликтуют с уже сохранёнными привязками."
+msgstr "TheTVDB seasons conflict with existing matches."
+
+msgid "Сезон %(number)s уже есть, но данных для однозначной привязки недостаточно."
+msgstr "Season %(number)s already exists, but there is not enough information to match it."
+
+msgid "Сезон %(number)s: дата выхода или число эпизодов не совпадают либо неизвестны."
+msgstr "Season %(number)s: air date or episode count do not match or cannot be verified."
+
+msgid "Название TMDB"
+msgstr "TMDB title"
+
+msgid "Название TheTVDB"
+msgstr "TheTVDB title"
+
+msgid "Поиск в TheTVDB"
+msgstr "Search TheTVDB"
+
+msgid "Поиск сериалов в TheTVDB"
+msgstr "Search for TV shows on TheTVDB"
+
+msgid "Открыть карточку"
+msgstr "Open card"
+
+msgid "Карточка уже существует."
+msgstr "The card already exists."
+
+msgid "Год премьеры (необязательно)"
+msgstr "Premiere year (optional)"
+
+msgid "Найти по ID"
+msgstr "Search by ID"
+
+msgid "Введите ID от 1 до 2147483647."
+msgstr "Enter an ID between 1 and 2147483647."
+
+msgid "Введите год от 1000 до 9999."
+msgstr "Enter a year between 1000 and 9999."
+
+msgid "Введите название сериала."
+msgstr "Enter the series title."
+
+msgid "Обновить карточку TheTVDB"
+msgstr "Update TheTVDB card"
+
+msgid "Карточка TheTVDB обновлена."
+msgstr "TheTVDB card updated."
+
+msgid "Полный импорт из TMDB"
+msgstr "Full import from TMDB"
+
+msgid "В фоне обновить карточку и загрузить сезоны и эпизоды."
+msgstr "Update the card and load seasons and episodes in the background."
+
+msgid "Запустить импорт"
+msgstr "Start import"
+
+msgid "Полный импорт из TheTVDB"
+msgstr "Full import from TheTVDB"
+
+msgid "В фоне обновить карточку и загрузить сезоны."
+msgstr "Update the card and load seasons in the background."
+
+msgid "Очередь импорта недоступна. Проверьте подключение к Redis."
+msgstr "The import queue is unavailable. Check the Redis connection."
+
+msgid "Импорт поставлен в очередь."
+msgstr "Import queued."
+
+msgid "Обновить карточку сезона TheTVDB"
+msgstr "Update TheTVDB season card"
+
+msgid "Карточка сезона TheTVDB обновлена."
+msgstr "TheTVDB season card updated."
+
+msgid "Обновить карточку сезона TMDB"
+msgstr "Update TMDB season card"
+
+msgid "Карточка сезона TMDB обновлена."
+msgstr "TMDB season card updated."
+
+msgid "Обновить всё из TMDB"
+msgstr "Update everything from TMDB"
+
+msgid "В фоне обновить карточку этого сезона и загрузить его эпизоды."
+msgstr "Update this season card and load its episodes in the background."
+
+msgid "Импорт завершён: %(provider)s — %(title)s."
+msgstr "Import completed: %(provider)s — %(title)s."
+
+msgid "Импорт не завершён: %(provider)s — %(title)s. Подробности в журнале Celery."
+msgstr "Import did not complete: %(provider)s — %(title)s. See the Celery log for details."
+
+msgid "Статус импорта недоступен: %(provider)s — %(title)s."
+msgstr "Import status unavailable: %(provider)s — %(title)s."
+
+msgid "Закрыть уведомление"
+msgstr "Dismiss notification"
+
+msgid "Поиск по названию и году"
+msgstr "Search by title and year"
+
+msgid "Поиск по ID"
+msgstr "Search by ID"
+
+msgid "Полное обновление всех сериалов"
+msgstr "Full update of all series"
+
+msgid "Нет сериалов с привязкой к этому провайдеру."
+msgstr "No series are linked to this provider."
+
+msgid "Полное обновление сериалов поставлено в очередь."
+msgstr "Full series update queued."
+
+msgid "Все сериалы с привязкой к %(provider_label)s: %(count)s."
+msgstr "All series linked to %(provider_label)s: %(count)s."
+
+msgid "В фоне обновить карточки, сезоны и эпизоды этих сериалов."
+msgstr "Update the cards, seasons and episodes of these series in the background."
+
+msgid "В фоне обновить карточки и сезоны этих сериалов."
+msgstr "Update the cards and seasons of these series in the background."
+
+msgid "Все сериалы"
+msgstr "All series"
+
+msgid "Введите название."
+msgstr "Enter a title."
+
+msgid "Полное обновление всех фильмов"
+msgstr "Full update of all movies"
+
+msgid "Нет фильмов с привязкой к этому провайдеру."
+msgstr "No movies are linked to this provider."
+
+msgid "Все фильмы"
+msgstr "All movies"
+
+msgid "Полное обновление фильмов поставлено в очередь."
+msgstr "Full movie update queued."
+
+msgid "В фоне обновить метаданные и переводы этих фильмов."
+msgstr "Update the metadata and translations of these movies in the background."
+
+msgid "Карточек с привязкой к %(provider_label)s: %(count)s."
+msgstr "Cards linked to %(provider_label)s: %(count)s."
+
+msgid "API-ключ"
+msgstr "API key"
+
+msgid "Удалить сохранённый API-ключ Jellyfin"
+msgstr "Remove saved Jellyfin API key"
+
+msgid "Поиск фильмов в TheTVDB"
+msgstr "Search for movies on TheTVDB"
+
+msgid "TheTVDB вернул некорректные данные фильма."
+msgstr "TheTVDB returned invalid movie data."
+
+msgid "Фильм с этим ID не найден в TheTVDB."
+msgstr "No movie with this ID was found on TheTVDB."
+
+msgid "У фильма уже есть карточка с другим TheTVDB ID."
+msgstr "The movie already has a card with a different TheTVDB ID."
+
+msgid "Этот TheTVDB ID уже привязан к другому фильму."
+msgstr "This TheTVDB ID is already linked to another movie."
+
+msgid "Привязать к фильму"
+msgstr "Link to movie"
+
+msgid "Найти другую карточку"
+msgstr "Find another card"
+
+msgid "Выбранный ID уже привязан."
+msgstr "The selected ID is already linked."
+
+msgid "Привязка изменилась. Откройте поиск снова."
+msgstr "The link has changed. Open the search again."
+
+msgid "Привязки изменились или выбранный ID уже используется."
+msgstr "The links have changed or the selected ID is already in use."
+
+msgid "Исходный сезон или эпизод больше недоступен."
+msgstr "The original season or episode is no longer available."
+
+msgid "Привязка провайдера обновлена."
+msgstr "Provider link updated."
+
+msgid "Подтвердить замену карточки провайдера"
+msgstr "Confirm provider card replacement"
+
+msgid "Выбрать карточку"
+msgstr "Select card"
+
+msgid "История привязок"
+msgstr "Link history"
+
+msgid "Восстановить привязку"
+msgstr "Restore link"
+
+msgid "Текущая привязка"
+msgstr "Current link"
+
+msgid "Новая привязка"
+msgstr "New link"
+
+msgid "Текущая карточка будет сохранена в истории привязок."
+msgstr "The current card will be saved in the link history."
+
+msgid "Подтвердить замену"
+msgstr "Confirm replacement"
+
+msgid "Имя"
+msgstr "Name"
+
+msgid "Человек"
+msgstr "Person"
+
+msgid "Люди"
+msgstr "People"
+
+msgid "Карточка человека у провайдера"
+msgstr "Provider person card"
+
+msgid "Карточки людей у провайдеров"
+msgstr "Provider person cards"
+
+msgid "Фото"
+msgstr "Photo"
+
+msgid "Карточка фильма у провайдера"
+msgstr "Provider movie card"
+
+msgid "Карточка сериала у провайдера"
+msgstr "Provider series card"
+
+msgid "Персонаж"
+msgstr "Character"
+
+msgid "Порядок в титрах"
+msgstr "Credit order"
+
+msgid "Роль"
+msgstr "Role"
+
+msgid "Роли"
+msgstr "Roles"
+
+msgid "Карточки актёра и произведения должны быть от одного провайдера."
+msgstr "The actor and production cards must come from the same provider."
+
+msgid "Карточка сезона у провайдера"
+msgstr "Provider season card"
+
+msgid "Карточка эпизода у провайдера"
+msgstr "Provider episode card"
+
+msgid "Должность"
+msgstr "Job"
+
+msgid "Отдел"
+msgstr "Department"
+
+msgid "Сначала привяжите сериал к TMDB."
+msgstr "Link the series to TMDB first."
+
+msgid "TMDB вернул некорректные данные титров."
+msgstr "TMDB returned invalid credit data."
+
+msgid "Титры"
+msgstr "Credits"
+
+msgid "Загрузить титры TMDB"
+msgstr "Load TMDB credits"
+
+msgid "Титры TMDB обновлены."
+msgstr "TMDB credits updated."
+
+msgid "Эпизоды с этой ролью"
+msgstr "Episodes with this credit"
+
+msgid "Титры ещё не загружены."
+msgstr "No credits have been loaded yet."
+
+msgid "В общих титрах"
+msgstr "In the overall credits"
+
+msgid "Провайдеры"
+msgstr "Providers"
+
+msgid "Работы в съёмочной группе"
+msgstr "Crew credits"
+
+msgid "Актёрские роли"
+msgstr "Acting credits"
+
+msgid "Фильмография"
+msgstr "Filmography"
+
+msgid "Произведение"
+msgstr "Title"
+
+msgid "В фильмографии пока нет доступных записей."
+msgstr "No entries are available in the filmography yet."
+
+msgid "Увеличить фото: %(name)s"
+msgstr "Enlarge photo: %(name)s"
+
+msgid "Закрыть фото"
+msgstr "Close photo"
+
+msgid "Увеличить постер"
+msgstr "Enlarge poster"
+
+msgid "Закрыть постер"
+msgstr "Close poster"
+
+msgid "Оригинальный размер"
+msgstr "Original size"
+
+msgid "Вписать в окно"
+msgstr "Fit to window"
+
+msgid "Загрузить титры TheTVDB"
+msgstr "Load TheTVDB credits"
+
+msgid "Титры TheTVDB обновлены."
+msgstr "TheTVDB credits updated."
+
+msgid "TheTVDB вернул некорректные данные титров."
+msgstr "TheTVDB returned invalid credit data."
+
+msgid "Объединить выбранных людей"
+msgstr "Merge selected people"
+
+msgid "Выберите хотя бы двух людей."
+msgstr "Select at least two people."
+
+msgid "Выберите карточку, которую нужно оставить."
+msgstr "Select the card to keep."
+
+msgid "Список выбранных карточек изменился. Повторите выбор."
+msgstr "The selected cards have changed. Select them again."
+
+msgid "У выбранных людей есть карточки одного провайдера. Объединение отменено."
+msgstr "The selected people have cards from the same provider. The merge was cancelled."
+
+msgid "Карточки людей объединены."
+msgstr "Person cards merged."
+
+msgid "Привязки и роли перейдут в выбранную карточку. Остальные карточки людей будут удалены."
+msgstr "Provider links and credits will move to the selected card. The other person cards will be deleted."
+
+msgid "Какую карточку оставить?"
+msgstr "Which card should be kept?"
+
+msgid "Подтвердить объединение"
+msgstr "Confirm merge"
+
+msgid "Записи в актёрских титрах"
+msgstr "Acting credit entries"
+
+msgid "Записи в титрах съёмочной группы"
+msgstr "Crew credit entries"
+
+msgid "Количество ролей"
+msgstr "Number of roles"
+
+msgid "Компания"
+msgstr "Company"
+
+msgid "Компании"
+msgstr "Companies"
+
+msgid "Справочник провайдера"
+msgstr "Provider namespace"
+
+msgid "Карточка компании"
+msgstr "Company card"
+
+msgid "Карточки компаний"
+msgstr "Company cards"
+
+msgid "Производство"
+msgstr "Production"
+
+msgid "Студия"
+msgstr "Studio"
+
+msgid "Телеканал"
+msgstr "TV network"
+
+msgid "Дистрибуция"
+msgstr "Distribution"
+
+msgid "Связанные фильмы и сериалы"
+msgstr "Related movies and TV shows"
+
+msgid "Связанных фильмов и сериалов пока нет."
+msgstr "No related movies or TV shows yet."
+
+msgid "Тип связанного объекта"
+msgstr "Related media type"
+
+msgid "Спецэффекты"
+msgstr "Visual effects"
+
+msgid "Первоначальный канал"
+msgstr "Original network"
+
+msgid "Последний канал"
+msgstr "Latest network"
+
+msgid "Роль не указана"
+msgstr "Role unspecified"
+
+msgid "Объединить выбранные компании"
+msgstr "Merge selected companies"
+
+msgid "Выберите хотя бы две доступные компании."
+msgstr "Select at least two available companies."
+
+msgid "Компании объединены."
+msgstr "Companies merged."
+
+msgid "Привязки и роли перейдут в выбранную компанию. Остальные внутренние карточки компаний будут удалены."
+msgstr "Provider links and roles will move to the selected company. The other internal company records will be deleted."
+
+msgid "Нужен только для ключа TheTVDB с подпиской пользователя. Если PIN не выдан, оставьте поле пустым. Пустое поле сохраняет прежнее значение."
+msgstr "Required only for a user-supported TheTVDB key. If you were not issued a PIN, leave this field blank. A blank field keeps the previous value."
+
+msgid "Не просмотрено"
+msgstr "Unwatched"
+
+msgid "В процессе"
+msgstr "In progress"
+
+msgid "Просмотрено"
+msgstr "Watched"
+
+msgid "Просмотр отменён"
+msgstr "Viewing cancelled"
+
+msgid "Пересматриваю"
+msgstr "Rewatching"
+
+msgid "Просмотрены все доступные эпизоды"
+msgstr "Caught up on all available episodes"
+
+msgid "Просмотры"
+msgstr "Viewings"
+
+msgid "Недопустимое действие просмотра."
+msgstr "Invalid viewing action."
+
+msgid "Статус просмотра"
+msgstr "Viewing status"
+
+msgid "Всего просмотров"
+msgstr "Total viewings"
+
+
+msgid "Номер текущего просмотра"
+msgstr "Current viewing number"
+
+msgid "Сезоны в текущем просмотре"
+msgstr "Seasons in the current viewing"
+
+msgid "Эпизоды в текущем просмотре"
+msgstr "Episodes in the current viewing"
+
+msgid "Просмотрено доступных эпизодов"
+msgstr "Available episodes watched"
+
+msgid "Отменить текущий просмотр"
+msgstr "Cancel current viewing"
+
+msgid "Начать новый просмотр"
+msgstr "Start a new viewing"
+
+msgid "Возобновить просмотр"
+msgstr "Resume viewing"
+
+msgid "Отметить просмотренным"
+msgstr "Mark as watched"
+
+msgid "История просмотров"
+msgstr "Viewing history"
+
+msgid "История статусов"
+msgstr "Status history"
+
+msgid "Просмотры в текущей попытке сезона"
+msgstr "Viewings in the current season attempt"
+
+msgid "Просмотры в текущей попытке сериала"
+msgstr "Viewings in the current series attempt"
+
+msgid "Вход"
+msgstr "Sign in"
+
+msgid "Войти"
+msgstr "Sign in"
+
+msgid "Выйти"
+msgstr "Sign out"
+
+msgid "Настройки"
+msgstr "Settings"
+
+msgid "Кабинет"
+msgstr "Account"
+
+msgid "Имя пользователя"
+msgstr "Username"
+
+msgid "Пароль"
+msgstr "Password"
+
+msgid "Основная навигация"
+msgstr "Main navigation"
+
+msgid "Проверьте имя пользователя и пароль."
+msgstr "Check your username and password."
+
+msgid "Этот аккаунт отключён."
+msgstr "This account is disabled."
+
+msgid "Нет постера"
+msgstr "No poster"
+
+msgid "В каталоге пока нет сериалов."
+msgstr "No TV shows in the catalog yet."
+
+msgid "Вид каталога"
+msgstr "Catalog view"
+
+msgid "Сетка"
+msgstr "Grid"
+
+msgid "Список"
+msgstr "List"
+
+msgid "Таблица"
+msgstr "Table"
+
+msgid "Последний просмотр"
+msgstr "Last watched"
+
+msgid "Сортировка"
+msgstr "Sorting"
+
+msgid "По возрастанию"
+msgstr "Ascending"
+
+msgid "По убыванию"
+msgstr "Descending"
+
+msgid "Убрать поле"
+msgstr "Remove field"
+
+msgid "Добавить поле сортировки"
+msgstr "Add sort field"
+
+msgid "Приоритет сортировки"
+msgstr "Sort priority"
+
+msgid "Нет сериалов с выбранными статусами."
+msgstr "No series match the selected statuses."
+
+msgid "Сбросить фильтр"
+msgstr "Reset filter"
+
+msgid "От"
+msgstr "From"
+
+msgid "До"
+msgstr "To"
+
+msgid "Диапазон рейтинга"
+msgstr "Rating range"
+
+msgid "Верхняя граница должна быть не меньше нижней."
+msgstr "The upper bound must be at least the lower bound."
+
+msgid "Нет сериалов по выбранным фильтрам."
+msgstr "No series match the selected filters."
+
+msgid "Фильтры"
+msgstr "Filters"
+
+msgid "Нет сезонов по выбранным фильтрам."
+msgstr "No seasons match the selected filters."
+
+msgid "В каталоге пока нет сезонов."
+msgstr "No seasons in the catalog yet."
+
+msgid "Нет фильмов по выбранным фильтрам."
+msgstr "No movies match the selected filters."
+
+msgid "В каталоге пока нет фильмов."
+msgstr "No movies in the catalog yet."
+
+msgid "Нет эпизодов по выбранным фильтрам."
+msgstr "No episodes match the selected filters."
+
+msgid "В каталоге пока нет эпизодов."
+msgstr "No episodes in the catalog yet."
+
+msgid "Нет кадра"
+msgstr "No still"
+
+msgid "Привязка эпизода изменилась или выбранный ID уже используется."
+msgstr "The episode link changed or the selected ID is already in use."
+
+msgid "Сначала привяжите сериал и сезон к этому провайдеру."
+msgstr "Link the series and season to this provider first."
+
+msgid "Эпизод TheTVDB не соответствует привязкам сериала и сезона или их нумерации."
+msgstr "The TheTVDB episode does not match the linked series, season, or episode numbering."
+
+msgid "Загрузить или обновить эпизод TMDB"
+msgstr "Load or update the TMDB episode"
+
+msgid "Карточка эпизода обновлена."
+msgstr "Episode card updated."
+
+msgid "Загрузить эпизоды TheTVDB"
+msgstr "Load TheTVDB episodes"
+
+msgid "Загрузить эпизоды сезона и их переводы из TheTVDB."
+msgstr "Load the season episodes and their translations from TheTVDB."
+
+msgid "Эпизоды TheTVDB загружены."
+msgstr "TheTVDB episodes loaded."
+
+msgid "Обновить всё из TheTVDB"
+msgstr "Update everything from TheTVDB"
+
+msgid "Увеличить кадр"
+msgstr "Enlarge still"
+
+msgid "Закрыть кадр"
+msgstr "Close still"
+
+msgid "Эпизод ещё не привязан к этому провайдеру."
+msgstr "This episode is not linked to this provider yet."
+
+msgid "Попробовать привязать автоматически"
+msgstr "Try to link automatically"
+
+msgid "Найти эпизод с таким же номером в привязанном сезоне провайдера."
+msgstr "Find an episode with the same number in the linked provider season."
+
+msgid "Привязать"
+msgstr "Link"
+
+msgid "Эпизод привязан."
+msgstr "Episode linked."
+
+msgid "В привязанном сезоне не найден эпизод с таким номером."
+msgstr "No episode with this number was found in the linked season."
+
+msgid "Обновить карточку эпизода TMDB"
+msgstr "Update the TMDB episode card"
+
+msgid "Все компании"
+msgstr "All companies"
+
+msgid "Любая роль"
+msgstr "Any role"
+
+msgid "Все люди"
+msgstr "All people"
+
+#, python-format
+msgid "Персонаж: %(name)s"
+msgstr "Character: %(name)s"
+
+#, python-format
+msgid "Должность: %(name)s"
+msgstr "Job: %(name)s"
+
+msgid "Название и год"
+msgstr "Title and year"
+
+msgid "Статус производства"
+msgstr "Production status"
+
+msgid "Все провайдеры"
+msgstr "All providers"
+
+msgid "Любой статус"
+msgstr "Any status"
+
+msgid "Поиск по названию или имени"
+msgstr "Search by title or name"
+
+msgid "В каталоге"
+msgstr "In the catalog"
+
+msgid "Тип роли"
+msgstr "Role type"
+
+#, python-format
+msgid "Страница %(page)s из %(total)s"
+msgstr "Page %(page)s of %(total)s"
+
+msgid "Нет записей для отображения."
+msgstr "No records to display."
+
+msgid "Съёмочная группа"
+msgstr "Crew"
+
+msgid "Обновить карточку и титры эпизода."
+msgstr "Update the episode card and credits."
+
+msgid "Карточка и титры эпизода обновлены."
+msgstr "Episode card and credits updated."
+
+msgid "IMDb ID"
+msgstr "IMDb ID"
+
+msgid "Не удалось загрузить IMDb ID человека."
+msgstr "Could not load the person's IMDb ID."
+
+msgid "Загрузить IMDb ID"
+msgstr "Load IMDb IDs"
+
+#, python-format
+msgid "%(provider)s не вернул IMDb ID."
+msgstr "%(provider)s did not return an IMDb ID."
+
+msgid "Карточки содержат разные IMDb ID."
+msgstr "The cards have different IMDb IDs."
+
+msgid "IMDb ID обновлены."
+msgstr "IMDb IDs updated."
+
+msgid "У карточек разные IMDb ID. Проверьте привязку."
+msgstr "The cards have different IMDb IDs. Check the link."
+
+msgid "Искать в IMDb"
+msgstr "Search IMDb"
+
+msgid "Рейтинг IMDb из 10"
+msgstr "IMDb rating out of 10"
+
+msgid "Голоса IMDb"
+msgstr "IMDb votes"
+
+msgid "Последний импорт IMDb"
+msgstr "Last IMDb import"
+
+msgid "Рейтинг IMDb пока не загружен."
+msgstr "IMDb rating has not been imported yet."
+
+msgid "У карточек провайдеров пока нет IMDb ID."
+msgstr "The provider cards do not have an IMDb ID yet."
+
+msgid "Поиск по имени"
+msgstr "Search by name"
+
+msgid "Поиск в IMDb"
+msgstr "IMDb search"
+
+msgid "Введите корректный IMDb ID."
+msgstr "Enter a valid IMDb ID."
+
+msgid "Результаты откроются на сайте IMDb."
+msgstr "Results will open on IMDb."
+
+msgid "Индекс IMDb недоступен. Запустите команду build_imdb_search."
+msgstr "The IMDb index is unavailable. Run build_imdb_search."
+
+msgid "Сначала создайте карточку сериала по IMDb ID. Если эпизод уже есть в каталоге, сверьте его IMDb ID."
+msgstr "Create the series card using its IMDb ID first. If the episode already exists, check its IMDb ID."
+
+msgid "Ничего не найдено."
+msgstr "No results found."
+
+msgid "Название IMDb"
+msgstr "IMDb title"
+
+msgid "Обновить индекс IMDb"
+msgstr "Update IMDb index"
+
+msgid "Загрузить свежие данные IMDb для поиска по фильмам, сериалам, эпизодам и людям."
+msgstr "Download fresh IMDb data to search for movies, series, episodes, and people."
+
+msgid "Поисковый индекс"
+msgstr "Search index"
+
+msgid "Рейтинги IMDb"
+msgstr "IMDb ratings"
+
+msgid "Скачать свежий файл рейтингов IMDb и обновить оценки и число голосов в каталоге."
+msgstr "Download the latest IMDb ratings file and update ratings and vote counts in the catalog."
+
+msgid "Обновить файл рейтингов IMDb"
+msgstr "Update IMDb ratings file"
+
+msgid "Обновить рейтинги IMDb"
+msgstr "Update IMDb ratings"
+
+msgid "Привязать по IMDb ID"
+msgstr "Link by IMDb ID"
+
+msgid "Карточка провайдера привязана по IMDb ID."
+msgstr "Provider card linked by IMDb ID."
+
+msgid "Провайдер не вернул единственное совпадение по IMDb ID."
+msgstr "The provider did not return a unique match for this IMDb ID."
+
+msgid "Полное обновление всех эпизодов"
+msgstr "Full update of all episodes"
+
+msgid "Нет эпизодов с привязками к этому провайдеру."
+msgstr "No episodes linked to this provider."
+
+msgid "В фоне обновить карточки и титры этих эпизодов."
+msgstr "Update these episodes and their credits in the background."
+
+msgid "Полное обновление всех сезонов"
+msgstr "Full update of all seasons"
+
+msgid "Нет сезонов с привязками к этому провайдеру."
+msgstr "No seasons linked to this provider."
+
+msgid "В фоне обновить карточки сезонов, их эпизоды и титры эпизодов."
+msgstr "Update these seasons, their episodes, and episode credits in the background."
+
+msgid "Обновить всё у всех провайдеров"
+msgstr "Update everything from all providers"
+
+msgid "Обновить все записи этого раздела и автоматически привязать найденные карточки провайдеров."
+msgstr "Update all entries in this section and automatically link matching provider cards."
+
+msgid "Записей к обновлению: %(count)s."
+msgstr "Entries to update: %(count)s."
+
+msgid "Средний рейтинг эпизодов по IMDb"
+msgstr "Average IMDb episode rating"
+
+msgid "Показать сезоны 0"
+msgstr "Show season 0"
+
+msgid "Скрыть сезоны 0"
+msgstr "Hide season 0"
+
+msgid "Посмотреть"
+msgstr "Plan to watch"
+
+msgid "Пересмотреть"
+msgstr "Plan to rewatch"
+
+msgid "Снять план просмотра"
+msgstr "Remove viewing plan"
+
+msgid "API-ключ OMDb"
+msgstr "OMDb API key"
+
+msgid "Удалить сохранённый API-ключ OMDb"
+msgstr "Remove saved OMDb API key"
+
+msgid "Сначала сохраните API-ключ OMDb."
+msgstr "Save an OMDb API key first."
+
+msgid "Не удалось получить данные от OMDb."
+msgstr "Could not fetch data from OMDb."
+
+msgid "Обновить оценки через OMDb"
+msgstr "Update ratings via OMDb"
+
+msgid "OMDb не вернул оценку Metacritic."
+msgstr "OMDb did not return a Metacritic score."
+
+msgid "Оценка Metacritic обновлена."
+msgstr "Metacritic score updated."
+
+msgid "Metacritic из 100"
+msgstr "Metacritic out of 100"
+
+msgid "OMDb отклонил запрос. Проверьте ключ API и дневной лимит."
+msgstr "OMDb rejected the request. Check the API key and daily limit."
+
+msgid "Не удалось обновить оценки OMDb для части сериалов."
+msgstr "Could not update OMDb scores for some series."
+
+msgid "OMDb не вернул оценки Metacritic и Rotten Tomatoes."
+msgstr "OMDb returned neither a Metacritic nor a Rotten Tomatoes score."
+
+msgid "Оценки OMDb обновлены."
+msgstr "OMDb scores updated."
+
+msgid "Rotten Tomatoes, %"
+msgstr "Rotten Tomatoes, %"
+
+msgid "Обновить оценки всех сериалов через OMDb"
+msgstr "Update all series scores via OMDb"
+
+msgid "Нет сериалов с IMDb ID."
+msgstr "No series with an IMDb ID."
+
+msgid "Запросить оценки Metacritic и Rotten Tomatoes через OMDb."
+msgstr "Fetch Metacritic and Rotten Tomatoes scores via OMDb."
+
+msgid "Поиск у провайдера"
+msgstr "Provider search"
+
+msgid "Источник поиска"
+msgstr "Search source"
+
+msgid "Результаты поиска"
+msgstr "Search results"
+
+msgid "Очистить поиск"
+msgstr "Clear search"
+
+msgid "Поиск по названию"
+msgstr "Search by title"
+
+msgid "Не удалось получить результаты поиска. Повторите позже."
+msgstr "Could not retrieve search results. Try again later."
+
+msgid "Страница карточки пока недоступна."
+msgstr "The detail page is not available yet."
+
+msgid "Перейти"
+msgstr "Open"
+
+msgid "Добавить"
+msgstr "Add"
+
+msgid "Не удалось добавить карточку. Повторите позже."
+msgstr "Could not add the card. Try again later."
+
+msgid "Карточка добавлена в каталог."
+msgstr "Card added to the catalog."
+
+msgid "Сначала сохраните адрес и API-ключ Jellyfin."
+msgstr "Save the Jellyfin address and API key first."
+
+msgid "Неверный адрес сервера Jellyfin."
+msgstr "Invalid Jellyfin server address."
+
+msgid "Не удалось прочитать библиотеку Jellyfin."
+msgstr "Could not read the Jellyfin library."
+
+msgid "Фильмы и сериалы"
+msgstr "Movies and series"
+
+msgid "Импортировать фильмы и сериалы из Jellyfin"
+msgstr "Import movies and series from Jellyfin"
+
+msgid "Jellyfin отклонил API-ключ. Проверьте его в настройках."
+msgstr "Jellyfin rejected the API key. Check it in settings."
+
+msgid "Не удалось обновить данные части провайдеров."
+msgstr "Some metadata providers could not be updated."
+
+#, python-format
+msgid "Импорт завершён с предупреждениями: %(provider)s — %(title)s. Предупреждений: %(count)s. Подробности в журнале Celery."
+msgstr "Import completed with warnings: %(provider)s — %(title)s. Warnings: %(count)s. See the Celery log for details."
+
+msgid "Есть привязка к Jellyfin"
+msgstr "Linked to Jellyfin"
+
+msgid "Профиль Jellyfin"
+msgstr "Jellyfin profile"
+
+msgid "Аккаунт KinoVuzol"
+msgstr "KinoVuzol account"
+
+msgid "Типы контента"
+msgstr "Content types"
+
+msgid "Эпизоды сериалов"
+msgstr "TV episodes"
+
+msgid "Импортировать просмотры из Jellyfin"
+msgstr "Import Jellyfin viewing data"
+
+msgid "Если карточки с просмотрами ещё нет в KinoVuzol, импорт попробует найти или создать её."
+msgstr "If a watched item has no card in KinoVuzol yet, the import will try to match it or create one."
+
+msgid "Работа в фильмографии"
+msgstr "Filmography work"
+
+msgid "Работы в фильмографии"
+msgstr "Filmography works"
+
+msgid "Запись фильмографии"
+msgstr "Filmography credit"
+
+msgid "Записи фильмографии"
+msgstr "Filmography credits"
+
+msgid "Провайдер вернул некорректные данные фильмографии."
+msgstr "The provider returned invalid filmography data."
+
+msgid "У карточки человека некорректный внешний ID."
+msgstr "The person record has an invalid external ID."
+
+msgid "Провайдер не поддерживает загрузку фильмографии."
+msgstr "The provider does not support loading filmography."
+
+msgid "Привязка человека изменилась. Повторите загрузку."
+msgstr "The person link changed. Try loading again."
+
+msgid "Все привязанные провайдеры"
+msgstr "All linked providers"
+
+msgid "Загрузить фильмографию"
+msgstr "Load filmography"
+
+msgid "У человека нет карточки выбранного провайдера."
+msgstr "This person has no record with the selected provider."
+
+#, python-format
+msgid "%(provider)s — добавлено записей: %(added)s, уже было: %(existing)s."
+msgstr "%(provider)s — credits added: %(added)s, already present: %(existing)s."
+
+msgid "Человек с этим ID не найден в TheTVDB."
+msgstr "TheTVDB could not find a person with this ID."
+
+msgid "Фильмография от провайдеров"
+msgstr "Provider filmography"
+
+msgid "Провайдер фильмографии"
+msgstr "Filmography provider"
+
+msgid "Библиотека"
+msgstr "Library"
+
+msgid "В библиотеке KinoVuzol"
+msgstr "In the KinoVuzol library"
+
+msgid "Для выбранных провайдеров пока нет загруженных работ."
+msgstr "No works have been loaded for the selected providers yet."
+
+msgid "Титры произведений в KinoVuzol"
+msgstr "Credits for works in KinoVuzol"
+
+msgid "Актёры"
+msgstr "Actors"
+
+msgid "Фильтр по роли"
+msgstr "Filter by role"
+
+msgid "Нет титров для выбранных ролей."
+msgstr "No credits match the selected roles."
+
+msgid "Переводы названия"
+msgstr "Title translations"
+
+
+msgid "Названия в фильмографии"
+msgstr "Filmography titles"
+
+
+msgid "Все работы"
+msgstr "All works"
+
+msgid "Вне библиотеки KinoVuzol"
+msgstr "Outside the KinoVuzol library"
+
+msgid "Наличие в библиотеке"
+msgstr "Library availability"
+
+msgid "Нет работ, соответствующих фильтрам."
+msgstr "No works match the filters."
+
+msgid "Переводы названий загружаются в фоне."
+msgstr "Title translations are loading in the background."
+
+msgid "Рейтинг из 10"
+msgstr "Rating out of 10"
+
+msgid "Количество голосов"
+msgstr "Vote count"
+
+msgid "К списку фильмов"
+msgstr "Back to movies"
+
+msgid "Используются пользовательские настройки"
+msgstr "Using personal settings"
+
+msgid "Используются глобальные настройки"
+msgstr "Using global settings"
+
+msgid "Есть несохранённые изменения"
+msgstr "You have unsaved changes"
+
+#, python-format
+msgid "Провайдер по умолчанию — %(provider)s"
+msgstr "Default provider: %(provider)s"
+
+msgid "Провайдеры для всех полей"
+msgstr "Providers for all fields"
+
+msgid "Как в глобальных настройках"
+msgstr "Use global settings"
+
+msgid "Сохранить мои настройки"
+msgstr "Save my settings"
+
+msgid "Вернуть глобальные настройки"
+msgstr "Restore global settings"
+
+msgid "Для этого поля не выбраны провайдеры."
+msgstr "No providers selected for this field."
+
+msgid "Для этого фильма пока нет метаданных."
+msgstr "There is no metadata for this movie yet."
+
+msgid "Участники"
+msgstr "People"
+
+msgid "Все участники"
+msgstr "Everyone"
+
+msgid "У этого провайдера нет участников по выбранному фильтру."
+msgstr "This provider has no credits matching the selected filter."
+
+msgid "История просмотров пока пуста."
+msgstr "No viewing history yet."
+
+msgid "Горизонтальное изображение"
+msgstr "Landscape image"
+
+msgid "Увеличить горизонтальное изображение"
+msgstr "Enlarge landscape image"
+
+msgid "Закрыть горизонтальное изображение"
+msgstr "Close landscape image"
+
+msgid "Горизонтальные изображения"
+msgstr "Landscape images"
+
+msgid "TMDB вернул некорректные данные изображений."
+msgstr "TMDB returned invalid image data."
+
+msgid "Фон TMDB"
+msgstr "TMDB backdrop"
+
+msgid "Фон TheTVDB"
+msgstr "TheTVDB background"
+
+msgid "Неизвестно"
+msgstr "Unknown"
+
+msgid "Выходит"
+msgstr "Airing"
+
+msgid "Тип изображения"
+msgstr "Image type"
+
+msgid "Все типы"
+msgstr "All types"
+
+msgid "Текст на изображении"
+msgstr "Text on image"
+
+msgid "Все изображения"
+msgstr "All images"
+
+msgid "С текстом"
+msgstr "With text"
+
+msgid "Без текста"
+msgstr "Without text"
+
+msgid "Оценка"
+msgstr "Rating"
+
+msgid "Нет изображений по выбранным фильтрам."
+msgstr "No images match the selected filters."
+
+msgid "Удалить изображение"
+msgstr "Delete image"
+
+msgid "Удалить все изображения"
+msgstr "Delete all images"
+
+msgid "Горизонтальные изображения удалены."
+msgstr "Landscape images deleted."
+
+msgid "Будут удалены все горизонтальные изображения этой карточки провайдера."
+msgstr "All landscape images on this provider card will be deleted."
+
+msgid "Удалённые изображения исключаются из последующих обновлений этой карточки."
+msgstr "Deleted images are excluded from future updates to this card."
+
+msgid "Удалить"
+msgstr "Delete"
+
+msgid "Логотипы"
+msgstr "Logos"
+
+msgid "Открыть в Jellyfin"
+msgstr "Open in Jellyfin"
+
+msgid "Логотип"
+msgstr "Logo"
+
+msgid "Увеличить логотип"
+msgstr "Enlarge logo"
+
+msgid "Закрыть логотип"
+msgstr "Close logo"
+
+msgid "Удалить логотип"
+msgstr "Delete logo"
+
+msgid "Удалить все логотипы"
+msgstr "Delete all logos"
+
+msgid "Логотипы удалены."
+msgstr "Logos deleted."
+
+msgid "Будут удалены все логотипы этой карточки провайдера."
+msgstr "All logos on this provider card will be deleted."
+
+msgid "Бюджет"
+msgstr "Budget"
+
+msgid "Кассовые сборы"
+msgstr "Box office"
+
+msgid "Провайдер названия"
+msgstr "Title provider"
+
+msgid "Провайдер описания"
+msgstr "Description provider"
+
+msgid "Не показывать"
+msgstr "Hide"
+
+msgid "Провайдер фона"
+msgstr "Background provider"
+
+msgid "Без фона"
+msgstr "No background"
+
+msgid "Предыдущий кадр"
+msgstr "Previous frame"
+
+msgid "Следующий кадр"
+msgstr "Next frame"
+
+msgid "Сделать основным"
+msgstr "Set as primary"
+
+msgid "Основной кадр"
+msgstr "Primary frame"
+
+msgid "Свернуть боковую панель"
+msgstr "Collapse sidebar"
+
+msgid "Развернуть боковую панель"
+msgstr "Expand sidebar"
+
+msgid "Свернуть уведомление"
+msgstr "Collapse notification"
+
+msgid "Развернуть уведомление"
+msgstr "Expand notification"
+
+msgid "Провайдеры постера"
+msgstr "Poster providers"
+
+msgid "Провайдеры логотипа"
+msgstr "Logo providers"
+
+msgid "Провайдеры титров"
+msgstr "Credits providers"
+
+#, python-format
+msgid "Провайдеры поля «%(field_label)s»"
+msgstr "Providers for %(field_label)s"
+
+msgid "Закрыть историю просмотров"
+msgstr "Close viewing history"
+
+msgid "Прокрутить влево"
+msgstr "Scroll left"
+
+msgid "Прокрутить вправо"
+msgstr "Scroll right"
+
+msgid "Галерея горизонтальных изображений"
+msgstr "Landscape image gallery"
+
+msgid "Закрыть галерею"
+msgstr "Close gallery"
+
+msgid "Предыдущий логотип"
+msgstr "Previous logo"
+
+msgid "Следующий логотип"
+msgstr "Next logo"
+
+msgid "Основной логотип"
+msgstr "Primary logo"
+
+msgid "Обновить все данные фильма"
+msgstr "Refresh all movie data"
+
+msgid "Обновление фильма поставлено в очередь."
+msgstr "Movie refresh queued."
+
+msgid "Внешние ссылки"
+msgstr "External links"
+
+msgid "К списку сезонов"
+msgstr "Back to seasons"
+
+msgid "Обновить все данные сезона"
+msgstr "Refresh all season data"
+
+msgid "Обновление сезона поставлено в очередь."
+msgstr "Season refresh queued."
+
+msgid "Средняя оценка эпизодов IMDb"
+msgstr "IMDb episode average"
+
+msgid "В этом сезоне пока нет эпизодов."
+msgstr "There are no episodes in this season yet."
+
+#, python-format
+msgid "%(runtime)s мин"
+msgstr "%(runtime)s min"
+
+msgid "Открыть сериал в Jellyfin"
+msgstr "Open series in Jellyfin"
+
+msgid "Открыть в админке"
+msgstr "Open in admin"
+
+msgid "У этого провайдера нет описания сезона."
+msgstr "This provider has no season description."
+
+msgid "Просмотры сезона"
+msgstr "Season viewing history"
+
+msgid "Просмотры эпизодов"
+msgstr "Episode viewing history"
+
+msgid "К списку сериалов"
+msgstr "Back to series"
+
+msgid "Для этого сериала пока нет метаданных."
+msgstr "No metadata is available for this series yet."
+
+msgid "Обновление сериала поставлено в очередь."
+msgstr "Series update has been queued."
+
+msgid "Обновить все данные сериала"
+msgstr "Refresh all series data"
+
+msgid "К списку эпизодов"
+msgstr "Back to episodes"
+
+msgid "Обновить все данные эпизода"
+msgstr "Refresh all episode data"
+
+msgid "Обновление эпизода поставлено в очередь."
+msgstr "Episode update has been queued."
+
+msgid "Для этого эпизода пока нет метаданных."
+msgstr "No metadata is available for this episode yet."
+
+msgid "К списку людей"
+msgstr "Back to people"
+
+msgid "Фильмография пока пуста."
+msgstr "No filmography entries yet."
+
+msgid "Обновить фильмографию"
+msgstr "Refresh filmography"
+
+msgid "У человека нет привязки к TMDB или TheTVDB."
+msgstr "This person has no linked TMDB or TheTVDB profile."
+
+msgid "Для обновления фильмографии нужно право редактирования человека."
+msgstr "Refreshing the filmography requires permission to edit this person."
+
+msgid "Обновить данные человека"
+msgstr "Refresh person data"
+
+msgid "Биография"
+msgstr "Biography"
+
+msgid "Заметные работы"
+msgstr "Featured works"
+
+msgid "Загрузить ещё"
+msgstr "Load more"
+
+msgid "Загрузка…"
+msgstr "Loading…"
+
+msgid "Не удалось загрузить следующую порцию."
+msgstr "Could not load the next page."
+
+msgid "Компании сериала"
+msgstr "Series companies"
+
+msgid "Связанных компаний пока нет."
+msgstr "No linked companies yet."
+
+msgid "Ошибка"
+msgstr "Error"
+
+msgid "Завершено"
+msgstr "Completed"
+
+msgid "Обновляются рейтинги IMDb"
+msgstr "Updating IMDb ratings"
+
+msgid "В ожидании или в процессе"
+msgstr "Waiting or in progress"
+
+msgid "Часть задач не удалось поставить в очередь."
+msgstr "Some tasks could not be queued."
+
+msgid "Обновление в процессе."
+msgstr "Update in progress."
+
+msgid "Обновление поставлено в очередь."
+msgstr "Update queued."
+
+msgid "Избранное"
+msgstr "Favorites"
+
+msgid "Списки"
+msgstr "Lists"
+
+msgid "Все списки"
+msgstr "All lists"
+
+msgid "Убрать из списка"
+msgstr "Remove from list"
+
+msgid "В списке пока ничего нет."
+msgstr "This list is empty."
+
+msgid "Название списка"
+msgstr "List name"
+
+msgid "Создать список"
+msgstr "Create list"
+
+msgid "Пользовательских списков пока нет."
+msgstr "No custom lists yet."
+
+msgid "Убрать из избранного"
+msgstr "Remove from favorites"
+
+msgid "В избранное"
+msgstr "Add to favorites"
+
+msgid "Убрать"
+msgstr "Remove"
+
+msgid "Импорт из Trakt"
+msgstr "Import from Trakt"
+
+msgid "Выберите ZIP-архив экспорта Trakt или отдельный JSON из него."
+msgstr "Choose a Trakt export ZIP or an individual JSON file from it."
+
+msgid "Файл экспорта Trakt"
+msgstr "Trakt export file"
+
+msgid "Импортировать"
+msgstr "Import"
+
+msgid "Файл Trakt слишком большой."
+msgstr "The Trakt file is too large."
+
+msgid "Не удалось прочитать экспорт Trakt."
+msgstr "Could not read the Trakt export."
+
+msgid "Выберите файл экспорта Trakt."
+msgstr "Select a Trakt export file."
+
+msgid "Импорт Trakt завершён. Новые просмотры: %(history)s. Оценки: %(ratings)s. Планы: %(watchlist)s. Избранное: %(favorites)s. Списки: %(lists)s, записей в них: %(entries)s. Пропущено: %(skipped)s."
+msgstr "Trakt import complete. New plays: %(history)s. Ratings: %(ratings)s. Watchlist: %(watchlist)s. Favorites: %(favorites)s. Lists: %(lists)s, list entries: %(entries)s. Skipped: %(skipped)s."
+
+msgid "Метаданные из Trakt"
+msgstr "Trakt metadata"
+
+msgid "Варианты постера"
+msgstr "Poster options"
+
+msgid "Постер по умолчанию"
+msgstr "Default poster"
+
+#, python-format
+msgid "Вариант постера №%(number)s"
+msgstr "Poster option %(number)s"
+
+msgid "Галерея постеров"
+msgstr "Poster gallery"
+
+msgid "Текущий постер"
+msgstr "Current poster"
+
+msgid "Смотреть на сайте"
+msgstr "View on site"
+
+msgid "Оценить"
+msgstr "Rate"
+
+msgid "Привязка к Jellyfin"
+msgstr "Jellyfin link"
+
+msgid "Нет привязки к Jellyfin"
+msgstr "Not linked to Jellyfin"
+
+msgid "Удалить привязку к Jellyfin"
+msgstr "Remove Jellyfin link"
+
+msgid "Привязка к Jellyfin удалена."
+msgstr "Jellyfin link removed."
+
+msgid "Будет удалена привязка в KinoVuzol. Файл в Jellyfin и история просмотров сохранятся."
+msgstr "The link will be removed from KinoVuzol. The file in Jellyfin and the viewing history will be kept."
+
+msgid "При следующем импорте Jellyfin привязка может появиться снова."
+msgstr "The next Jellyfin import may recreate the link."
+
+msgid "Просмотры сериала"
+msgstr "Series viewings"
+
+msgid "Баннеры"
+msgstr "Banners"
+
+msgid "Затемнять фон баннеров фильмов и сериалов"
+msgstr "Dim movie and TV series banner backgrounds"
+
+msgid "Начало затемнения от левого края (%)"
+msgstr "Dimming start from the left edge (%)"
+
+msgid "От этой точки затемнение плавно усиливается к левому краю."
+msgstr "From this point, dimming gradually increases toward the left edge."
+
+msgid "Степень затемнения у левого края (%)"
+msgstr "Dimming strength at the left edge (%)"
+
+msgid "Размывать фон баннеров фильмов и сериалов"
+msgstr "Blur movie and TV series banner backgrounds"
+
+msgid "Начало размытия от левого края (%)"
+msgstr "Blur start from the left edge (%)"
+
+msgid "От этой точки размытие плавно усиливается к левому краю."
+msgstr "From this point, blur gradually increases toward the left edge."
+
+msgid "Радиус размытия у левого края (пкс)"
+msgstr "Blur radius at the left edge (px)"
+
+msgid "Непрозрачность тени плашек (%)"
+msgstr "Badge shadow opacity (%)"
+
+msgid "Тень для блока просмотров и оценок и для плашек сезонов. 0% отключает тень."
+msgstr "Adds a shadow to the viewing and ratings panel and season badges. Set to 0% to disable it."
+
+msgid "Затемнение всего фона (%)"
+msgstr "Full-background dimming (%)"
+
+msgid "Радиус размытия всего фона (пкс)"
+msgstr "Full-background blur radius (px)"
+
+msgid "Непрозрачность тени текста описания (%)"
+msgstr "Description text shadow opacity (%)"
+
+msgid "0% отключает тень текста описания на баннере."
+msgstr "Set to 0% to disable the shadow on the banner description text."
+
+msgid "Размер текста описания (%)"
+msgstr "Description text size (%)"
+
+msgid "Допустимый диапазон: 75–200%. Значение 100% соответствует обычному размеру текста."
+msgstr "Choose a value from 75% to 200%. The default text size is 100%."
+
+msgid "Подключение webhook Jellyfin"
+msgstr "Jellyfin webhook connection"
+
+msgid "Подключения webhook Jellyfin"
+msgstr "Jellyfin webhook connections"
+
+msgid "URL webhook Jellyfin"
+msgstr "Jellyfin webhook URL"
+
+msgid "Сейчас смотрите"
+msgstr "Now playing"
+
+msgid "На паузе"
+msgstr "Paused"
+
+msgid "Прогресс просмотра"
+msgstr "Playback progress"
+
+msgid "В избранном"
+msgstr "In favorites"
+
+msgid "Изменить статус просмотра"
+msgstr "Change viewing status"
+
+msgid "Действие просмотра"
+msgstr "Viewing action"
+
+msgid "Остановите воспроизведение в Jellyfin, чтобы изменить статус."
+msgstr "Stop playback in Jellyfin to change the viewing status."
+
+msgid "Есть активный просмотр"
+msgstr "A viewing is in progress"
+
+msgid "Уже просмотрено"
+msgstr "Already watched"
+
+msgid "Ещё не просмотрено"
+msgstr "Not yet watched"
+
+msgid "Нет активного просмотра"
+msgstr "No viewing is in progress"
+
+msgid "Нет плана просмотра"
+msgstr "No viewing plan"
+
+msgid "Изменить"
+msgstr "Edit"
+
+msgid "Закрыть"
+msgstr "Close"
+
+msgid "Что означают статусы?"
+msgstr "What do the statuses mean?"
+
+msgid "Завершённых просмотров ещё нет. Выберите этот статус, чтобы убрать план первого просмотра."
+msgstr "You haven’t finished watching this yet. Choose this status to remove a first-watch plan."
+
+msgid "Запланирован первый просмотр."
+msgstr "A first watch is planned."
+
+msgid "Запланирован повторный просмотр."
+msgstr "A rewatch is planned."
+
+msgid "Первый просмотр начат и ещё не завершён."
+msgstr "The first watch has started and is still unfinished."
+
+msgid "Jellyfin воспроизводит то, что вы уже смотрели."
+msgstr "Jellyfin is playing something you’ve already watched."
+
+msgid "Есть завершённый просмотр. Если был запланирован пересмотр, выбор этого статуса уберёт план и сохранит историю."
+msgstr "You’ve finished watching this. If a rewatch was planned, choosing this status removes the plan and keeps your history."
+
+msgid "Начатый просмотр был отменён."
+msgstr "A viewing attempt was cancelled."
+
+#: kinovuzol/templates/client/series_table.html
+msgid "Изображение"
+msgstr "Image"
+
+#: kinovuzol/templates/client/series_table.html
+msgid "Дата просмотра"
+msgstr "Watched on"
+
+#: kinovuzol/templates/client/home.html
+msgid "Тип контента"
+msgstr "Content type"
+
+#: kinovuzol/templates/client/catalog_results.html
+msgid "Нет просмотров по выбранному типу контента."
+msgstr "No viewing history for this content type."
+
+#: kinovuzol/templates/client/catalog_results.html
+msgid "В избранном пока ничего нет."
+msgstr "No favorites yet."
+
+#: kinovuzol/templates/client/filmography_import_title.html
+msgid "Добавить в каталог и открыть"
+msgstr "Add to catalog and open"
+
+#: kinovuzol/templates/client/movie_provider_toolbar.html
+msgid "К фильмографии"
+msgstr "Back to filmography"
+
+#: catalog/models.py
+msgid "Дата добавления"
+msgstr "Date added"
+
+#: kinovuzol/templates/client/catalog_results.html
+msgid "План просмотра пока пуст."
+msgstr "Your watchlist is empty."
+
+#: kinovuzol/templates/client/catalog_results.html
+msgid "Нет запланированных просмотров по выбранным фильтрам."
+msgstr "No planned viewings match the selected filters."
+
+#: kinovuzol/templates/client/catalog_results.html
+msgid "В избранном нет записей по выбранным фильтрам."
+msgstr "No favorites match the selected filters."
+
+#: kinovuzol/templates/client/catalog_results.html
+msgid "В списке нет записей по выбранным фильтрам."
+msgstr "No list entries match the selected filters."
+
+#: catalog/tmdb.py
+msgid "TMDB вернул некорректные данные человека."
+msgstr "TMDB returned invalid person data."
+
+#: catalog/models.py
+msgid "Обновлять данные человека при открытии карточки"
+msgstr "Refresh person data when opening the profile"
+
+#: catalog/models.py
+msgid "Запускает фоновое обновление биографии и фильмографии для пользователей с правом редактирования человека."
+msgstr "Starts a background update of the biography and filmography for users with permission to edit people."
+
+msgid "Низкий"
+msgstr "Low"
+
+msgid "Обычный"
+msgstr "Normal"
+
+msgid "Высокий"
+msgstr "High"
+
+msgid "Приоритет плана"
+msgstr "Plan priority"
+
+msgid "Для статусов «Посмотреть» и «Пересмотреть»."
+msgstr "For plans to watch or rewatch."
+
+msgid "Торрент-ссылка"
+msgstr "Torrent link"
+
+msgid "Торрент-ссылки"
+msgstr "Torrent links"
+
+msgid "Ссылка на страницу"
+msgstr "Page URL"
+
+msgid "Ссылка на торрент-файл"
+msgstr "Torrent file URL"
+
+msgid "Magnet-ссылка"
+msgstr "Magnet link"
+
+msgid "Разрешение видео"
+msgstr "Video resolution"
+
+msgid "Видеокодек"
+msgstr "Video codec"
+
+msgid "Тип релиза"
+msgstr "Release type"
+
+msgid "Комментарий"
+msgstr "Comment"
+
+msgid "Укажите корректную magnet-ссылку BitTorrent."
+msgstr "Enter a valid BitTorrent magnet link."
+
+msgid "Укажите хотя бы одну ссылку."
+msgstr "Enter at least one link."
+
+msgid "Страница торрента"
+msgstr "Torrent page"
+
+msgid "Торрент-файл"
+msgstr "Torrent file"
+
+msgid "Торрент-ссылок пока нет."
+msgstr "No torrent links yet."
+
+msgid "Добавить торрент-ссылку"
+msgstr "Add torrent link"
+
+#: catalog/models.py kinovuzol/series_sorting.py
+msgid "Дата релиза"
+msgstr "Release date"
+
+#: kinovuzol/templates/client/person_detail.html
+msgid "К титрам"
+msgstr "Back to credits"
+
+#: kinovuzol/templates/client/now_playing.html
+msgid "Автоматически открывать карточку текущего воспроизведения"
+msgstr "Automatically open the currently playing item"
+
+#: kinovuzol/templates/client/movie_viewing.html
+msgid "Статус просмотра сериала и сезона учитывает прогресс эпизодов."
+msgstr "The viewing status of a TV show or season reflects episode progress."
+
+#: kinovuzol/templates/client/favorite_people_results.html
+msgid "В избранном пока нет людей."
+msgstr "No people in favorites yet."
+
+#: kinovuzol/mixed_catalog.py
+msgid "Все медиа"
+msgstr "All media"
+
+#: catalog/models.py
+msgid "Затемнять фон баннеров фильмов, сериалов и сезонов"
+msgstr "Darken movie, TV show, and season banner backgrounds"
+
+#: catalog/models.py
+msgid "Размывать фон баннеров фильмов, сериалов и сезонов"
+msgstr "Blur movie, TV show, and season banner backgrounds"
+
+msgid "Сеанс воспроизведения изменился."
+msgstr "The playback session has changed."
+
+msgid "Не удалось однозначно определить управляемый сеанс Jellyfin."
+msgstr "Could not identify a single controllable Jellyfin session."
+
+msgid "Не удалось отправить команду в Jellyfin."
+msgstr "Could not send the command to Jellyfin."
+
+msgid "Возобновить воспроизведение"
+msgstr "Resume playback"
+
+msgid "Поставить на паузу"
+msgstr "Pause playback"
+
+msgid "К списку компаний"
+msgstr "Back to companies"
+
+msgid "Работы компании"
+msgstr "Company works"
+
+msgid "У компании пока нет связанных фильмов, сериалов или сезонов."
+msgstr "This company has no linked movies, series, or seasons yet."
+
+msgid "К компании"
+msgstr "Back to company"
+
+msgid "Обновить данные компании"
+msgstr "Refresh company data"
+
+msgid "У компании нет привязки к TMDB или TheTVDB."
+msgstr "This company is not linked to TMDB or TheTVDB."
+
+msgid "Для обновления данных нужно право редактирования компании."
+msgstr "Refreshing company data requires permission to edit the company."
+
+msgid "У карточки компании некорректный внешний ID."
+msgstr "The company record has an invalid external ID."
+
+msgid "Провайдер вернул некорректные данные компании."
+msgstr "The provider returned invalid company data."
+
+msgid "О компании"
+msgstr "About the company"
+
+msgid "Официальный сайт"
+msgstr "Official website"
+
+msgid "Страна"
+msgstr "Country"
+
+msgid "Штаб-квартира"
+msgstr "Headquarters"
+
+msgid "Тип компании"
+msgstr "Company type"
+
+msgid "Материнская компания"
+msgstr "Parent company"
+
+msgid "Начало деятельности"
+msgstr "Start of operations"
+
+msgid "Окончание деятельности"
+msgstr "End of operations"
+
+msgid "Другие названия"
+msgstr "Alternative names"
+
+msgid "К фильму"
+msgstr "Back to the movie"
+
+msgid "К сериалу"
+msgstr "Back to the series"
+
+msgid "К сезону"
+msgstr "Back to the season"
+
+msgid "Главная"
+msgstr "Home"
+
+msgid "Продолжить просмотр"
+msgstr "Continue watching"
+
+msgid "Следующий эпизод"
+msgstr "Next episode"
+
+msgid "Недавно добавленные фильмы"
+msgstr "Recently added movies"
+
+msgid "Недавно добавленные эпизоды"
+msgstr "Recently added episodes"
+
+msgid "Недавно добавленные сезоны"
+msgstr "Recently added seasons"
+
+msgid "Недавно добавленные сериалы"
+msgstr "Recently added series"
+
+msgid "Нет начатых фильмов."
+msgstr "No movies in progress."
+
+msgid "Нет начатых эпизодов."
+msgstr "No episodes in progress."
+
+msgid "Пока нет следующего эпизода."
+msgstr "No next episode yet."
+
+msgid "Пока нет недавно добавленных карточек."
+msgstr "No recently added titles yet."

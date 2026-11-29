@@ -1,0 +1,5 @@
+{% if photo %}
+  <img src="{{ photo }}" alt="" loading="lazy" decoding="async" class="aspect-[4/5] w-full object-cover">
+{% else %}
+  {% include "client/movie_credit_placeholder.html" %}
+{% endif %}

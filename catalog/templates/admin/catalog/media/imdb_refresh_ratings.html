@@ -1,0 +1,11 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+  <p class="mb-4">{% translate "Скачать свежий файл рейтингов IMDb и обновить оценки и число голосов в каталоге." %}</p>
+  <form method="post" class="flex flex-wrap items-center gap-3">
+    {% csrf_token %}
+    <button type="submit" class="{{ form_classes.button }}">{% translate "Обновить рейтинги IMDb" %}</button>
+    <a href="{{ list_url }}">{% translate "Назад" %}</a>
+  </form>
+{% endblock %}

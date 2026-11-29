@@ -1,0 +1,14 @@
+{% load i18n %}
+{% if catalog_next or catalog_previous %}
+  <div data-catalog-pagination class="mt-6 flex flex-wrap items-center gap-4">
+    {% if catalog_previous %}
+      <a href="{{ catalog_previous }}" class="text-mint hover:underline">{% translate "Назад" %}</a>
+    {% endif %}
+    {% if catalog_next %}
+      <a href="{{ catalog_next }}" data-catalog-next class="text-mint hover:underline">{% translate "Загрузить ещё" %}</a>
+      <span data-catalog-status role="status" class="text-sm text-muted"
+            data-loading="{% translate 'Загрузка…' %}"
+            data-error="{% translate 'Не удалось загрузить следующую порцию.' %}"></span>
+    {% endif %}
+  </div>
+{% endif %}

@@ -1,0 +1,16 @@
+{% load i18n %}
+<form method="post" class="client-field flex flex-wrap items-end gap-3">
+  {% csrf_token %}
+  <div>
+    <label for="new-list-name">{% translate "Название списка" %}</label>
+    <input id="new-list-name" name="name" maxlength="255" required>
+  </div>
+  <button name="action" value="create" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas">{% translate "Создать список" %}</button>
+</form>
+<ul class="mt-5 space-y-2">
+  {% for list in media_lists %}
+    <li><a href="{% url 'client_list_detail' list.pk %}" class="text-mint hover:underline">{{ list.name }}</a></li>
+  {% empty %}
+    <li class="text-muted">{% translate "Пользовательских списков пока нет." %}</li>
+  {% endfor %}
+</ul>

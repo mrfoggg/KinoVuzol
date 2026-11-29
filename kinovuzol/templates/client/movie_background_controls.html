@@ -1,0 +1,42 @@
+{% load i18n %}
+
+{{ cover_landscapes|json_script:"movie-cover-landscapes" }}
+<input type="hidden" name="primary_landscape" value="{{ primary_landscape }}" data-primary-landscape>
+<div data-background-controls hidden class="flex flex-wrap items-center gap-2 {% if inside_header %}max-w-80{% else %}px-5 pb-4{% endif %}">
+  <div class="flex w-full items-center justify-between gap-2">
+    <div data-cover-menu-frame="background" class="relative size-8 shrink-0">
+      {% include "client/movie_cover_menu.html" with name="background" providers=cover_landscape_providers selected=cover_landscape_provider only %}
+    </div>
+    <div data-background-navigation class="flex grow items-center justify-between gap-2">
+      <button type="button" data-background-step="-1" aria-label="{% translate 'Предыдущий кадр' %}"
+              class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint disabled:opacity-50">
+        <span aria-hidden="true">‹</span>
+      </button>
+      <span data-background-position aria-live="polite" class="text-sm tabular-nums"></span>
+      <button type="button" data-background-step="1" aria-label="{% translate 'Следующий кадр' %}"
+              class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint disabled:opacity-50">
+        <span aria-hidden="true">›</span>
+      </button>
+    </div>
+    <button type="button" data-pin-background title="{% translate 'Сделать основным' %}"
+            class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint disabled:border-mint disabled:text-mint">
+      <span data-pin-label class="sr-only">{% translate "Сделать основным" %}</span>
+      <span data-pinned-label class="sr-only" hidden>{% translate "Основной кадр" %}</span>
+      <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 12 4 4L19 6"/>
+      </svg>
+    </button>
+    {% translate "Галерея горизонтальных изображений" as gallery_label %}
+    <button type="button" data-image-gallery-toggle aria-haspopup="dialog" aria-controls="movie-background-gallery"
+            aria-label="{{ gallery_label }}" title="{{ gallery_label }}"
+            class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint">
+      <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <path d="m21 16-5-5-9 10"/>
+      </svg>
+    </button>
+  </div>
+</div>

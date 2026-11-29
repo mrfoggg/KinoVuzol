@@ -1,0 +1,7 @@
+{% for option in field.options %}
+  <label class="relative cursor-pointer">
+    <input type="radio" name="{{ field.name }}" value="{{ option.code }}" data-provider-choice class="peer sr-only"
+           {% if option.selected %}checked{% endif %}{% if option.default %} data-default-provider{% endif %}>
+    <span class="inline-block rounded border border-edge bg-canvas/85 px-2 py-1 text-xs hover:border-mint peer-checked:border-mint peer-checked:bg-mint peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mint">{{ option.label }}</span>
+  </label>
+{% endfor %}

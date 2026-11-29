@@ -1,0 +1,17 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools-items %}
+  {% for group in hierarchy_bulk_actions %}
+    {% include "unfold/helpers/tab_action.html" with title=group.title action=group link="" %}
+  {% endfor %}
+  {% if imdb_search_actions %}
+    {% include "unfold/helpers/tab_action.html" with title=imdb_search_actions.title action=imdb_search_actions link="" %}
+  {% endif %}
+  {% if full_import_all_providers_action %}
+    {% include "unfold/helpers/tab_action.html" with title=full_import_all_providers_action.title link=full_import_all_providers_action.path action=full_import_all_providers_action %}
+  {% endif %}
+  {% if omdb_bulk_action %}
+    {% include "unfold/helpers/tab_action.html" with title=omdb_bulk_action.title link=omdb_bulk_action.path action=omdb_bulk_action %}
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

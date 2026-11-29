@@ -1,0 +1,52 @@
+{% load i18n %}
+{% if name == "poster" %}
+  {% translate "Провайдеры постера" as provider_label %}
+{% elif name == "logo_images" %}
+  {% translate "Провайдеры логотипа" as provider_label %}
+{% elif name == "credits" %}
+  {% translate "Провайдеры титров" as provider_label %}
+{% elif name == "overview" %}
+  {% translate "Провайдер описания" as provider_label %}
+{% elif name == "background" %}
+  {% translate "Провайдер фона" as provider_label %}
+{% elif name == "title" %}
+  {% translate "Провайдер названия" as provider_label %}
+{% else %}
+  {% blocktranslate trimmed with field_label=field.label asvar provider_label %}Провайдеры поля «{{ field_label }}»{% endblocktranslate %}
+{% endif %}
+
+<div data-cover-menu class="movie-cover-menu">
+  <button type="button" data-cover-menu-toggle aria-expanded="false" aria-controls="movie-cover-menu-{{ name }}"
+          aria-label="{{ provider_label }}" title="{{ provider_label }}"
+          class="movie-cover-menu-toggle">
+    <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 7h16M4 12h16M4 17h16M8 5v4m8 1v4m-6 1v4"/>
+    </svg>
+  </button>
+  <div id="movie-cover-menu-{{ name }}" data-cover-menu-options inert class="movie-cover-menu-panel">
+    <div class="min-h-0 overflow-hidden">
+      <div class="movie-cover-menu-content">
+        {% if name == "overview" or name == "title" %}
+          {% include "client/movie_cover_provider.html" with field=field name=name compact=True only %}
+        {% elif name == "logo_images" %}
+          {% include "client/movie_logo_controls.html" with field=field provider_label=provider_label only %}
+        {% elif name == "background" %}
+          <fieldset class="flex min-w-0 flex-wrap gap-1">
+            <legend class="sr-only">{{ provider_label }}</legend>
+            {% for code, label in providers %}
+              {% include "client/movie_background_provider_option.html" with code=code label=label selected=selected only %}
+            {% endfor %}
+            {% translate "Без фона" as no_background %}
+            {% include "client/movie_background_provider_option.html" with code="" label=no_background selected=selected only %}
+          </fieldset>
+        {% else %}
+          <fieldset class="flex min-w-0 flex-wrap gap-1{% if name == 'episodes' %} justify-end{% endif %}">
+            <legend class="sr-only">{{ provider_label }}</legend>
+            {% include "client/movie_field_provider_choices.html" with field=field only %}
+          </fieldset>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
