@@ -919,6 +919,13 @@ class ViewingAttempt(models.Model):
         ]
 
 
+class ViewingRatingPrompt(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(MediaItem, on_delete=models.CASCADE)
+    season = models.ForeignKey(Season, on_delete=models.SET_NULL, null=True)
+    show = models.ForeignKey(TVShow, on_delete=models.SET_NULL, null=True)
+
+
 class ViewingDecision(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     item = models.ForeignKey(MediaItem, on_delete=models.CASCADE)

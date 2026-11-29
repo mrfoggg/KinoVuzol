@@ -147,6 +147,10 @@
               updateViewing();
             }
           }
+          const ratingPrompt = container.querySelector("[data-viewing-rating-prompt]");
+          if (ratingPrompt) {
+            document.dispatchEvent(new CustomEvent("viewing-rating-prompt", { detail: ratingPrompt }));
+          }
           positionAge = Number(response.headers.get("X-Playback-Age")) || 0;
           syncedAt = performance.now();
           paintPositions();

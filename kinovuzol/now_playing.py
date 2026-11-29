@@ -20,6 +20,7 @@ from integrations.jellyfin_viewing import item_uuid
 from integrations.jellyfin_webhook import playback_number, playback_session_id
 from integrations.models import jellyfin_item_url
 
+from .ratings import pending_rating_prompt
 from .movie_detail import episode_still, gallery_values, prioritized_cards
 
 
@@ -171,6 +172,7 @@ def now_playing(request):
             locked = detail_id == context.get("media_id") or viewing["live_playback"]
             context["detail_viewing"] = viewing
             context["viewing_locked"] = locked
+    context["rating_prompt"] = pending_rating_prompt(request.user)
     response = render(request, "client/now_playing.html", context)
     if snapshot is not None:
         # Возраст позиции считаем по часам сервера, независимо от часов браузера.

@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 
-from catalog.models import JellyfinCard, JellyfinViewingSummary, MediaKind, SiteSettings, ViewingPlan, ViewingStatus
+from catalog.models import JellyfinCard, JellyfinViewingSummary, MediaKind, SiteSettings, ViewingPlan, ViewingRatingPrompt, ViewingStatus
 from catalog.viewing import complete_jellyfin_attempt, record_viewing_status_changes, viewing_state
 
 from .jellyfin_import import JellyfinImportError, jellyfin_items, jellyfin_json, jellyfin_library_item, link_jellyfin_child, save_jellyfin_item
@@ -206,8 +206,18 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
         if completed_item_id is not None:
             # Подтверждённое завершение Jellyfin также закрывает вручную начатую сессию.
             # A confirmed Jellyfin completion also closes a manually started attempt.
-            if completed_item_id in affected:
-                complete_jellyfin_attempt(user, affected[completed_item_id], finished_at, previous)
+            media = affected.get(completed_item_id)
+            if media is not None:
+                completed = complete_jellyfin_attempt(user, media, finished_at, previous) or []
+                parents = {}
+                if items[completed_item_id].kind == MediaKind.EPISODE:
+                    for field, parent in (("season", media.season), ("show", media.season.show)):
+                        if parent.pk in completed or (
+                            previous[parent.pk][0] != ViewingStatus.COMPLETE
+                            and viewing_state(user, parent, summary=False) == ViewingStatus.COMPLETE
+                        ):
+                            parents[field] = parent
+                ViewingRatingPrompt.objects.create(user=user, item_id=completed_item_id, **parents)
         completed_dates = {
             item_id: summary.last_played_at for item_id, summary in summaries.items()
             if summary.last_played_at and (summary.played or summary.play_count)

@@ -674,13 +674,16 @@ def mark_available_episodes_watched(user, media, ended_at, lineage, previous):
 
 def complete_attempt(attempt, *, ended_at=None):
     finish(attempt, Result.COMPLETE, ended_at=ended_at)
+    completed = [attempt.item_id]
     parent = attempt.parent
     while parent and parent.result == Result.ACTIVE and parent.required_items:
         if progress(parent) != len(parent.required_items):
             break
         latest_part = parent.parts.filter(result=Result.COMPLETE).aggregate(latest=Max("ended_at"))["latest"]
         finish(parent, Result.COMPLETE, ended_at=latest_part)
+        completed.append(parent.item_id)
         parent = parent.parent
+    return completed
 
 
 def complete_jellyfin_attempt(user, media, finished_at, previous):
@@ -711,7 +714,8 @@ def complete_jellyfin_attempt(user, media, finished_at, previous):
         if season and episode_id in season.required_items:
             attempt = start(user, media, season, is_rewatch=previous[media.pk][0] in REWATCH_BASE_STATUSES)
     if attempt:
-        complete_attempt(attempt)
+        return complete_attempt(attempt)
+    return []
 
 
 def record_viewing_status_changes(user, media, previous):

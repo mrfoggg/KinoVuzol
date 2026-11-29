@@ -2556,3 +2556,15 @@ msgstr "Average episode rating"
 
 msgid "Средняя оценка сезонов"
 msgstr "Average season rating"
+
+msgid "Оценить эпизод"
+msgstr "Rate the episode"
+
+msgid "Оценить сезон"
+msgstr "Rate the season"
+
+msgid "Оцените просмотренное"
+msgstr "Rate what you watched"
+
+msgid "Пропустить"
+msgstr "Skip"

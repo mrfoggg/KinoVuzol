@@ -1,4 +1,12 @@
 {% load i18n l10n %}
+{% if rating_prompt %}
+  <template data-viewing-rating-prompt="{{ rating_prompt.id }}" data-rating-title="{{ rating_prompt.title }}" data-rating-action="{% url 'client_resolve_rating_prompt' rating_prompt.id %}">
+    {% for row in rating_prompt.ratings %}
+      <span data-rating-id="{{ row.id }}" data-rating-value="{{ row.value|default_if_none:''|unlocalize }}"
+            data-rating-maximum="{{ row.maximum|unlocalize }}" data-rating-step="{{ row.step }}">{{ row.label }}</span>
+    {% endfor %}
+  </template>
+{% endif %}
 {% if detail_viewing %}
   {% translate "Не выбрано" as rewatch_empty_label %}
   <template data-playback-viewing{% if detail_viewing.status_code != "unwatched" %} data-can-reset-viewing{% endif %}{% if detail_viewing.can_rewatch or detail_viewing.rewatch_status %} data-rewatch-controls{% endif %} data-viewing-locked="{{ viewing_locked|yesno:'true,false' }}">
