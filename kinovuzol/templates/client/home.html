@@ -136,7 +136,7 @@
         {% if is_custom_list_catalog %}
           <div class="mb-4 flex flex-wrap items-start gap-3">
             <a href="{% url 'client_lists' %}" class="text-mint hover:underline">{% translate "Все списки" %}</a>
-            {% include "client/media_list_rename.html" with list=current_list only %}
+            {% include "client/media_list_rename.html" with list=current_list csrf_token=csrf_token only %}
           </div>
         {% endif %}
         {% if current_list.description %}

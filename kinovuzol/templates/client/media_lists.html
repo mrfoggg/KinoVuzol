@@ -11,7 +11,7 @@
   {% for list in media_lists %}
     <li class="flex flex-wrap items-start gap-3">
       <a href="{% url 'client_list_detail' list.pk %}" class="min-w-0 break-words text-mint hover:underline">{{ list.name }}</a>
-      {% include "client/media_list_rename.html" with list=list only %}
+      {% include "client/media_list_rename.html" with list=list csrf_token=csrf_token only %}
     </li>
   {% empty %}
     <li class="text-muted">{% translate "Пользовательских списков пока нет." %}</li>
