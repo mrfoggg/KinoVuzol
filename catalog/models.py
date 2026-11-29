@@ -874,8 +874,11 @@ class ViewingStatus(models.TextChoices):
     UNWATCHED = "unwatched", _("Не просмотрено")
     ACTIVE = "active", _("В процессе")
     COMPLETE = "complete", _("Просмотрено")
-    CANCELLED = "cancelled", _("Просмотр отменён")
+    CANCELLED = "cancelled", _("Просмотр прерван")
+    ABANDONED = "abandoned", _("Бросил смотреть")
     REWATCHING = "rewatching", _("Пересматриваю")
+    REWATCH_CANCELLED = "rew_cancel", _("Пересмотр отменён")
+    NO_REWATCH = "no_rewatch", _("Пересмотр не планируется")
     CAUGHT_UP = "caught_up", _("Просмотрены все доступные эпизоды")
 
 
@@ -883,18 +886,28 @@ class ViewingAttempt(models.Model):
     class Result(models.TextChoices):
         ACTIVE = "active", _("В процессе")
         COMPLETE = "complete", _("Просмотрено")
-        CANCELLED = "cancelled", _("Просмотр отменён")
+        CANCELLED = "cancelled", _("Просмотр прерван")
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     item = models.ForeignKey(MediaItem, on_delete=models.CASCADE, related_name="viewing_attempts")
     trakt_history_id = models.PositiveBigIntegerField(null=True)
     parent = models.ForeignKey("self", null=True, on_delete=models.SET_NULL, related_name="parts")
     result = models.CharField(max_length=12, choices=Result.choices, default=Result.ACTIVE)
+    is_rewatch = models.BooleanField(_("Повторный просмотр"), null=True, default=None)
+    rewatch_episode_ids = models.JSONField(default=list)
     started_at = models.DateTimeField(auto_now_add=True)
     ended_at = models.DateTimeField(null=True)
     # Список сохраняется на старте: выход новой серии не меняет уже засчитанный просмотр.
     # Save the list at the start so newly released episodes cannot change a completed viewing.
     required_items = models.JSONField(default=list)
+
+    @property
+    def history_label(self):
+        if self.is_rewatch and self.result == self.Result.CANCELLED:
+            return ViewingStatus.REWATCH_CANCELLED.label
+        if self.is_rewatch and self.result == self.Result.ACTIVE:
+            return ViewingStatus.REWATCHING.label
+        return self.get_result_display()
 
     class Meta:
         constraints = [
@@ -903,6 +916,20 @@ class ViewingAttempt(models.Model):
                 fields=["user", "item"], condition=models.Q(result="active"),
                 name="catalog_one_active_viewing",
             ),
+        ]
+
+
+class ViewingDecision(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(MediaItem, on_delete=models.CASCADE)
+    status = models.CharField(max_length=12, choices=[
+        (status.value, status.label) for status in (ViewingStatus.ABANDONED, ViewingStatus.NO_REWATCH)
+    ], blank=True)
+    decided_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "item"], name="catalog_one_viewing_decision"),
         ]
 
 

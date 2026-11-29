@@ -24,7 +24,7 @@ from catalog.import_notifications import page_refresh_pending, track_import
 from catalog.tasks import queue_trakt_metadata
 from catalog.trakt_import import TraktImportError, import_export, metadata_jobs, read_export
 from catalog.tvdb import artwork_url
-from catalog.viewing import jellyfin_viewings, live_playback_items, partial_playback_items, series_viewing_summaries, status_from_progress, status_with_plan, viewing_plans, viewing_state
+from catalog.viewing import jellyfin_viewings, live_playback_items, partial_playback_items, series_viewing_summaries, status_fields, viewing_decisions, viewing_plans, viewing_state, viewing_statuses
 
 from .catalog_progress import add_catalog_progress
 from .directory import DIRECTORIES, directory_context, directory_merge_action, merge_directory_rows
@@ -195,6 +195,7 @@ def individual_viewing_summaries(user, item_ids):
         histories.setdefault(attempt.item_id, []).append(attempt)
 
     plans = viewing_plans(user, item_ids)
+    decisions = viewing_decisions(user, item_ids)
     imported = jellyfin_viewings(user, item_ids)
     live = live_playback_items(user, item_ids)
     partial = partial_playback_items(user, item_ids)
@@ -207,13 +208,16 @@ def individual_viewing_summaries(user, item_ids):
         imported_count, imported_date = imported.get(item_id, (0, None))
         completed = max(len(finished), imported_count)
         active = active or (item_id in partial and not completed and not cancelled)
-        status = status_from_progress(active, completed, cancelled, 0, 0, 0, True, is_container=False)
-        status = status_with_plan(status, plans.get(item_id), has_active=active)
+        latest_attempt = next((attempt for attempt in attempts if attempt.result == result.ACTIVE), None)
+        status, second = viewing_statuses(
+            active=active, latest=latest_attempt or (attempts[0] if attempts else None),
+            completed=completed, plan=plans.get(item_id), decision=decisions.get(item_id),
+            imported_date=imported_date,
+        )
         latest = next((attempt.ended_at for attempt in finished if attempt.ended_at), None)
         latest = max(filter(None, (latest, imported_date)), default=None)
         summaries[item_id] = {
-            "status": status.label,
-            "status_code": status.value,
+            **status_fields(status, second),
             "completed": completed,
             "last_watched": timezone.localtime(latest, ZoneInfo("Europe/Kyiv")).date() if latest else None,
         }
@@ -400,7 +404,12 @@ def catalog_context(request, section, settings, catalog_page, load_rows, *, extr
     if section == "client_watchlist":
         visible_statuses = {ViewingStatus.PLAN_WATCH, ViewingStatus.PLAN_REWATCH}
     if visible_statuses:
-        rows = [row for row in rows if (row["viewing"] or {}).get("status_code") in visible_statuses]
+        rows = [
+            row for row in rows
+            if visible_statuses.intersection(
+                (row["viewing"] or {}).get(field) for field in ("status_code", "rewatch_status_code")
+            )
+        ]
     context.update(status_choices=ViewingStatus.choices, selected_statuses=selected)
     maximum, _places = rating_limits(settings.rating_scale)
     rating_filter = SeriesRatingFilter(request.GET, maximum=maximum, include_tmdb=include_tmdb)

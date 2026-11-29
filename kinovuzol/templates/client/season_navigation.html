@@ -10,7 +10,7 @@
            class="inline-flex min-h-9 flex-col gap-0.5 rounded-lg border border-edge bg-canvas/75 px-3 py-1.5 text-sm font-medium whitespace-nowrap hover:border-mint aria-[current=page]:border-mint aria-[current=page]:text-mint">
           <span>{{ season.label }}{% if season.year %}&nbsp;({{ season.year|unlocalize }}){% endif %}</span>
           <span class="text-xs">
-            <span class="text-mint" title="{% translate 'Статус просмотра' %}"><span class="sr-only">{% translate "Статус просмотра" %} </span>{{ season.viewing_status }}</span>
+            <span class="text-mint" title="{% translate 'Статус просмотра' %}"><span class="sr-only">{% translate "Статус просмотра" %} </span>{{ season.viewing_status }}{% if season.rewatch_status %} · {{ season.rewatch_status }}{% endif %}</span>
             <span aria-hidden="true"> · </span>
             <span class="text-muted" title="{% translate 'Статус производства' %}"><span class="sr-only">{% translate "Статус производства" %} </span>{{ season.production_status }}</span>
           </span>

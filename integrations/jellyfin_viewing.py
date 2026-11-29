@@ -6,8 +6,8 @@ from django.db import transaction
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 
-from catalog.models import JellyfinCard, JellyfinViewingSummary, MediaKind, SiteSettings
-from catalog.viewing import record_viewing_status_changes, viewing_state
+from catalog.models import JellyfinCard, JellyfinViewingSummary, MediaKind, SiteSettings, ViewingPlan, ViewingStatus
+from catalog.viewing import complete_jellyfin_attempt, record_viewing_status_changes, viewing_state
 
 from .jellyfin_import import JellyfinImportError, jellyfin_items, jellyfin_json, jellyfin_library_item, link_jellyfin_child, save_jellyfin_item
 
@@ -141,6 +141,7 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
         summaries = {}
         items = {}
         stopped_item_id = None
+        completed_item_id = None
         cards = JellyfinCard.objects.filter(pk__in=snapshots).select_related(
             "item__movie", "item__episode__season__show",
         ).order_by("pk")
@@ -177,12 +178,13 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
                 summary.play_count = max(summary.play_count, int(summary.played)) + 1
                 summary.played = True
                 summary.last_played_at = finished_at
+                completed_item_id = stopped_item_id
         previously_watched = set(JellyfinViewingSummary.objects.filter(
             user=user, profile_id=profile_id, item_id__in=summaries,
         ).exclude(played=False, play_count=0).values_list("item_id", flat=True))
         affected = {}
         for item_id, summary in summaries.items():
-            if (item_id in previously_watched) == bool(summary.played or summary.play_count):
+            if item_id != completed_item_id and (item_id in previously_watched) == bool(summary.played or summary.play_count):
                 continue
             item = items[item_id]
             media = getattr(item, item.kind, None)
@@ -192,11 +194,23 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
             if item.kind == MediaKind.EPISODE:
                 affected[media.season_id] = media.season
                 affected[media.season.show_id] = media.season.show
-        previous = {pk: viewing_state(user, media, summary=False) for pk, media in affected.items()}
+        previous = {
+            pk: viewing_state(user, media, summary=False, include_rewatch=True)
+            for pk, media in affected.items()
+        }
         JellyfinViewingSummary.objects.bulk_create(
             summaries.values(), update_conflicts=True, batch_size=500,
             unique_fields=["user", "item", "profile_id"],
             update_fields=["played", "play_count", "last_played_at", "position_ticks"],
         )
+        if completed_item_id is not None:
+            # Подтверждённое завершение Jellyfin также закрывает вручную начатую сессию.
+            # A confirmed Jellyfin completion also closes a manually started attempt.
+            if completed_item_id in affected:
+                complete_jellyfin_attempt(user, affected[completed_item_id], finished_at, previous)
+            ViewingPlan.objects.filter(
+                user=user, item_id=completed_item_id, added_at__lte=finished_at,
+                status__in=(ViewingStatus.PLAN_WATCH, ViewingStatus.PLAN_REWATCH),
+            ).delete()
         record_viewing_status_changes(user, affected.values(), previous)
     return len(summaries)

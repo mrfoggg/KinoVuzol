@@ -1,17 +1,38 @@
 {% load i18n %}
 {% if viewing.cancel_only %}
-  <option value="cancel">{% translate "Отменить текущий просмотр" %}</option>
+  <option value="cancel">{% if viewing.rewatch_status_code == "rewatching" %}{% translate "Отменить пересмотр" %}{% else %}{% translate "Прервать просмотр" %}{% endif %}</option>
+  {% if viewing.can_abandon %}
+    <option value="abandon">{% translate "Бросил смотреть" %}</option>
+  {% endif %}
+  {% if not viewing.is_container %}
+    <option value="complete">{% translate "Отметить просмотренным" %}</option>
+  {% elif not viewing.has_active and viewing.available %}
+    <option value="start">{% translate "Начать новый просмотр" %}</option>
+  {% endif %}
 {% else %}
-  <option value="plan_watch"{% if viewing.unavailable.plan_watch %} disabled{% endif %}>{% translate "Посмотреть" %}{% if viewing.unavailable.plan_watch %} — {{ viewing.unavailable.plan_watch }}{% endif %}</option>
-  <option value="plan_rewatch"{% if viewing.unavailable.plan_rewatch %} disabled{% endif %}>{% translate "Пересмотреть" %}{% if viewing.unavailable.plan_rewatch %} — {{ viewing.unavailable.plan_rewatch }}{% endif %}</option>
-  {% if viewing.is_container %}
-    <option value="start"{% if viewing.active or not viewing.available %} disabled{% endif %}>{% translate "Начать новый просмотр" %}</option>
-    <option value="resume"{% if not viewing.cancelled %} disabled{% endif %}>{% translate "Возобновить просмотр" %}</option>
-    <option value="cancel"{% if not viewing.active %} disabled{% endif %}>{% translate "Отменить текущий просмотр" %}</option>
-    <option value="clear_plan"{% if not viewing.plan %} disabled{% endif %}>{% translate "Снять план просмотра" %}</option>
+  {% if viewing.can_rewatch %}
+    <option value="plan_rewatch">{% translate "Пересмотреть" %}</option>
+    <option value="start">{% translate "Начать пересмотр" %}</option>
+    {% if viewing.rewatch_status_code != "no_rewatch" %}
+      <option value="skip_rewatch">{% translate "Пересмотр не планируется" %}</option>
+    {% endif %}
+    {% if viewing.rewatch_status %}
+      <option value="reset_rewatch">{% translate "Решение о пересмотре не принято" %}</option>
+    {% endif %}
   {% else %}
-    <option value="cancel"{% if viewing.unavailable.cancel %} disabled{% endif %}>{% translate "Отменить текущий просмотр" %}{% if viewing.unavailable.cancel %} — {{ viewing.unavailable.cancel }}{% endif %}</option>
-    <option value="set_unwatched"{% if viewing.unavailable.set_unwatched %} disabled{% endif %}>{% translate "Не просмотрено" %}{% if viewing.unavailable.set_unwatched %} — {{ viewing.unavailable.set_unwatched }}{% endif %}</option>
-    <option value="set_watched"{% if viewing.unavailable.set_watched %} disabled{% endif %}>{% translate "Просмотрено" %}{% if viewing.unavailable.set_watched %} — {{ viewing.unavailable.set_watched }}{% endif %}</option>
+    <option value="plan_watch"{% if viewing.unavailable.plan_watch %} disabled{% endif %}>{% translate "Посмотреть" %}</option>
+    <option value="start"{% if viewing.is_container and not viewing.available %} disabled{% endif %}>{% translate "Начать новый просмотр" %}</option>
+    {% if viewing.can_abandon and viewing.status_code != "abandoned" %}
+      <option value="abandon">{% translate "Бросил смотреть" %}</option>
+    {% endif %}
+    {% if not viewing.is_container %}
+      <option value="complete">{% translate "Отметить просмотренным" %}</option>
+    {% endif %}
+  {% endif %}
+  {% if viewing.cancelled %}
+    <option value="resume">{% translate "Возобновить просмотр" %}</option>
+  {% endif %}
+  {% if viewing.plan %}
+    <option value="clear_plan">{% translate "Снять план просмотра" %}</option>
   {% endif %}
 {% endif %}

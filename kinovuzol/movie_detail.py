@@ -336,16 +336,20 @@ def season_navigation(show, user, provider_order, *, current=None, current_viewi
             production_status = _("Завершён")
         else:
             production_status = _("Неизвестно")
-        viewing_status = (
-            current_viewing if other.pk == current and current_viewing is not None
-            else viewing_state(user, other, summary=False).label
-        )
+        if other.pk == current and current_viewing is not None:
+            viewing_status = current_viewing["status"]
+            rewatch_status = current_viewing["rewatch_status"]
+        else:
+            status, rewatch = viewing_state(user, other, summary=False, include_rewatch=True)
+            viewing_status = status.label
+            rewatch_status = rewatch.label if rewatch else None
         navigation.append({
             "label": str(other),
             "year": premiere.year if premiere else None,
             "url": reverse("client_season_detail", args=[other.pk]),
             "current": other.pk == current,
             "viewing_status": viewing_status,
+            "rewatch_status": rewatch_status,
             "production_status": production_status,
         })
     return navigation
@@ -707,7 +711,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             messages.error(request, gettext("Недопустимое действие просмотра."))
         else:
             try:
-                update_viewing(request.user, media, operation, priority=priority, client=True)
+                update_viewing(request.user, media, operation, priority=priority)
             except ViewingPlaybackActive:
                 messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
             except ViewingActionUnavailable as error:
@@ -1040,7 +1044,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     if is_season or is_series:
         seasons = season_navigation(
             media.show if is_season else media, request.user, settings.tv_provider_priority,
-            current=media.pk if is_season else None, current_viewing=viewing["status"] if is_season else None,
+            current=media.pk if is_season else None, current_viewing=viewing if is_season else None,
         )
     is_fragment = (
         request.method == "GET" and request.headers.get("X-Media-Detail-Fragment") == "1"

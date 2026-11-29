@@ -265,13 +265,16 @@ class MediaViewingStatusFilter(admin.SimpleListFilter):
                 )
             }
             summaries.update(series_viewing_summaries(request.user, cards, SiteSettings.get_solo().tv_provider_priority))
-        matches = [item_id for item_id, summary in summaries.items() if summary["status_code"] == status]
+        matches = [item_id for item_id, summary in summaries.items() if status in {summary["status_code"], summary["rewatch_status_code"]}]
         # Статус сезона учитывает доступные эпизоды и состояние сериала, как на клиентской странице.
         # Season status accounts for available episodes and the series state, as on the client page.
         seasons = Season.objects.filter(pk__in=item_ids[MediaKind.SEASON]).select_related("show").prefetch_related(
             tv_cards_by_priority("show__provider_cards"),
         )
-        matches.extend(season.pk for season in seasons if viewing_state(request.user, season, summary=False) == status)
+        for season in seasons:
+            state = viewing_state(request.user, season)
+            if status in {state["status_code"], state["rewatch_status_code"]}:
+                matches.append(season.pk)
         return queryset.filter(pk__in=matches)
 
 

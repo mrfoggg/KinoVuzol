@@ -4,7 +4,7 @@
 {% block content %}
   <a href="{{ change_url }}" class="text-primary-600 dark:text-primary-400">{{ media }}</a>
   <dl class="my-4 grid grid-cols-2 gap-2">
-    <dt>{% translate "Статус просмотра" %}</dt><dd>{{ state.status }}</dd>
+    <dt>{% translate "Статус просмотра" %}</dt><dd>{{ state.status }}{% if state.rewatch_status %} · {{ state.rewatch_status }}{% endif %}</dd>
     <dt>{% translate "Всего просмотров" %}</dt><dd>{{ state.completed }}</dd>
     {% if state.first_viewing and state.last_watched %}
       <dt>{% translate "Последний просмотр" %}</dt><dd>{{ state.last_watched }}</dd>
@@ -26,28 +26,10 @@
   {% if can_update %}
     <form method="post" class="mb-4 flex flex-wrap gap-2">
       {% csrf_token %}
-      {% if not state.active %}
-        {% if state.plan != "plan_watch" %}
-          <button class="{{ form_classes.button }}" name="operation" value="plan_watch"{% if state.unavailable.plan_watch %} disabled title="{{ state.unavailable.plan_watch }}"{% endif %}>{% translate "Посмотреть" %}</button>
-        {% endif %}
-        {% if state.plan != "plan_rewatch" %}
-          <button class="{{ form_classes.button }}" name="operation" value="plan_rewatch"{% if state.unavailable.plan_rewatch %} disabled title="{{ state.unavailable.plan_rewatch }}"{% endif %}>{% translate "Пересмотреть" %}</button>
-        {% endif %}
-        {% if state.plan %}
-          <button class="{{ form_classes.button }}" name="operation" value="clear_plan">{% translate "Снять план просмотра" %}</button>
-        {% endif %}
-      {% endif %}
-      {% if state.active %}
-        <button class="{{ form_classes.button }}" name="operation" value="cancel">{% translate "Отменить текущий просмотр" %}</button>
-      {% elif is_container and state.available %}
-        <button class="{{ form_classes.button }}" name="operation" value="start">{% translate "Начать новый просмотр" %}</button>
-        {% if state.cancelled %}
-          <button class="{{ form_classes.button }}" name="operation" value="resume">{% translate "Возобновить просмотр" %}</button>
-        {% endif %}
-      {% endif %}
-      {% if not is_container %}
-        <button class="{{ form_classes.button }}" name="operation" value="complete">{% translate "Отметить просмотренным" %}</button>
-      {% endif %}
+      <select name="operation" aria-label="{% translate 'Действие просмотра' %}" class="{{ form_classes.text_input }}">
+        {% include "client/viewing_options.html" with viewing=state only %}
+      </select>
+      <button class="{{ form_classes.button }}" type="submit">{% translate "Сохранить" %}</button>
     </form>
   {% endif %}
   {% if children %}
@@ -66,7 +48,7 @@
       </li>
     {% endif %}
     {% for attempt in state.history %}
-      <li>KinoVuzol · {{ attempt.started_at }}{% if attempt.ended_at %} – {{ attempt.ended_at }}{% endif %} · {{ attempt.get_result_display }}</li>
+      <li>KinoVuzol · {{ attempt.started_at }}{% if attempt.ended_at %} – {{ attempt.ended_at }}{% endif %} · {{ attempt.history_label }}</li>
     {% empty %}
       {% if not state.jellyfin_history.0 %}<li>—</li>{% endif %}
     {% endfor %}

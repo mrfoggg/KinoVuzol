@@ -2433,3 +2433,75 @@ msgstr "No recently added titles yet."
 
 msgid "Переименовать"
 msgstr "Rename"
+
+msgid "Просмотр прерван"
+msgstr "Viewing interrupted"
+
+msgid "Бросил смотреть"
+msgstr "Dropped"
+
+msgid "Пересмотр отменён"
+msgstr "Rewatch cancelled"
+
+msgid "Пересмотр не планируется"
+msgstr "No rewatch planned"
+
+msgid "Повторный просмотр"
+msgstr "Rewatch"
+
+msgid "Отменить пересмотр"
+msgstr "Cancel rewatch"
+
+msgid "Прервать просмотр"
+msgstr "Interrupt viewing"
+
+msgid "Начать пересмотр"
+msgstr "Start rewatch"
+
+msgid "Решение о пересмотре не принято"
+msgstr "Rewatch undecided"
+
+msgid "Повторный просмотр начат и ещё не завершён."
+msgstr "The rewatch has started and is still in progress."
+
+msgid "Первый просмотр завершён."
+msgstr "The first viewing is complete."
+
+msgid "Первый просмотр остановлен. Его можно возобновить."
+msgstr "The first viewing was interrupted and can be resumed."
+
+msgid "Первый просмотр прервали и решили не досматривать."
+msgstr "You stopped the first viewing and decided not to finish it."
+
+msgid "Повторный просмотр прерван. Завершённые просмотры сохранены."
+msgstr "The rewatch was interrupted. Completed viewings are still in your history."
+
+msgid "Вы решили больше не пересматривать. Если решения пока нет, второй статус не отображается."
+msgstr "You decided not to rewatch. If you haven't decided yet, the second status is hidden."
+
+msgid "Это действие доступно для начатого первого просмотра."
+msgstr "This action is available after you start your first viewing."
+
+msgid "Нет доступных эпизодов."
+msgstr "No episodes are available."
+
+msgid "Нет прерванного просмотра."
+msgstr "There is no interrupted viewing."
+
+msgid "Все вышедшие эпизоды просмотрены. Можно запланировать или начать пересмотр."
+msgstr "You’ve watched every episode released so far. You can plan or start a rewatch."
+
+msgid "Основной статус"
+msgstr "Primary status"
+
+msgid "Статус пересмотра"
+msgstr "Rewatch status"
+
+msgid "Статус пересмотра появляется рядом с основным статусом после первого просмотра или когда просмотрены все доступные эпизоды. Уже начатый пересмотр продолжается и после выхода новых эпизодов."
+msgstr "The rewatch status appears next to the primary status after the first viewing or once you’ve watched all available episodes. A rewatch in progress continues when new episodes are released."
+
+msgid "У планов «Посмотреть» и «Пересмотреть» можно выбрать низкий, обычный или высокий приоритет. Он действует до начала запланированного просмотра."
+msgstr "You can set a low, normal, or high priority for plans to watch or rewatch. The priority applies until the planned viewing starts."
+
+msgid "Просмотр ещё не начинали."
+msgstr "You haven’t started watching yet."

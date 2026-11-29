@@ -2,7 +2,7 @@
 <dl class="mt-2 flex flex-col gap-1 text-xs text-muted">
   <div>
     <dt class="sr-only">{% translate "Статус просмотра" %}</dt>
-    <dd class="font-medium text-ink">{{ series.viewing.status }}</dd>
+    <dd class="font-medium text-ink">{{ series.viewing.status }}{% if series.viewing.rewatch_status %} · {{ series.viewing.rewatch_status }}{% endif %}</dd>
   </div>
   <div>
     <dt class="inline">{% translate "Последний просмотр" %} ·</dt>

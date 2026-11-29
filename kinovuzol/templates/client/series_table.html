@@ -75,7 +75,7 @@
           {% if is_viewing_history %}
             <td class="px-3 py-2 whitespace-nowrap">{% if series.watched_at %}<time datetime="{{ series.watched_at|timezone:"Europe/Kyiv"|date:'c' }}">{{ series.watched_at|timezone:"Europe/Kyiv"|date:"SHORT_DATETIME_FORMAT" }}</time>{% else %}—{% endif %}</td>
           {% else %}
-            <td class="px-3 py-2">{{ series.viewing.status }}</td>
+            <td class="px-3 py-2">{{ series.viewing.status }}{% if series.viewing.rewatch_status %} · {{ series.viewing.rewatch_status }}{% endif %}</td>
             <td class="px-3 py-2 whitespace-nowrap">{{ series.viewing.last_watched|date:"SHORT_DATE_FORMAT"|default:"—" }}</td>
             <td class="px-3 py-2 text-end tabular-nums">{{ series.viewing.completed }}</td>
           {% endif %}

@@ -1,7 +1,7 @@
 {% load i18n l10n %}
 {% if detail_viewing %}
   <template data-playback-viewing data-viewing-locked="{{ viewing_locked|yesno:'true,false' }}">
-    <span data-viewing-status>{{ detail_viewing.status }}</span>
+    <span data-viewing-status>{{ detail_viewing.status }}{% if detail_viewing.rewatch_status %} · {{ detail_viewing.rewatch_status }}{% endif %}</span>
     <span data-viewing-count>{{ detail_viewing.completed }}</span>
     <span data-viewing-date>{{ detail_viewing.last_watched|date:"SHORT_DATE_FORMAT" }}</span>
     <select data-viewing-options>

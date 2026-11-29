@@ -5,7 +5,7 @@
     <div>
       <dt class="text-sm text-muted">{% translate "Статус просмотра" %}</dt>
       <dd class="flex flex-wrap items-center gap-2 font-semibold text-mint">
-        <span data-viewing-status>{{ viewing.status }}</span>
+        <span data-viewing-status>{{ viewing.status }}{% if viewing.rewatch_status %} · {{ viewing.rewatch_status }}{% endif %}</span>
         {% if can_edit_viewing %}
           <button type="button" data-viewing-dialog-toggle aria-haspopup="dialog" aria-controls="viewing-status-dialog"
                   aria-label="{% translate 'Изменить статус просмотра' %}"
@@ -54,43 +54,72 @@
         <button type="submit" name="action" value="update_viewing"
                 class="justify-self-end rounded-lg border border-edge px-3 py-1 text-mint hover:border-mint">{% translate "Сохранить" %}</button>
       </fieldset>
-      {% if viewing.is_container %}
-        <p class="mt-4 text-muted">{% translate "Статус просмотра сериала и сезона учитывает прогресс эпизодов." %}</p>
-      {% else %}
-        <details class="mt-4 border-t border-edge pt-3">
-          <summary class="w-fit cursor-pointer font-medium text-mint">{% translate "Что означают статусы?" %}</summary>
-          <dl class="mt-3 grid gap-3">
-            <div>
-              <dt class="font-medium">{% translate "Не просмотрено" %}</dt>
-              <dd class="text-muted">{% translate "Завершённых просмотров ещё нет. Выберите этот статус, чтобы убрать план первого просмотра." %}</dd>
-            </div>
-            <div>
-              <dt class="font-medium">{% translate "Посмотреть" %}</dt>
-              <dd class="text-muted">{% translate "Запланирован первый просмотр." %}</dd>
-            </div>
-            <div>
-              <dt class="font-medium">{% translate "Пересмотреть" %}</dt>
-              <dd class="text-muted">{% translate "Запланирован повторный просмотр." %}</dd>
-            </div>
-            <div>
-              <dt class="font-medium">{% translate "В процессе" %}</dt>
-              <dd class="text-muted">{% translate "Первый просмотр начат и ещё не завершён." %}</dd>
-            </div>
-            <div>
-              <dt class="font-medium">{% translate "Пересматриваю" %}</dt>
-              <dd class="text-muted">{% translate "Jellyfin воспроизводит то, что вы уже смотрели." %}</dd>
-            </div>
-            <div>
-              <dt class="font-medium">{% translate "Просмотрено" %}</dt>
-              <dd class="text-muted">{% translate "Есть завершённый просмотр. Если был запланирован пересмотр, выбор этого статуса уберёт план и сохранит историю." %}</dd>
-            </div>
-            <div>
-              <dt class="font-medium">{% translate "Просмотр отменён" %}</dt>
-              <dd class="text-muted">{% translate "Начатый просмотр был отменён." %}</dd>
-            </div>
-          </dl>
-        </details>
-      {% endif %}
+      <details class="mt-4 border-t border-edge pt-3">
+        <summary class="w-fit cursor-pointer font-medium text-mint">{% translate "Что означают статусы?" %}</summary>
+        <div class="mt-3 grid gap-3">
+          <section class="rounded-lg border border-edge bg-canvas p-3">
+            <h3 class="font-semibold text-mint">{% translate "Основной статус" %}</h3>
+            <dl class="mt-3 grid gap-3">
+              <div>
+                <dt class="font-medium">{% translate "Не просмотрено" %}</dt>
+                <dd class="text-muted">{% translate "Просмотр ещё не начинали." %}</dd>
+              </div>
+              <div>
+                <dt class="font-medium">{% translate "Посмотреть" %}</dt>
+                <dd class="text-muted">{% translate "Запланирован первый просмотр." %}</dd>
+              </div>
+              <div>
+                <dt class="font-medium">{% translate "В процессе" %}</dt>
+                <dd class="text-muted">{% translate "Первый просмотр начат и ещё не завершён." %}</dd>
+              </div>
+              <div>
+                <dt class="font-medium">{% translate "Просмотрено" %}</dt>
+                <dd class="text-muted">{% translate "Первый просмотр завершён." %}</dd>
+              </div>
+              {% if viewing.is_container %}
+                <div>
+                  <dt class="font-medium">{% translate "Просмотрены все доступные эпизоды" %}</dt>
+                  <dd class="text-muted">{% translate "Все вышедшие эпизоды просмотрены. Можно запланировать или начать пересмотр." %}</dd>
+                </div>
+              {% endif %}
+              <div>
+                <dt class="font-medium">{% translate "Просмотр прерван" %}</dt>
+                <dd class="text-muted">{% translate "Первый просмотр остановлен. Его можно возобновить." %}</dd>
+              </div>
+              <div>
+                <dt class="font-medium">{% translate "Бросил смотреть" %}</dt>
+                <dd class="text-muted">{% translate "Первый просмотр прервали и решили не досматривать." %}</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="rounded-lg border border-edge bg-canvas p-3">
+            <h3 class="font-semibold text-mint">{% translate "Статус пересмотра" %}</h3>
+            <p class="mt-1 text-muted">{% translate "Статус пересмотра появляется рядом с основным статусом после первого просмотра или когда просмотрены все доступные эпизоды. Уже начатый пересмотр продолжается и после выхода новых эпизодов." %}</p>
+            <dl class="mt-3 grid gap-3">
+              <div>
+                <dt class="font-medium">{% translate "Пересмотреть" %}</dt>
+                <dd class="text-muted">{% translate "Запланирован повторный просмотр." %}</dd>
+              </div>
+              <div>
+                <dt class="font-medium">{% translate "Пересматриваю" %}</dt>
+                <dd class="text-muted">{% translate "Повторный просмотр начат и ещё не завершён." %}</dd>
+              </div>
+              <div>
+                <dt class="font-medium">{% translate "Пересмотр отменён" %}</dt>
+                <dd class="text-muted">{% translate "Повторный просмотр прерван. Завершённые просмотры сохранены." %}</dd>
+              </div>
+              <div>
+                <dt class="font-medium">{% translate "Пересмотр не планируется" %}</dt>
+                <dd class="text-muted">{% translate "Вы решили больше не пересматривать. Если решения пока нет, второй статус не отображается." %}</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="rounded-lg border border-edge bg-canvas p-3">
+            <h3 class="font-semibold text-mint">{% translate "Приоритет плана" %}</h3>
+            <p class="mt-1 text-muted">{% translate "У планов «Посмотреть» и «Пересмотреть» можно выбрать низкий, обычный или высокий приоритет. Он действует до начала запланированного просмотра." %}</p>
+          </section>
+        </div>
+      </details>
     </dialog>
   {% endif %}
   {% if ratings %}
