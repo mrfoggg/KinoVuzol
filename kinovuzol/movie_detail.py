@@ -443,8 +443,16 @@ def episode_source_links(episode, imdb_ids):
 def season_episodes(season, user, settings, language):
     episodes = list(Episode.objects.filter(season=season).order_by("number").prefetch_related(
         "provider_cards__translations", "item__jellyfin_cards",
-    ).select_related("item__trakt_card"))
+    ).select_related("item__trakt_card", "item__imdb_card"))
     item_ids = [episode.pk for episode in episodes]
+    personal = dict(UserRating.objects.filter(user=user, item_id__in=item_ids).values_list("item_id", "value"))
+    maximum, places = rating_limits(settings.rating_scale)
+    cards_by_episode = {
+        episode.pk: prioritized_cards(episode.provider_cards.all(), settings.tv_provider_priority)
+        for episode in episodes
+    }
+    imdb_ids = {episode.pk: imdb_ids_for(episode.item, cards_by_episode[episode.pk]) for episode in episodes}
+    imdb_ratings = IMDbRating.objects.in_bulk({imdb_id for ids in imdb_ids.values() for imdb_id in ids})
     summaries = individual_viewing_summaries(user, item_ids)
     progress = catalog_progress(user, item_ids, settings)
     by_provider = {}
@@ -455,6 +463,17 @@ def season_episodes(season, user, settings, language):
         trakt = getattr(episode.item, "trakt_card", None)
         shared = {
             "number_label": number_label,
+            "item_id": episode.pk,
+            "personal_rating": display_rating(personal.get(episode.pk), settings.rating_scale),
+            "rating_maximum": maximum,
+            "rating_step": "0.1" if places else "1",
+            "imdb_rating": next((
+                imdb_ratings[imdb_id].average_rating for imdb_id in imdb_ids[episode.pk] if imdb_id in imdb_ratings
+            ), None),
+            "tmdb_rating": next((
+                card.vote_average for card in cards_by_episode[episode.pk]
+                if card.provider == MetadataProvider.TMDB and card.vote_average
+            ), None),
             "detail_url": reverse("client_episode_detail", args=[episode.pk], query={"from_season": "1"}),
             "viewing": summaries[episode.pk],
             "watch_progress": progress.get(episode.pk),
@@ -467,7 +486,7 @@ def season_episodes(season, user, settings, language):
             "title": (jellyfin_card.title if jellyfin_card else "") or (trakt.title if trakt else "") or number_label,
             "overview": jellyfin_card.overview if jellyfin_card else "",
         })
-        for card in episode.provider_cards.all():
+        for card in cards_by_episode[episode.pk]:
             values = translated_values(card, language, ("title", "overview"))
             still = episode_still(card, "w300")
             by_provider.setdefault(card.provider, []).append({

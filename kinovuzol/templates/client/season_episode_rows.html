@@ -31,6 +31,15 @@
             {% if episode.air_date %}{% if episode.title != episode.number_label %} · {% endif %}{{ episode.air_date|date:"SHORT_DATE_FORMAT" }}{% endif %}
             {% if episode.runtime is not None and episode.runtime %}{% if episode.title != episode.number_label or episode.air_date %} · {% endif %}{% blocktranslate with runtime=episode.runtime %}{{ runtime }} мин{% endblocktranslate %}{% endif %}
           </p>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-sm tabular-nums">
+            {% include "client/series_personal_rating.html" with series=episode only %}
+            {% if episode.imdb_rating is not None %}
+              <span class="rounded-md border border-edge px-2 py-0.5">IMDb {{ episode.imdb_rating|floatformat:"-1" }}/10</span>
+            {% endif %}
+            {% if episode.tmdb_rating is not None %}
+              <span class="rounded-md border border-edge px-2 py-0.5">TMDB {{ episode.tmdb_rating|floatformat:"-2" }}/10</span>
+            {% endif %}
+          </div>
           {% if episode.overview %}<p class="mt-2 break-words text-sm">{{ episode.overview }}</p>{% endif %}
           {% include "client/series_viewing.html" with series=episode only %}
         </div>
