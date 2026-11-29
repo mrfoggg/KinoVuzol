@@ -313,8 +313,20 @@ def series_background_for_season(show, user, provider_order):
     return background[1]["thumbnail"] if background else ""
 
 
-def season_navigation(show, user, provider_order, *, current=None, current_viewing=None):
+def season_navigation(show, user, settings, *, current=None, current_viewing=None):
+    provider_order = settings.tv_provider_priority
     seasons = show.seasons.order_by("number").prefetch_related("provider_cards", "episodes__provider_cards")
+    season_ids = [season.pk for season in seasons]
+    personal = UserRating.objects.filter(user=user)
+    own_ratings = dict(personal.filter(item_id__in=season_ids).values_list("item_id", "value"))
+    episode_averages = dict(
+        personal.filter(item__episode__season_id__in=season_ids).order_by()
+        .values("item__episode__season_id").annotate(average=Avg("value"))
+        .values_list("item__episode__season_id", "average")
+    )
+    imdb_ratings = season_imdb_averages(season_ids, provider_order)
+    tmdb_ratings = season_tmdb_ratings(season_ids)
+    maximum, places = rating_limits(settings.rating_scale)
     rank = {code: index for index, code in enumerate(provider_order)}
     today = timezone.localdate(timezone=ZoneInfo("Europe/Kyiv"))
     navigation = []
@@ -345,6 +357,13 @@ def season_navigation(show, user, provider_order, *, current=None, current_viewi
             viewing_status = status.label
             rewatch_status = rewatch.label if rewatch else None
         navigation.append({
+            "item_id": other.pk,
+            "personal_rating": display_rating(own_ratings.get(other.pk), settings.rating_scale),
+            "rating_maximum": maximum,
+            "rating_step": "0.1" if places else "1",
+            "episode_average": display_rating(episode_averages.get(other.pk), settings.rating_scale, decimal_places=1),
+            "imdb_rating": imdb_ratings.get(other.pk),
+            "tmdb_rating": tmdb_ratings.get(other.pk),
             "label": str(other),
             "year": premiere.year if premiere else None,
             "url": reverse("client_season_detail", args=[other.pk]),
@@ -1119,7 +1138,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     seasons = []
     if is_season or is_series:
         seasons = season_navigation(
-            media.show if is_season else media, request.user, settings.tv_provider_priority,
+            media.show if is_season else media, request.user, settings,
             current=media.pk if is_season else None, current_viewing=viewing if is_season else None,
         )
     is_fragment = (

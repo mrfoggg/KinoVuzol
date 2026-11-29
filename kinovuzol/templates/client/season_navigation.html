@@ -5,9 +5,9 @@
   <h2 class="mb-2 text-sm font-semibold text-muted">{{ seasons_label }}</h2>
   <ul class="flex gap-2 overflow-x-auto p-1">
     {% for season in seasons %}
-      <li class="shrink-0">
-        <a data-banner-badge href="{{ season.url }}"{% if season.current %} aria-current="page"{% endif %}
-           class="inline-flex min-h-9 flex-col gap-0.5 rounded-lg border border-edge bg-canvas/75 px-3 py-1.5 text-sm font-medium whitespace-nowrap hover:border-mint aria-[current=page]:border-mint aria-[current=page]:text-mint">
+      <li data-banner-badge class="shrink-0 rounded-lg border border-edge bg-canvas/75 px-3 py-1.5">
+        <a href="{{ season.url }}"{% if season.current %} aria-current="page"{% endif %}
+           class="inline-flex min-h-9 flex-col gap-0.5 text-sm font-medium whitespace-nowrap hover:text-mint hover:underline aria-[current=page]:text-mint">
           <span>{{ season.label }}{% if season.year %}&nbsp;({{ season.year|unlocalize }}){% endif %}</span>
           <span class="text-xs">
             <span class="text-mint" title="{% translate 'Статус просмотра' %}"><span class="sr-only">{% translate "Статус просмотра" %} </span>{{ season.viewing_status }}{% if season.rewatch_status %} · {{ season.rewatch_status }}{% endif %}</span>
@@ -15,6 +15,21 @@
             <span class="text-muted" title="{% translate 'Статус производства' %}"><span class="sr-only">{% translate "Статус производства" %} </span>{{ season.production_status }}</span>
           </span>
         </a>
+        <div class="mt-1 flex flex-wrap items-center gap-2 text-xs tabular-nums">
+          {% include "client/series_personal_rating.html" with series=season only %}
+          {% if season.episode_average is not None %}
+            <span title="{% translate 'Средняя оценка эпизодов' %}">
+              <span class="sr-only">{% translate "Средняя оценка эпизодов" %} </span>
+              {% translate "Эпизоды" %} {{ season.episode_average }}/{{ season.rating_maximum }}
+            </span>
+          {% endif %}
+          {% if season.imdb_rating is not None %}
+            <span>IMDb {{ season.imdb_rating|floatformat:"-1" }}/10</span>
+          {% endif %}
+          {% if season.tmdb_rating is not None %}
+            <span>TMDB {{ season.tmdb_rating|floatformat:"-2" }}/10</span>
+          {% endif %}
+        </div>
       </li>
     {% endfor %}
   </ul>
