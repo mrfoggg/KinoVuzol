@@ -1,0 +1,20 @@
+{% load i18n %}
+
+<dialog id="personal-rating-dialog" aria-labelledby="personal-rating-title"
+        class="fixed inset-0 m-auto w-full max-w-[min(28rem,calc(100%-2rem))] rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
+  <form method="post" data-personal-rating-form data-error="{% translate 'Не удалось сохранить оценку.' %}" class="grid gap-3">
+    {% csrf_token %}
+    <h2 id="personal-rating-title" class="text-base font-semibold">{% translate "Моя оценка" %}</h2>
+    <label class="grid gap-1">
+      <span>{% translate "Оценка" %}</span>
+      <input type="number" name="rating" min="0" step="any" autofocus aria-describedby="personal-rating-help"
+             class="w-full rounded-lg border border-edge bg-canvas px-2 py-1">
+    </label>
+    <p id="personal-rating-help" class="text-muted">{% translate "Оставьте поле пустым, чтобы убрать оценку." %}</p>
+    <p data-personal-rating-error role="alert" hidden></p>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="button" data-personal-rating-close class="rounded-lg border border-edge px-3 py-1">{% translate "Отмена" %}</button>
+      <button type="submit" class="rounded-lg border border-edge px-3 py-1 text-mint">{% translate "Сохранить" %}</button>
+    </div>
+  </form>
+</dialog>

@@ -13,6 +13,7 @@ from .company_detail import company_detail
 from .dashboard import dashboard
 from .media_lists import media_lists, update_media_list
 from .now_playing import now_playing
+from .ratings import update_rating
 from .viewing_history import viewing_history
 from .watchlist import watchlist
 from .person_detail import person_detail
@@ -43,6 +44,7 @@ urlpatterns = [
     path("lists/", media_lists, name="client_lists"),
     path("lists/<int:list_id>/", media_lists, name="client_list_detail"),
     path("lists/items/<uuid:item_id>/", update_media_list, name="client_update_media_list"),
+    path("ratings/<uuid:item_id>/", update_rating, name="client_update_rating"),
     path("now-playing/", now_playing, name="client_now_playing"),
     path("settings/", home, name="client_settings"),
     path("account/", home, name="client_account"),

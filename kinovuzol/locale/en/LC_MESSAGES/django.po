@@ -2544,3 +2544,6 @@ msgstr "Cancel"
 
 msgid "Текущий плеер Jellyfin не поддерживает удалённое управление."
 msgstr "The current Jellyfin player does not support remote control."
+
+msgid "Не удалось сохранить оценку."
+msgstr "Could not save the rating."

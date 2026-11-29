@@ -1,9 +1,18 @@
-{% load i18n %}
+{% load i18n l10n %}
 
-{% if series.personal_rating is not None %}
-  <span class="inline-flex items-center gap-1 rounded-md bg-mint px-1.5 py-1 text-[10px] leading-none font-bold tabular-nums text-canvas" title="{% translate 'Моя оценка' %}">
+{% if series.item_id and series.rating_maximum %}
+  <button type="button" data-personal-rating-url="{% url 'client_update_rating' series.item_id %}"
+          data-personal-rating-value="{% if series.personal_rating is not None %}{{ series.personal_rating|unlocalize }}{% endif %}"
+          data-personal-rating-maximum="{{ series.rating_maximum|unlocalize }}"
+          aria-haspopup="dialog" aria-controls="personal-rating-dialog"
+          title="{% translate 'Моя оценка' %}"
+          class="inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-xs leading-none font-bold tabular-nums hover:border-mint {% if series.personal_rating is not None %}border-mint bg-mint text-canvas{% else %}border-edge bg-canvas text-mint{% endif %}">
     <span aria-hidden="true">★</span>
-    <span class="sr-only">{% translate "Моя оценка" %}</span>
-    {{ series.personal_rating }}/{{ series.rating_maximum }}
-  </span>
+    {% if series.personal_rating is not None %}
+      <span class="sr-only">{% translate "Моя оценка" %}</span>
+      {{ series.personal_rating }}/{{ series.rating_maximum }}
+    {% else %}
+      <span class="sr-only">{% translate "Оценить" %}</span>
+    {% endif %}
+  </button>
 {% endif %}

@@ -23,8 +23,9 @@ from catalog.tmdb_seasons import season_tmdb_ratings
 from catalog.import_notifications import is_full_detail_get, page_refresh_pending, track_import
 from catalog.models import (
     CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MetadataProvider, Movie, MovieProviderPreference,
-    Season, SeasonProviderMetadata, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow,
+    Season, SeasonProviderMetadata, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow, UserRating,
 )
+from catalog.rating_forms import display_rating, rating_limits
 from catalog.tasks import queue_all_media_updates, queue_linked_media_updates
 from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
@@ -1048,6 +1049,12 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         source_links = screen_source_links(media, imdb_ids, is_series=is_series)
         show_title = ""
         fallback_title = _("Сериал") if is_series else _("Фильм")
+    rating_value = UserRating.objects.filter(user=request.user, item_id=media.pk).values_list("value", flat=True).first()
+    personal_rating = {
+        "item_id": media.pk,
+        "personal_rating": display_rating(rating_value, settings.rating_scale),
+        "rating_maximum": rating_limits(settings.rating_scale)[0],
+    }
     viewing = viewing_state(request.user, media)
     episode_history = episode_viewing_history(request.user, media) if is_season or is_series else []
     seasons = []
@@ -1090,6 +1097,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             request.user.is_staff and (can_change or request.user.has_perm(f"catalog.view_{permission_model}"))
         ) else "",
         "movie_viewing": viewing,
+        "personal_rating": personal_rating,
         "can_edit_viewing": True,
         "viewing_locked": viewing["live_playback"],
         "episode_viewing_history": episode_history,

@@ -218,7 +218,7 @@
           {% endif %}
         </div>
         {% if not episode_detail %}
-          {% include "client/movie_viewing.html" with viewing=movie_viewing ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked only %}
+          {% include "client/movie_viewing.html" with viewing=movie_viewing personal_rating=personal_rating ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked only %}
           {% if list_item_id %}{% include "client/media_list_controls.html" %}{% endif %}
         {% endif %}
       </div>
@@ -252,7 +252,7 @@
       {% endif %}
       {% if episode_detail %}
         <div class="mt-4">
-          {% include "client/movie_viewing.html" with viewing=movie_viewing ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked only %}
+          {% include "client/movie_viewing.html" with viewing=movie_viewing personal_rating=personal_rating ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked only %}
           {% if list_item_id %}{% include "client/media_list_controls.html" %}{% endif %}
         </div>
       {% endif %}

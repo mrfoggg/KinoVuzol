@@ -6,6 +6,7 @@
 {% block vendor_assets %}
   <link rel="stylesheet" href="{% static 'client/now_playing.css' %}">
   <script src="{% static 'client/sidebar.js' %}" defer></script>
+  <script src="{% static 'client/personal_rating.js' %}" defer></script>
   <script src="{% static 'client/now_playing.js' %}?v=9" defer></script>
   {% if show_catalog or directory_scroll or is_mixed_catalog or person_detail or show_favorite_people %}
     <script src="{% static 'client/catalog_scroll.js' %}?v=2" defer></script>
@@ -39,6 +40,7 @@
 {% endblock %}
 
 {% block body %}
+  {% include "client/personal_rating_dialog.html" %}
   <div data-playback-notification class="rounded-xl border border-edge bg-panel p-4 text-sm text-ink shadow-lg" hidden>
     <div class="flex items-start justify-between gap-3">
       <p data-playback-notification-message role="alert" class="min-w-0 break-words"></p>

@@ -40,6 +40,12 @@
       <dt class="text-sm text-muted">{% translate "Последний просмотр" %}</dt>
       <dd data-viewing-date class="font-medium">{{ viewing.last_watched|date:"SHORT_DATE_FORMAT" }}</dd>
     </div>
+    {% if personal_rating %}
+      <div>
+        <dt class="text-sm text-muted">{% translate "Моя оценка" %}</dt>
+        <dd>{% include "client/series_personal_rating.html" with series=personal_rating only %}</dd>
+      </div>
+    {% endif %}
   </dl>
   {% if can_edit_viewing %}
     {% include "client/viewing_reset_dialog.html" %}

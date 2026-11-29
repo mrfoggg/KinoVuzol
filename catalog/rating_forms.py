@@ -24,6 +24,29 @@ def display_rating(value, scale):
     )
 
 
+def user_rating_field(scale, *, widget=None):
+    maximum, places = rating_limits(scale)
+    return forms.DecimalField(
+        label=_("Моя оценка"),
+        help_text=_("Оставьте поле пустым, чтобы убрать оценку."),
+        required=False,
+        min_value=0,
+        max_value=maximum,
+        decimal_places=places,
+        widget=widget,
+    )
+
+
+def save_user_rating(user, item_id, value, maximum):
+    ratings = UserRating.objects.filter(user=user, item_id=item_id)
+    if value is None:
+        ratings.delete()
+    else:
+        UserRating.objects.update_or_create(
+            user=user, item_id=item_id, defaults={"value": value * 10 / maximum},
+        )
+
+
 class UserRatingForm(BaseDialogForm):
     def __init__(self, request, object_id=None, *args, **kwargs):
         super().__init__(request, object_id, *args, **kwargs)
@@ -32,25 +55,11 @@ class UserRatingForm(BaseDialogForm):
         value = UserRating.objects.filter(user=request.user, item_id=object_id).values_list(
             "value", flat=True
         ).first()
-        self.fields["rating"] = forms.DecimalField(
-            label=_("Моя оценка"),
-            help_text=_("Оставьте поле пустым, чтобы убрать оценку."),
-            required=False,
-            min_value=0,
-            max_value=self.maximum,
-            decimal_places=places,
-            widget=UnfoldAdminDecimalFieldWidget(attrs={"step": "0.1" if places else "1"}),
-            initial=display_rating(value, scale),
+        field = user_rating_field(
+            scale, widget=UnfoldAdminDecimalFieldWidget(attrs={"step": "0.1" if places else "1"}),
         )
+        field.initial = display_rating(value, scale)
+        self.fields["rating"] = field
 
     def save(self):
-        ratings = UserRating.objects.filter(user=self.request.user, item_id=self.object_id)
-        value = self.cleaned_data["rating"]
-        if value is None:
-            ratings.delete()
-        else:
-            UserRating.objects.update_or_create(
-                user=self.request.user,
-                item_id=self.object_id,
-                defaults={"value": value * 10 / self.maximum},
-            )
+        save_user_rating(self.request.user, self.object_id, self.cleaned_data["rating"], self.maximum)
