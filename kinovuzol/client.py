@@ -128,7 +128,7 @@ def title_catalog(request, model, company_filter, person_filter, *, include_view
     items = company_filter.apply(person_filter.apply(filter_jellyfin(items, request.GET))).select_related("item__imdb_card", "item__trakt_card").annotate(
         personal_rating=Subquery(ratings.values("value")[:1]),
     ).order_by("pk").prefetch_related("provider_cards__translations", "item__jellyfin_cards")
-    rating_maximum, _places = rating_limits(settings.rating_scale)
+    rating_maximum, rating_places = rating_limits(settings.rating_scale)
     cards_by_item = {
         series.pk: sorted(series.provider_cards.all(), key=lambda card: (
             priority.get(card.provider, len(priority)), card.provider,
@@ -182,6 +182,7 @@ def title_catalog(request, model, company_filter, person_filter, *, include_view
             "tmdb_rating": next((card.vote_average for card in cards if card.provider == MetadataProvider.TMDB), None),
             "personal_rating": display_rating(series.personal_rating, settings.rating_scale),
             "rating_maximum": rating_maximum,
+            "rating_step": "0.1" if rating_places else "1",
             "viewing": summaries.get(series.pk),
             "item_id": series.pk,
         })
@@ -256,7 +257,7 @@ def seasons_catalog(request, company_filter, person_filter, *, include_viewing, 
     season_ids = [season.pk for season in seasons]
     averages = season_imdb_averages(season_ids, settings.tv_provider_priority)
     tmdb_ratings = season_tmdb_ratings(season_ids)
-    maximum, _places = rating_limits(settings.rating_scale)
+    maximum, rating_places = rating_limits(settings.rating_scale)
     rows = []
     for season in seasons:
         cards = sorted(season.provider_cards.all(), key=lambda card: (
@@ -293,6 +294,7 @@ def seasons_catalog(request, company_filter, person_filter, *, include_viewing, 
             "tmdb_rating": tmdb_ratings.get(season.pk),
             "personal_rating": display_rating(season.personal_rating, settings.rating_scale),
             "rating_maximum": maximum,
+            "rating_step": "0.1" if rating_places else "1",
             "viewing": viewing_state(request.user, season) if include_viewing else None,
             "item_id": season.pk,
         })
@@ -314,7 +316,7 @@ def episodes_catalog(request, company_filter, person_filter, *, include_viewing,
         personal_rating=Subquery(ratings.values("value")[:1]),
     ).order_by("pk").prefetch_related("provider_cards__translations", "season__show__provider_cards__translations"))
     summaries = individual_viewing_summaries(request.user, [episode.pk for episode in episodes]) if include_viewing else {}
-    maximum, _places = rating_limits(settings.rating_scale)
+    maximum, rating_places = rating_limits(settings.rating_scale)
     rows = []
     for episode in episodes:
         cards = sorted(episode.provider_cards.all(), key=lambda card: (
@@ -346,6 +348,7 @@ def episodes_catalog(request, company_filter, person_filter, *, include_viewing,
             "providers": [{"code": card.provider, "label": card.get_provider_display(), "rating": None} for card in cards],
             "personal_rating": display_rating(episode.personal_rating, settings.rating_scale),
             "rating_maximum": maximum,
+            "rating_step": "0.1" if rating_places else "1",
             "viewing": summaries.get(episode.pk),
             "item_id": episode.pk,
         })

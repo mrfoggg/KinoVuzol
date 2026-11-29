@@ -4,6 +4,7 @@
   <button type="button" data-personal-rating-url="{% url 'client_update_rating' series.item_id %}"
           data-personal-rating-value="{% if series.personal_rating is not None %}{{ series.personal_rating|unlocalize }}{% endif %}"
           data-personal-rating-maximum="{{ series.rating_maximum|unlocalize }}"
+          data-personal-rating-step="{{ series.rating_step|default:'1' }}"
           aria-haspopup="dialog" aria-controls="personal-rating-dialog"
           title="{% translate 'Моя оценка' %}"
           class="inline-flex items-center gap-1 rounded-md border px-1.5 py-1 text-xs leading-none font-bold tabular-nums hover:border-mint {% if series.personal_rating is not None %}border-mint bg-mint text-canvas{% else %}border-edge bg-canvas text-mint{% endif %}">

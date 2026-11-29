@@ -1050,10 +1050,12 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         show_title = ""
         fallback_title = _("Сериал") if is_series else _("Фильм")
     rating_value = UserRating.objects.filter(user=request.user, item_id=media.pk).values_list("value", flat=True).first()
+    rating_maximum, rating_places = rating_limits(settings.rating_scale)
     personal_rating = {
         "item_id": media.pk,
         "personal_rating": display_rating(rating_value, settings.rating_scale),
-        "rating_maximum": rating_limits(settings.rating_scale)[0],
+        "rating_maximum": rating_maximum,
+        "rating_step": "0.1" if rating_places else "1",
     }
     viewing = viewing_state(request.user, media)
     episode_history = episode_viewing_history(request.user, media) if is_season or is_series else []

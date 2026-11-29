@@ -7,9 +7,17 @@
     <h2 id="personal-rating-title" class="text-base font-semibold">{% translate "Моя оценка" %}</h2>
     <label class="grid gap-1">
       <span>{% translate "Оценка" %}</span>
-      <input type="number" name="rating" min="0" step="any" autofocus aria-describedby="personal-rating-help"
+      <input type="number" name="rating" min="0" autofocus aria-describedby="personal-rating-help"
              class="w-full rounded-lg border border-edge bg-canvas px-2 py-1">
     </label>
+    <div class="grid gap-1">
+      <label for="personal-rating-stars">{% translate "Оценка звёздами" %}</label>
+      <div class="personal-rating-stars">
+        <div data-personal-stars-empty class="personal-rating-stars-layer text-muted" aria-hidden="true"></div>
+        <div data-personal-stars-fill class="personal-rating-stars-layer personal-rating-stars-fill text-mint" aria-hidden="true"></div>
+        <input id="personal-rating-stars" type="range" min="0">
+      </div>
+    </div>
     <p id="personal-rating-help" class="text-muted">{% translate "Оставьте поле пустым, чтобы убрать оценку." %}</p>
     <p data-personal-rating-error role="alert" hidden></p>
     <div class="flex flex-wrap justify-end gap-2">
