@@ -1,0 +1,14 @@
+{% load i18n %}
+<details>
+  <summary class="cursor-pointer text-mint hover:underline">{% translate "Переименовать" %}</summary>
+  <form method="post" class="client-field mt-3 flex flex-wrap items-end gap-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="rename">
+    <input type="hidden" name="list_id" value="{{ list.pk|slugify }}">
+    <div>
+      <label for="rename-list-{{ list.pk|slugify }}">{% translate "Название списка" %}</label>
+      <input id="rename-list-{{ list.pk|slugify }}" name="name" value="{{ list.name }}" maxlength="255" pattern=".*\S.*" required>
+    </div>
+    <button type="submit" class="rounded-lg border border-edge px-3 py-2 text-mint hover:border-mint">{% translate "Сохранить" %}</button>
+  </form>
+</details>

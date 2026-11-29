@@ -134,7 +134,10 @@
           {% include "client/provider_search_results.html" %}
         {% endif %}
         {% if is_custom_list_catalog %}
-          <a href="{% url 'client_lists' %}" class="mb-4 inline-block text-mint hover:underline">{% translate "Все списки" %}</a>
+          <div class="mb-4 flex flex-wrap items-start gap-3">
+            <a href="{% url 'client_lists' %}" class="text-mint hover:underline">{% translate "Все списки" %}</a>
+            {% include "client/media_list_rename.html" with list=current_list only %}
+          </div>
         {% endif %}
         {% if current_list.description %}
           <p class="mb-4 whitespace-pre-line text-muted">{{ current_list.description }}</p>

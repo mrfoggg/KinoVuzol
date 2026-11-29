@@ -82,6 +82,15 @@ def media_lists(request, list_id=None):
             if name:
                 created = lists.create(user=request.user, key=f"local:{uuid4()}", name=name)
                 return redirect("client_list_detail", created.pk)
+        elif action == "rename" and not favorites:
+            target = current
+            if target is None:
+                target_id = request.POST.get("list_id", "")
+                if target_id.isascii() and target_id.isdecimal() and len(target_id) < 19:
+                    target = get_object_or_404(lists.exclude(key="favorites"), pk=int(target_id))
+            name = request.POST.get("name", "").strip()
+            if target and 0 < len(name) <= 255:
+                lists.filter(pk=target.pk).update(name=name)
         elif action == "remove" and current:
             entry_id = request.POST.get("entry", "")
             if entry_id.isascii() and entry_id.isdigit() and len(entry_id) < 19:

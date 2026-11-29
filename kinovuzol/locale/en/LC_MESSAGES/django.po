@@ -2430,3 +2430,6 @@ msgstr "No next episode yet."
 
 msgid "Пока нет недавно добавленных карточек."
 msgstr "No recently added titles yet."
+
+msgid "Переименовать"
+msgstr "Rename"
