@@ -2541,3 +2541,6 @@ msgstr "Delete viewing history"
 
 msgid "Отмена"
 msgstr "Cancel"
+
+msgid "Текущий плеер Jellyfin не поддерживает удалённое управление."
+msgstr "The current Jellyfin player does not support remote control."

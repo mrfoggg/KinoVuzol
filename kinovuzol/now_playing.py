@@ -103,22 +103,38 @@ def change_playback(request, snapshot):
         )
         if not isinstance(sessions, list):
             raise JellyfinImportError
-        # Сверяем сеанс из вебхука с актуальным профилем, файлом и возможностью управления.
-        # Verify the webhook session against the current profile, item and remote control support.
         expected_session = playback_session_id(state.get("session_id"))
         expected_device = state.get("device_id") if expected_session is None else None
+
+        def matches_playback(session):
+            if not isinstance(session, dict) or item_uuid(session.get("UserId")) != profile_id:
+                return False
+            item = session.get("NowPlayingItem")
+            return (
+                isinstance(item, dict) and item_uuid(item.get("Id")) == expected_item
+                and (expected_session is None or session.get("Id") == expected_session)
+                and (not expected_device or session.get("DeviceId") == expected_device)
+            )
+
         matching = [
             session for session in sessions
-            if isinstance(session, dict) and item_uuid(session.get("UserId")) == profile_id
-            and isinstance(session.get("NowPlayingItem"), dict)
-            and item_uuid(session["NowPlayingItem"].get("Id")) == expected_item
-            and session.get("SupportsRemoteControl") is True
-            and (expected_session is None or session.get("Id") == expected_session)
-            and (not expected_device or session.get("DeviceId") == expected_device)
+            if matches_playback(session) and session.get("SupportsRemoteControl") is True
         ]
         session_id = playback_session_id(matching[0].get("Id")) if len(matching) == 1 else None
         if session_id is None:
-            return JsonResponse({"error": _("Не удалось однозначно определить управляемый сеанс Jellyfin.")}, status=409)
+            error = _("Не удалось однозначно определить управляемый сеанс Jellyfin.")
+            if not matching:
+                # Jellyfin исключает неуправляемые сеансы из списка целей для команд.
+                # Jellyfin excludes uncontrollable sessions from the list of command targets.
+                try:
+                    all_sessions = jellyfin_json(settings, "Sessions", timeout=5)
+                except (JellyfinImportError, ProviderCredentialsError):
+                    all_sessions = None
+                if isinstance(all_sessions, list):
+                    playback_sessions = [session for session in all_sessions if matches_playback(session)]
+                    if len(playback_sessions) == 1 and playback_sessions[0].get("SupportsRemoteControl") is False:
+                        error = _("Текущий плеер Jellyfin не поддерживает удалённое управление.")
+            return JsonResponse({"error": error}, status=409)
         session_state = matching[0].get("PlayState")
         paused = session_state.get("IsPaused") if isinstance(session_state, dict) else None
         if isinstance(paused, bool) and paused == (command == "Pause"):
