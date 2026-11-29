@@ -17,7 +17,7 @@ from catalog.import_notifications import track_import
 from catalog.imdb_catalog import create_imdb_card, existing_cards, search_imdb
 from catalog.imdb_ids import normalize_imdb_id
 from catalog.imdb_provider_link import linked_imdb_id
-from catalog.tasks import fill_search_result_providers, queue_person_updates
+from catalog.tasks import fill_search_result_providers, queue_all_media_updates, queue_person_updates
 from catalog.media_import import import_tmdb_movie, import_tmdb_tv_show
 from catalog.tvdb_import import create_tvdb_series, import_tvdb_movie
 from catalog.viewing import ViewingActionUnavailable, ViewingPlaybackActive, update_viewing
@@ -246,13 +246,15 @@ def add_search_result(request, settings, *, is_movie):
                 return redirect(request.get_full_path())
         with transaction.atomic():
             if source == "imdb":
+                already_exists = is_movie and existing_cards(model, [external_id]).get(external_id)
                 media = model.objects.get(pk=create_imdb_card(model, entries[0]))
+                created = is_movie and not already_exists
             elif source == MetadataProvider.TVDB:
                 importer = import_tvdb_movie if is_movie else create_tvdb_series
-                media, _created = importer(int(external_id))
+                media, created = importer(int(external_id))
             else:
                 importer = import_tmdb_movie if is_movie else import_tmdb_tv_show
-                media, _created = importer(int(external_id), language=language)
+                media, created = importer(int(external_id), language=language)
             if operation == "plan_watch":
                 try:
                     update_viewing(request.user, media, operation)
@@ -260,14 +262,29 @@ def add_search_result(request, settings, *, is_movie):
                     messages.warning(request, _("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
                 except ViewingActionUnavailable as error:
                     messages.warning(request, str(error))
-            if linked_imdb_id(media):
-                # Воркер получит задачу после сохранения карточки и плана просмотра.
+            # После сохранения фильма полный импорт загружает титры и привязывает провайдеров.
+            # After the movie is saved, the full import loads credits and links providers.
+            if is_movie and created and request.user.has_perm("catalog.change_movie"):
+                transaction.on_commit(lambda: queue_search_movie_update(request, media, language))
+            elif linked_imdb_id(media):
                 transaction.on_commit(lambda: queue_provider_linking(request, media, is_movie, language))
     except (tmdb.TMDBSearchError, tvdb.TVDBError, sqlite3.Error, IntegrityError):
         messages.error(request, _("Не удалось добавить карточку. Повторите позже."))
     else:
         messages.success(request, _("Карточка добавлена в каталог."))
     return redirect(request.get_full_path())
+
+
+def queue_search_movie_update(request, movie, language):
+    try:
+        result = queue_all_media_updates.delay("movie", [str(movie.pk)], language)
+    except (OperationalError, RedisError):
+        messages.warning(request, _("Очередь импорта недоступна. Проверьте подключение к Redis."))
+    else:
+        track_import(
+            request, result, _("Все провайдеры"), movie, bulk=True, staged=True,
+            refresh_path=reverse("client_movie_detail", args=[movie.pk]),
+        )
 
 
 def queue_provider_linking(request, media, is_movie, language):
