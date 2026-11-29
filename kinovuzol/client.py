@@ -238,9 +238,19 @@ def filter_jellyfin(queryset, params):
     return queryset
 
 
+def catalog_season_name(season, cards, language, label):
+    generic_names = {label.casefold(), f"season {season.number}"}
+    for card in cards:
+        titles = {entry.language: entry.title.strip() for entry in card.translations.all()}
+        name = titles.get(language) or titles.get("en")
+        if name and name.casefold() not in generic_names:
+            return name
+    return ""
+
+
 def seasons_catalog(request, company_filter, person_filter, *, include_viewing, item_ids=None, settings=None):
     settings = settings or SiteSettings.get_solo()
-    language = settings.default_metadata_language or request.LANGUAGE_CODE
+    language = (settings.default_metadata_language or request.LANGUAGE_CODE).split("-", 1)[0]
     priority = {provider: index for index, provider in enumerate(settings.tv_provider_priority)}
     ratings = UserRating.objects.filter(user=request.user, item_id=OuterRef("pk"))
     seasons = Season.objects.all()
@@ -281,8 +291,13 @@ def seasons_catalog(request, company_filter, person_filter, *, include_viewing, 
         } for card in cards]
         if season.pk in averages:
             providers.append({"code": "imdb", "label": "IMDb", "rating": averages[season.pk]})
+        label = str(season)
+        name = catalog_season_name(season, cards, language, label)
+        title = f"{season.show} · S{season.number:02d}"
+        if name:
+            title = f"{title} — «{name}»"
         rows.append({
-            "title": f"{season.show} · {season}",
+            "title": title,
             "detail_url": reverse("client_season_detail", args=[season.pk]),
             "title_aliases": tuple(title_aliases((*cards, *season.show.provider_cards.all()))),
             "release_date": premiere,

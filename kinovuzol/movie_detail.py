@@ -37,7 +37,7 @@ from integrations.models import jellyfin_item_url
 
 from .catalog_progress import catalog_progress
 from .image_urls import preview_image
-from .client import add_metacritic_ratings, imdb_ids_for, individual_viewing_summaries
+from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries
 from .media_lists import list_controls
 from .languages import LANGUAGES
 from .torrent_links import TorrentLinkForm
@@ -333,11 +333,7 @@ def season_navigation(show, user, settings, language, *, current=None, current_v
     for other in seasons:
         cards = prioritized_cards(other.provider_cards.all(), provider_order)
         label = str(other)
-        title = next((
-            name for card in cards
-            if (name := (translated_values(card, language, ("title",))["title"] or "").strip())
-            and name.casefold() not in {label.casefold(), f"season {other.number}"}
-        ), "")
+        title = catalog_season_name(other, cards, language, label)
         premiere = next((card.air_date for card in cards if card.air_date), None)
         episode_dates = [episode_air_date(episode, rank) for episode in other.episodes.all()]
         expected_count = max((card.episode_count or 0 for card in cards), default=0)
