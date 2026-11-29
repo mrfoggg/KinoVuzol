@@ -68,6 +68,17 @@
     }
   });
 
+  const notification = document.querySelector("[data-playback-notification]");
+  const notificationMessage = notification.querySelector("[data-playback-notification-message]");
+  notification.querySelector("[data-playback-notification-close]").addEventListener("click", () => {
+    notification.hidden = true;
+  });
+
+  function showPlaybackError(message) {
+    notification.hidden = false;
+    notificationMessage.textContent = message;
+  }
+
   container.addEventListener("submit", async (event) => {
     const form = event.target;
     if (!form.matches("[data-playback-command]")) return;
@@ -75,21 +86,19 @@
     event.preventDefault();
     if (commandPending || !event.submitter) return;
     const button = event.submitter;
-    const status = container.querySelector("[data-playback-command-status]");
     const body = new FormData(form);
     body.set("command", button.value);
     commandPending = button.disabled = true;
-    status.hidden = true;
+    notification.hidden = true;
+    notificationMessage.textContent = "";
     try {
       const response = await fetch(form.action, { method: "POST", body, redirect: "error" });
       if (!response.ok) {
         const data = await response.json();
-        status.textContent = data.error || form.dataset.error;
-        status.hidden = false;
+        showPlaybackError(data.error || form.dataset.error);
       }
     } catch {
-      status.textContent = form.dataset.error;
-      status.hidden = false;
+      showPlaybackError(form.dataset.error);
     } finally {
       commandPending = button.disabled = false;
     }

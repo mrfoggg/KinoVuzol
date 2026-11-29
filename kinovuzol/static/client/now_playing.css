@@ -1,0 +1,7 @@
+[data-playback-notification] {
+  position: fixed;
+  inset-block-start: 1rem;
+  inset-inline-end: 1rem;
+  z-index: 1000;
+  width: min(20rem, calc(100% - 2rem));
+}

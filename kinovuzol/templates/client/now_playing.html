@@ -67,7 +67,6 @@
         {% include "client/playback_progress.html" %}
       </a>
     </div>
-    {% if playback_control_enabled %}<p data-playback-command-status role="status" class="mt-1 text-xs text-muted" hidden></p>{% endif %}
   </section>
   {% if media_id %}
     <template data-playback-detail="{{ media_id }}">
