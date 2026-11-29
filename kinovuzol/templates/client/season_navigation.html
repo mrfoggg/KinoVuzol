@@ -10,6 +10,7 @@
         <a href="{{ season.url }}"{% if season.current %} aria-current="page"{% endif %}
            class="inline-flex min-h-9 flex-col gap-0.5 text-sm font-medium whitespace-nowrap hover:text-mint hover:underline aria-[current=page]:text-mint">
           <span>{{ season.label }}{% if season.year %}&nbsp;({{ season.year|unlocalize }}){% endif %}</span>
+          {% if season.title %}<span class="max-w-sm whitespace-normal break-words">{{ season.title }}</span>{% endif %}
           <span class="text-xs">
             <span class="text-mint" title="{% translate 'Статус просмотра' %}"><span class="sr-only">{% translate "Статус просмотра" %} </span>{{ season.viewing_status }}{% if season.rewatch_status %} · {{ season.rewatch_status }}{% endif %}</span>
             <span aria-hidden="true"> · </span>
