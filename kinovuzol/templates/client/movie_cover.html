@@ -131,9 +131,10 @@
                   data-image-preview aria-label="{% if episode_detail %}{% translate 'Увеличить кадр' %}{% else %}{% translate 'Увеличить постер' %}{% endif %}"
                 {% endif %}
                 aria-haspopup="dialog"
-                class="peer block {% if episode_detail %}w-full{% else %}w-(--movie-cover-poster-width){% endif %} cursor-zoom-in overflow-hidden rounded-xl border border-edge bg-panel">
+                class="peer relative block {% if episode_detail %}w-full{% else %}w-(--movie-cover-poster-width){% endif %} cursor-zoom-in overflow-hidden rounded-xl border border-edge bg-panel">
           <img {% if movie_cover.poster %}src="{{ movie_cover.poster }}"{% endif %} alt="" decoding="async"
                class="block h-auto w-full">
+          {% include "client/catalog_watch_progress.html" with progress=poster_watch_progress only %}
         </button>
         {% if season_detail %}
           <div data-cover-placeholder class="hidden w-(--movie-cover-poster-width) overflow-hidden rounded-xl border border-edge peer-[[hidden]]:block">
@@ -174,11 +175,6 @@
                 {% include "client/jellyfin_icon.html" with icon_class="size-5" only %}
               </a>
             {% endif %}
-          </div>
-        {% endif %}
-        {% if poster_watch_progress %}
-          <div class="mt-2 overflow-hidden rounded-full{% if not season_detail %} peer-[[hidden]]:hidden{% endif %}">
-            {% include "client/catalog_watch_progress.html" with progress=poster_watch_progress under_poster=True only %}
           </div>
         {% endif %}
       </div>
