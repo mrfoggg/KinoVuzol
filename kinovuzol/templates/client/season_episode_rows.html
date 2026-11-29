@@ -1,3 +1,4 @@
+{% load rating_display %}
 {% load i18n %}
 
 {% if episodes %}
@@ -34,10 +35,10 @@
           <div class="mt-2 flex flex-wrap items-center gap-2 text-sm tabular-nums">
             {% include "client/series_personal_rating.html" with series=episode only %}
             {% if episode.imdb_rating is not None %}
-              <span class="rounded-md border border-edge px-2 py-0.5">IMDb {{ episode.imdb_rating|floatformat:"-1" }}/10</span>
+              <span class="rounded-md border border-edge px-2 py-0.5">IMDb {{ episode.imdb_rating|floatformat:"-1" }}</span>
             {% endif %}
             {% if episode.tmdb_rating is not None %}
-              <span class="rounded-md border border-edge px-2 py-0.5">TMDB {{ episode.tmdb_rating|floatformat:"-2" }}/10</span>
+              <span class="rounded-md border border-edge px-2 py-0.5">TMDB {{ episode.tmdb_rating|public_rating }}</span>
             {% endif %}
           </div>
           {% if episode.overview %}<p class="mt-2 break-words text-sm">{{ episode.overview }}</p>{% endif %}

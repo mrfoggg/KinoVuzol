@@ -592,7 +592,7 @@ def movie_ratings(sources, imdb_ids):
         add_metacritic_ratings([{"imdb_ids": imdb_ids, "providers": providers}])
     for rating in providers:
         rating.setdefault("vote_count", None)
-        rating["suffix"] = {"metacritic": " / 100", "rotten_tomatoes": "%"}.get(rating["code"], " / 10")
+        rating["suffix"] = {"metacritic": " / 100", "rotten_tomatoes": "%"}.get(rating["code"], "")
     return providers
 
 
@@ -1112,12 +1112,12 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     if is_season:
         average = season_imdb_averages([media.pk], settings.tv_provider_priority).get(media.pk)
         ratings = [{"label": _("Средняя оценка эпизодов IMDb"), "rating": average,
-                    "vote_count": None, "suffix": " / 10"}] if average is not None else []
+                    "vote_count": None}] if average is not None else []
         tmdb_rating = season_tmdb_ratings([media.pk]).get(media.pk)
         if tmdb_rating is not None:
             ratings.insert(0, {
-                "label": _("Рейтинг TMDB из 10"), "rating": tmdb_rating,
-                "vote_count": None, "suffix": " / 10",
+                "label": _("Рейтинг TMDB"), "rating": tmdb_rating,
+                "vote_count": None,
             })
         source_links = season_source_links(media)
         show_title = str(media.show)

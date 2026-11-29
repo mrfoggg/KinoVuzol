@@ -1,3 +1,4 @@
+{% load rating_display %}
 {% load i18n %}
 {% translate "Изменить статус просмотра" as viewing_dialog_label %}
 {% translate "Изменить статус пересмотра" as rewatch_dialog_label %}
@@ -159,7 +160,7 @@
       {% for rating in ratings %}
         <div class="min-w-0">
           <dt class="text-xs font-medium text-muted">{{ rating.label }}</dt>
-          <dd class="font-semibold tabular-nums text-mint">{{ rating.rating|floatformat:"-2" }}<span class="text-xs font-normal text-muted">{{ rating.suffix }}</span></dd>
+          <dd class="font-semibold tabular-nums text-mint">{{ rating.rating|public_rating }}<span class="text-xs font-normal text-muted">{{ rating.suffix }}</span></dd>
           {% if rating.vote_count is not None %}
             <dd class="text-xs tabular-nums text-muted">
               {% translate "Количество голосов" %} ·

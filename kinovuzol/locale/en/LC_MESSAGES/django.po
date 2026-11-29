@@ -2568,3 +2568,6 @@ msgstr "Rate what you watched"
 
 msgid "Пропустить"
 msgstr "Skip"
+
+msgid "Рейтинг TMDB"
+msgstr "TMDB rating"

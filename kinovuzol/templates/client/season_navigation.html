@@ -1,3 +1,4 @@
+{% load rating_display %}
 {% load i18n l10n %}
 {% translate "Сезоны" as seasons_label %}
 
@@ -24,10 +25,10 @@
             </span>
           {% endif %}
           {% if season.imdb_rating is not None %}
-            <span>IMDb {{ season.imdb_rating|floatformat:"-1" }}/10</span>
+            <span>IMDb {{ season.imdb_rating|floatformat:"-1" }}</span>
           {% endif %}
           {% if season.tmdb_rating is not None %}
-            <span>TMDB {{ season.tmdb_rating|floatformat:"-2" }}/10</span>
+            <span>TMDB {{ season.tmdb_rating|public_rating }}</span>
           {% endif %}
         </div>
       </li>
