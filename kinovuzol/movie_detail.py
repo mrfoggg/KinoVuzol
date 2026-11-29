@@ -454,7 +454,7 @@ def season_episodes(season, user, settings, language):
         trakt = getattr(episode.item, "trakt_card", None)
         shared = {
             "number_label": number_label,
-            "detail_url": reverse("client_episode_detail", args=[episode.pk]),
+            "detail_url": reverse("client_episode_detail", args=[episode.pk], query={"from_season": "1"}),
             "viewing": summaries[episode.pk],
             "watch_progress": progress.get(episode.pk),
             "jellyfin_url": jellyfin_item_url(
@@ -697,6 +697,10 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         reverse(route, args=[media.pk], query={"from_company": company_return_url})
         if company_return_url else media_detail_url(route, media.pk, return_to)
     )
+    season_return_url = ""
+    if is_episode and request.GET.get("from_season") == "1":
+        season_return_url = reverse("client_season_detail", args=[media.season_id])
+        detail_url = reverse(route, args=[media.pk], query={"from_season": "1"})
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
@@ -1076,6 +1080,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "season_local_episodes": local_episodes,
         "movie_detail": True,
         "filmography_return_url": return_to,
+        "season_return_url": season_return_url,
         "company_return_url": company_return_url,
         **list_controls(request, media.pk),
         "can_refresh_movie": can_refresh_movie,
