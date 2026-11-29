@@ -2550,3 +2550,9 @@ msgstr "Could not save the rating."
 
 msgid "Оценка звёздами"
 msgstr "Star rating"
+
+msgid "Средняя оценка эпизодов"
+msgstr "Average episode rating"
+
+msgid "Средняя оценка сезонов"
+msgstr "Average season rating"

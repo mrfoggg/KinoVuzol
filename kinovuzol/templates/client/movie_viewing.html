@@ -45,6 +45,12 @@
         <dt class="text-sm text-muted">{% translate "Моя оценка" %}</dt>
         <dd>{% include "client/series_personal_rating.html" with series=personal_rating only %}</dd>
       </div>
+      {% if personal_rating.average is not None %}
+        <div>
+          <dt class="text-sm text-muted">{{ personal_rating.average_label }}</dt>
+          <dd class="font-medium tabular-nums">{{ personal_rating.average }}/{{ personal_rating.rating_maximum }}</dd>
+        </div>
+      {% endif %}
     {% endif %}
   </dl>
   {% if can_edit_viewing %}

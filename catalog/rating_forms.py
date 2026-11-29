@@ -15,10 +15,12 @@ def rating_limits(scale):
     )
 
 
-def display_rating(value, scale):
+def display_rating(value, scale, *, decimal_places=None):
     if value is None:
         return None
     maximum, places = rating_limits(scale)
+    if decimal_places is not None:
+        places = decimal_places
     return (value * maximum / 10).quantize(
         Decimal("0.1") if places else Decimal("1"), rounding=ROUND_HALF_UP
     )

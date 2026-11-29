@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Prefetch
+from django.db.models import Avg, Max, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve, reverse
@@ -680,6 +680,33 @@ def uninitialized_media_providers(media, owner):
     return sorted(candidates)
 
 
+def media_personal_rating(user, media, scale):
+    own_item = Q(item_id=media.pk)
+    related_items = Q()
+    average_label = None
+    if isinstance(media, Season):
+        related_items = Q(item__episode__season=media)
+        average_label = _("Средняя оценка эпизодов")
+    elif isinstance(media, TVShow):
+        related_items = Q(item__season__show=media)
+        average_label = _("Средняя оценка сезонов")
+
+    ratings = UserRating.objects.filter(user=user).filter(own_item | related_items)
+    aggregates = {"own": Max("value", filter=own_item)}
+    if average_label is not None:
+        aggregates["average"] = Avg("value", filter=related_items)
+    values = ratings.aggregate(**aggregates)
+    maximum, places = rating_limits(scale)
+    return {
+        "item_id": media.pk,
+        "personal_rating": display_rating(values["own"], scale),
+        "rating_maximum": maximum,
+        "rating_step": "0.1" if places else "1",
+        "average": display_rating(values.get("average"), scale, decimal_places=1),
+        "average_label": average_label,
+    }
+
+
 def render_media_detail(request, media, *, is_season=False, is_series=False, is_episode=False):
     has_poster_gallery = is_season or is_series
     if is_season:
@@ -1049,14 +1076,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         source_links = screen_source_links(media, imdb_ids, is_series=is_series)
         show_title = ""
         fallback_title = _("Сериал") if is_series else _("Фильм")
-    rating_value = UserRating.objects.filter(user=request.user, item_id=media.pk).values_list("value", flat=True).first()
-    rating_maximum, rating_places = rating_limits(settings.rating_scale)
-    personal_rating = {
-        "item_id": media.pk,
-        "personal_rating": display_rating(rating_value, settings.rating_scale),
-        "rating_maximum": rating_maximum,
-        "rating_step": "0.1" if rating_places else "1",
-    }
+    personal_rating = media_personal_rating(request.user, media, settings.rating_scale)
     viewing = viewing_state(request.user, media)
     episode_history = episode_viewing_history(request.user, media) if is_season or is_series else []
     seasons = []
