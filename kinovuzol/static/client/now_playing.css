@@ -1,7 +1,8 @@
 [data-playback-notification] {
-  position: fixed;
-  inset-block-start: 1rem;
-  inset-inline-end: 1rem;
-  z-index: 1000;
-  width: min(20rem, calc(100% - 2rem));
+  border-color: color-mix(in srgb, var(--color-amber-300) 40%, transparent);
+  background-color: color-mix(in srgb, var(--color-amber-300) 10%, var(--color-panel));
+}
+
+[data-nav-collapsed] [data-playback-notification] {
+  display: none;
 }
