@@ -97,8 +97,36 @@ Open `http://192.168.1.50:8001/` from another device on the network to check con
 
 1. Open the KinoVuzol admin using its LAN address, for example `http://192.168.1.50:8001/admin/`. Create a Jellyfin webhook connection for your KinoVuzol account and the corresponding Jellyfin user profile ID (UUID).
 2. Reopen the saved connection and copy its webhook URL. It should look like `http://192.168.1.50:8001/webhook/jellyfin/<token>/`. Use the KinoVuzol host's LAN address because `127.0.0.1` on the Jellyfin server points back to that server. Keep the token private.
-3. In Jellyfin's Webhook plugin, add a **Generic Destination**, paste the URL into **Webhook Url**, and enable **Send All Properties** to send JSON. For playback tracking, enable **Playback Start**, **Playback Progress**, and **Playback Stop** for the media types you want to track. [Jellyfin Webhook plugin](https://github.com/jellyfin/jellyfin-plugin-webhook)
+3. In Jellyfin's Webhook plugin, add a **Generic Destination**, paste the URL into **Webhook Url**, and turn on **Enable**. Select **Playback Start**, **Playback Progress**, **Playback Stop**, **User Data Saved**, **Item Added**, and **Item Deleted**. Under **User Filter**, select the Jellyfin profile linked in step 1. Under **Item Type**, select **Movies**, **Episodes**, **Season**, and **Series**. Turn off **Send All Properties** so the plugin uses the **Template** field, paste the template below, and save. [Jellyfin Webhook plugin](https://github.com/jellyfin/jellyfin-plugin-webhook)
 4. Start playback with the linked Jellyfin profile and check for the **Now playing** indicator in KinoVuzol.
+
+```handlebars
+{
+  "Event": "{{#if_equals NotificationType 'PlaybackStart'}}Play{{/if_equals}}{{#if_equals NotificationType 'PlaybackStop'}}Stop{{/if_equals}}{{#if_equals NotificationType 'PlaybackProgress'}}{{#if IsPaused}}Pause{{else}}Play{{/if}}{{/if_equals}}{{#if_equals NotificationType 'UserDataSaved'}}UserDataSaved{{/if_equals}}{{#if_equals NotificationType 'ItemAdded'}}ItemAdded{{/if_equals}}{{#if_equals NotificationType 'ItemDeleted'}}ItemDeleted{{/if_equals}}",
+  "PlaybackPositionTicks": "{{PlaybackPositionTicks}}",{{#if_equals NotificationType 'UserDataSaved'}}
+  "SaveReason": "{{SaveReason}}",{{/if_equals}}
+  "Item": {
+    "Id": "{{ItemId}}",
+    "Type": "{{ItemType}}",
+    "Name": "{{Name}}",
+    "ProductionYear": "{{Year}}",
+    "ProviderIds": {
+      "Tmdb": "{{Provider_tmdb}}",
+      "Imdb": "{{Provider_imdb}}",
+      "Tvdb": "{{Provider_tvdb}}"
+    },
+    "UserData": {
+      "Played": {{#if_equals NotificationType 'UserDataSaved'}}{{#if_equals Played 'True'}}true{{else}}false{{/if_equals}}{{else}}{{#if_equals PlayedToCompletion 'True'}}true{{else}}false{{/if_equals}}{{/if_equals}},
+      "LastPlayedDate": "{{LastPlayedDate}}"{{#if_equals NotificationType 'UserDataSaved'}}{{#if Rating}},
+      "Rating": {{Rating}}{{/if}}{{/if_equals}}
+    }{{#if_equals ItemType 'Episode'}},
+    "SeriesName": "{{SeriesName}}",
+    "ParentIndexNumber": {{SeasonNumber}},
+    "IndexNumber": {{EpisodeNumber}}
+    {{/if_equals}}
+  }
+}
+```
 
 ## License
 
