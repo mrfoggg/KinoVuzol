@@ -186,15 +186,20 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
     latest = active or attempts.exclude(result=Result.ACTIVE).order_by("-ended_at", "-pk").first()
     cancelled = latest if not has_active and latest and latest.result == Result.CANCELLED else None
     imported = {}
+    latest_episode_completion = None
     total = 0
     if isinstance(media, (Season, TVShow)):
         episodes = available_episodes(media)
         episode_ids = {episode.pk for episode in episodes}
         imported = jellyfin_viewings(user, episode_ids)
-        watched_ids = set(ViewingAttempt.objects.filter(
+        episode_completions = dict(ViewingAttempt.objects.filter(
             user=user, item_id__in=episode_ids, result=Result.COMPLETE,
-        ).values_list("item_id", flat=True))
-        watched = len(watched_ids | {pk for pk, (count, _) in imported.items() if count})
+        ).order_by().values("item_id").annotate(latest=Max("ended_at")).values_list("item_id", "latest"))
+        watched = len(episode_completions.keys() | {pk for pk, (count, _) in imported.items() if count})
+        latest_episode_completion = max(
+            (date for date in (*episode_completions.values(), *(date for count, date in imported.values() if count)) if date),
+            default=None,
+        )
         if isinstance(media, Season):
             # Сверяем число эпизодов сезона с карточками провайдеров, чтобы не засчитать неполный импорт.
             # Compare the season's episode count with provider cards so a partial import is not counted as complete.
@@ -233,7 +238,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         active=has_active, live=live, latest=latest, completed=completed, watched=watched,
         available=len(episode_ids), total=total, terminal=terminal, is_container=is_container,
         plan=plan, decision=ViewingDecision.objects.filter(user=user, item_id=media.pk).first(),
-        imported_date=None if is_container else imported_date,
+        imported_date=None if is_container else imported_date, latest_episode_completion=latest_episode_completion,
     )
     if not summary:
         return (status, second) if include_rewatch else status
@@ -287,7 +292,8 @@ def viewing_decisions(user, item_ids):
 
 
 def viewing_statuses(*, active, latest, completed, watched=0, available=0, total=0,
-                     terminal=True, is_container=False, plan=None, decision=None, imported_date=None, live=False):
+                     terminal=True, is_container=False, plan=None, decision=None, imported_date=None, live=False,
+                     latest_episode_completion=None):
     caught_up = available > 0 and watched == available
     eligible = caught_up or (completed > 0 and not is_container)
     cancelled = not active and latest is not None and latest.result == Result.CANCELLED
@@ -308,9 +314,10 @@ def viewing_statuses(*, active, latest, completed, watched=0, available=0, total
     else:
         status = ViewingStatus.UNWATCHED
     if cancelled and not rewatch and not eligible:
-        status = ViewingStatus.CANCELLED
         if current_decision and decision.status == ViewingStatus.ABANDONED:
             status = ViewingStatus.ABANDONED
+        elif not (latest_episode_completion and latest.ended_at and latest_episode_completion > latest.ended_at):
+            status = ViewingStatus.CANCELLED
     if plan == ViewingStatus.PLAN_WATCH and status in {
         ViewingStatus.UNWATCHED, ViewingStatus.CANCELLED, ViewingStatus.ABANDONED,
     }:
@@ -391,10 +398,19 @@ def series_viewing_summaries(user, series_cards, priority):
         terminal = show_status in {"Ended", "Canceled"}
         if inferred_first_viewing(completed, watched, len(available), len(episodes), terminal):
             completed = 1
+        episode_dates = [
+            attempt.ended_at for episode in available for attempt in attempts[episode.pk]
+            if attempt.result == Result.COMPLETE and attempt.ended_at
+        ]
+        episode_dates.extend(
+            date for episode in available
+            if (entry := imported.get(episode.pk)) and entry[0] and (date := entry[1])
+        )
         status, second = viewing_statuses(
             active=active, live=live, latest=latest_attempt, completed=completed,
             watched=watched, available=len(available), total=len(episodes), terminal=terminal,
             is_container=True, plan=plans.get(show_id), decision=decisions.get(show_id),
+            latest_episode_completion=max(episode_dates, default=None),
         )
         latest = last_watched.get(show_id)
         summaries[show_id] = {
