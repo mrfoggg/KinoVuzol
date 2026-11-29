@@ -23,7 +23,7 @@ from catalog.tmdb_seasons import season_tmdb_ratings
 from catalog.import_notifications import is_full_detail_get, page_refresh_pending, track_import
 from catalog.models import (
     CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MetadataProvider, Movie, MovieProviderPreference,
-    Season, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow,
+    Season, SeasonProviderMetadata, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow,
 )
 from catalog.tasks import queue_all_media_updates, queue_linked_media_updates
 from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
@@ -651,10 +651,22 @@ def parent_refresh_paths(media, owner):
 
 
 def uninitialized_media_providers(media, owner):
-    candidates = {
-        card.provider for card in media.provider_cards.all()
-        if card.provider in MetadataProvider.values and card.external_id and not card.metadata_loaded
-    }
+    cards = [
+        card for card in media.provider_cards.all()
+        if card.provider in MetadataProvider.values and card.external_id
+    ]
+    candidates = {card.provider for card in cards if not card.metadata_loaded}
+    if owner == "show":
+        # Базовая карточка из поиска уже содержит описание сериала. Если провайдер
+        # сообщает о сезонах, их отсутствие означает, что нужен полный импорт.
+        # A search result already includes the show's basic metadata. If the
+        # provider reports seasons, missing season records still need a full import.
+        expected = {card.provider for card in cards if card.season_count}
+        if expected:
+            loaded = SeasonProviderMetadata.objects.filter(
+                season__show=media, provider__in=expected,
+            ).values_list("provider", flat=True)
+            candidates.update(expected.difference(loaded))
     if candidates and owner in {"season", "episode"}:
         season = media if owner == "season" else media.season
         candidates.intersection_update(card.provider for card in season.show.provider_cards.all())
