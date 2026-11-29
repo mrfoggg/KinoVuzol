@@ -680,29 +680,47 @@ def uninitialized_media_providers(media, owner):
     return sorted(candidates)
 
 
+def series_personal_rating_average(ratings, show):
+    season_ratings = dict(ratings.filter(item__season__show=show).values_list("item_id", "value"))
+    episode_averages = (
+        ratings.filter(item__episode__season__show=show)
+        .exclude(item__episode__season_id__in=season_ratings)
+        .order_by()
+        .values("item__episode__season_id")
+        .annotate(average=Avg("value"))
+        .values_list("average", flat=True)
+    )
+    # Сезоны имеют одинаковый вес, независимо от количества оценённых эпизодов.
+    # Seasons have equal weight regardless of how many episodes were rated.
+    values = [*season_ratings.values(), *episode_averages]
+    return sum(values) / len(values) if values else None
+
+
 def media_personal_rating(user, media, scale):
     own_item = Q(item_id=media.pk)
-    related_items = Q()
+    ratings = UserRating.objects.filter(user=user)
+    average = None
     average_label = None
     if isinstance(media, Season):
-        related_items = Q(item__episode__season=media)
+        episodes = Q(item__episode__season=media)
+        values = ratings.filter(own_item | episodes).aggregate(
+            own=Max("value", filter=own_item), average=Avg("value", filter=episodes),
+        )
+        own_rating = values["own"]
+        average = values["average"]
         average_label = _("Средняя оценка эпизодов")
-    elif isinstance(media, TVShow):
-        related_items = Q(item__season__show=media)
-        average_label = _("Средняя оценка сезонов")
-
-    ratings = UserRating.objects.filter(user=user).filter(own_item | related_items)
-    aggregates = {"own": Max("value", filter=own_item)}
-    if average_label is not None:
-        aggregates["average"] = Avg("value", filter=related_items)
-    values = ratings.aggregate(**aggregates)
+    else:
+        own_rating = ratings.filter(own_item).values_list("value", flat=True).first()
+        if isinstance(media, TVShow):
+            average = series_personal_rating_average(ratings, media)
+            average_label = _("Средняя оценка сезонов")
     maximum, places = rating_limits(scale)
     return {
         "item_id": media.pk,
-        "personal_rating": display_rating(values["own"], scale),
+        "personal_rating": display_rating(own_rating, scale),
         "rating_maximum": maximum,
         "rating_step": "0.1" if places else "1",
-        "average": display_rating(values.get("average"), scale, decimal_places=1),
+        "average": display_rating(average, scale, decimal_places=1),
         "average_label": average_label,
     }
 
