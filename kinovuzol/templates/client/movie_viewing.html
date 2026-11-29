@@ -1,16 +1,33 @@
 {% load i18n %}
+{% translate "Изменить статус просмотра" as viewing_dialog_label %}
+{% translate "Изменить статус пересмотра" as rewatch_dialog_label %}
+{% translate "Изменить" as viewing_button_label %}
+{% translate "Не выбрано" as rewatch_empty_label %}
 
 <div data-banner-badge class="max-w-3xl rounded-xl border border-edge bg-canvas/60 p-4">
   <dl class="flex flex-wrap gap-x-8 gap-y-3">
-    <div>
+    <div class="w-full">
       <dt class="text-sm text-muted">{% translate "Статус просмотра" %}</dt>
       <dd class="flex flex-wrap items-center gap-2 font-semibold text-mint">
-        <span data-viewing-status>{{ viewing.status }}{% if viewing.rewatch_status %} · {{ viewing.rewatch_status }}{% endif %}</span>
+        <span data-viewing-status>{{ viewing.status }}</span>
+        {% if can_edit_viewing %}
+          <button type="button" data-viewing-dialog-toggle data-edit-primary aria-haspopup="dialog" aria-controls="viewing-status-dialog"
+                  aria-label="{{ viewing_dialog_label }}"{% if viewing.can_rewatch or viewing.rewatch_status %} hidden{% endif %}
+                  class="rounded-md border border-edge px-2 py-0.5 text-xs font-medium hover:border-mint">
+            {{ viewing_button_label }}
+          </button>
+        {% endif %}
+      </dd>
+    </div>
+    <div class="w-full" data-rewatch-row{% if not viewing.can_rewatch and not viewing.rewatch_status %} hidden{% endif %}>
+      <dt class="text-sm text-muted">{% translate "Статус пересмотра" %}</dt>
+      <dd class="flex flex-wrap items-center gap-2 font-semibold text-mint">
+        <span data-viewing-rewatch>{{ viewing.rewatch_status|default:rewatch_empty_label }}</span>
         {% if can_edit_viewing %}
           <button type="button" data-viewing-dialog-toggle aria-haspopup="dialog" aria-controls="viewing-status-dialog"
-                  aria-label="{% translate 'Изменить статус просмотра' %}"
+                  aria-label="{{ rewatch_dialog_label }}"
                   class="rounded-md border border-edge px-2 py-0.5 text-xs font-medium hover:border-mint">
-            {% translate "Изменить" %}
+            {{ viewing_button_label }}
           </button>
         {% endif %}
       </dd>
@@ -28,7 +45,8 @@
     <dialog id="viewing-status-dialog" data-viewing-dialog aria-labelledby="viewing-status-title"
             class="fixed inset-0 m-auto max-h-[90dvh] w-full max-w-[min(28rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
       <div class="flex items-start justify-between gap-3">
-        <h2 id="viewing-status-title" class="text-base font-semibold">{% translate "Изменить статус просмотра" %}</h2>
+        <h2 id="viewing-status-title" data-viewing-dialog-label="{{ viewing_dialog_label }}"
+            data-rewatch-dialog-label="{{ rewatch_dialog_label }}" class="text-base font-semibold">{% if viewing.can_rewatch or viewing.rewatch_status %}{{ rewatch_dialog_label }}{% else %}{{ viewing_dialog_label }}{% endif %}</h2>
         <button type="button" data-viewing-dialog-close autofocus class="rounded-lg border border-edge px-3 py-1 hover:bg-edge">
           {% translate "Закрыть" %}
         </button>

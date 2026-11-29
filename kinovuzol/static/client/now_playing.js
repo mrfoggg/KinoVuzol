@@ -1,12 +1,18 @@
 (() => {
   function setupViewingDialog() {
     const viewingDialog = document.querySelector("[data-viewing-dialog]");
-    const viewingToggle = document.querySelector("[data-viewing-dialog-toggle]");
-    if (viewingDialog && viewingToggle) {
-      viewingToggle.addEventListener("click", () => viewingDialog.showModal());
-      viewingDialog.querySelector("[data-viewing-dialog-close]").addEventListener("click", () => viewingDialog.close());
-      viewingDialog.addEventListener("close", () => viewingToggle.focus({ preventScroll: true }));
+    if (!viewingDialog || viewingDialog.dataset.initialized) return;
+
+    viewingDialog.dataset.initialized = "true";
+    let opener;
+    for (const toggle of document.querySelectorAll("[data-viewing-dialog-toggle]")) {
+      toggle.addEventListener("click", () => {
+        opener = toggle;
+        viewingDialog.showModal();
+      });
     }
+    viewingDialog.querySelector("[data-viewing-dialog-close]").addEventListener("click", () => viewingDialog.close());
+    viewingDialog.addEventListener("close", () => opener?.focus({ preventScroll: true }));
   }
 
   setupViewingDialog();
@@ -149,13 +155,20 @@
     const viewing = container.querySelector("template[data-playback-viewing]");
     if (!viewing) return;
 
-    for (const field of ["status", "count", "date"]) {
+    for (const field of ["status", "rewatch", "count", "date"]) {
       const selector = `[data-viewing-${field}]`;
       const target = document.querySelector(selector);
       if (target) target.textContent = viewing.content.querySelector(selector).textContent;
     }
     const dateRow = document.querySelector("[data-viewing-date-row]");
     if (dateRow) dateRow.hidden = !viewing.content.querySelector("[data-viewing-date]").textContent.trim();
+    const rewatch = viewing.hasAttribute("data-rewatch-controls");
+    const rewatchRow = document.querySelector("[data-rewatch-row]");
+    const editPrimary = document.querySelector("[data-edit-primary]");
+    const title = document.querySelector("#viewing-status-title");
+    if (rewatchRow) rewatchRow.hidden = !rewatch;
+    if (editPrimary) editPrimary.hidden = rewatch;
+    if (title) title.textContent = rewatch ? title.dataset.rewatchDialogLabel : title.dataset.viewingDialogLabel;
     const locked = viewing.dataset.viewingLocked === "true";
     const actions = document.querySelector("[data-viewing-actions]");
     if (actions) {

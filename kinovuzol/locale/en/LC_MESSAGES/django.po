@@ -2520,3 +2520,9 @@ msgstr "You cannot mark this as watched manually right now."
 
 msgid "Эта дата будет записана для всех доступных эпизодов, которые ещё не отмечены просмотренными."
 msgstr "This date will be recorded for every available episode that has not yet been marked as watched."
+
+msgid "Изменить статус пересмотра"
+msgstr "Edit rewatch status"
+
+msgid "Не выбрано"
+msgstr "Not selected"
