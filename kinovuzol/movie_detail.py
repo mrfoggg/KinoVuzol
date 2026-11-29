@@ -1178,6 +1178,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             request.user.is_staff and (can_change or request.user.has_perm(f"catalog.view_{permission_model}"))
         ) else "",
         "movie_viewing": viewing,
+        "poster_watch_progress": catalog_progress(request.user, [media.pk], settings).get(media.pk),
         "personal_rating": personal_rating,
         "can_edit_viewing": True,
         "viewing_locked": viewing["live_playback"],

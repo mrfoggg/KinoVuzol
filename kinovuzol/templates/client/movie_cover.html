@@ -176,6 +176,11 @@
             {% endif %}
           </div>
         {% endif %}
+        {% if poster_watch_progress %}
+          <div class="mt-2 overflow-hidden rounded-full{% if not season_detail %} peer-[[hidden]]:hidden{% endif %}">
+            {% include "client/catalog_watch_progress.html" with progress=poster_watch_progress under_poster=True only %}
+          </div>
+        {% endif %}
       </div>
       {% if episode_detail and movie_banner_fields %}
         <div class="flex flex-wrap gap-x-8 gap-y-2 pt-3">
