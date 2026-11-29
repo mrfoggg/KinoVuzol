@@ -206,7 +206,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         else:
             show_status = next((card.status for card in media.provider_cards.all() if card.status), "")
             terminal = show_status in {"Ended", "Canceled"}
-            if terminal and episode_ids and watched == len(episode_ids):
+            if terminal and episode_ids:
                 total = all_episodes(media).count()
     else:
         episode_ids, watched, terminal = set(), 0, True
@@ -254,6 +254,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
     )
     return {
         "can_mark_watched": can_mark_watched,
+        "mark_caught_up": is_container and (not terminal or total != len(episode_ids)),
         "can_abandon": can_abandon,
         "last_watched": timezone.localtime(last_watched, ZoneInfo("Europe/Kyiv")).date() if last_watched else None,
         **status_fields(status, second), "completed": completed, "active": active, "cancelled": cancelled,

@@ -31,7 +31,7 @@
   {% if can_update %}
     <form data-viewing-operation-fields method="post" class="mb-4 flex flex-wrap gap-2">
       {% csrf_token %}
-      <select data-viewing-operation name="operation" aria-label="{% translate 'Действие просмотра' %}" class="{{ form_classes.text_input }}">
+      <select data-viewing-operation name="operation" aria-label="{% translate 'Статус просмотра' %}" class="{{ form_classes.text_input }}">
         {% include "client/viewing_options.html" with viewing=state only %}
       </select>
       {% include "client/viewing_date_field.html" with viewing=state input_class=form_classes.text_input only %}

@@ -1,11 +1,11 @@
 {% load i18n %}
 {% if viewing.cancel_only %}
-  <option value="cancel">{% if viewing.rewatch_status_code == "rewatching" %}{% translate "Отменить пересмотр" %}{% else %}{% translate "Прервать просмотр" %}{% endif %}</option>
+  <option value="cancel">{% if viewing.rewatch_status_code == "rewatching" %}{% translate "Пересмотр отменён" %}{% else %}{% translate "Просмотр прерван" %}{% endif %}</option>
   {% if viewing.can_abandon %}
     <option value="abandon">{% translate "Бросил смотреть" %}</option>
   {% endif %}
   {% if viewing.can_mark_watched %}
-    <option value="complete">{% translate "Отметить просмотренным" %}</option>
+    <option value="complete">{% if viewing.mark_caught_up %}{% translate "Просмотрены все доступные эпизоды" %}{% else %}{% translate "Просмотрено" %}{% endif %}</option>
   {% endif %}
 {% else %}
   {% if viewing.can_rewatch %}
@@ -14,7 +14,7 @@
       <option value="skip_rewatch">{% translate "Пересмотр не планируется" %}</option>
     {% endif %}
     {% if viewing.rewatch_status %}
-      <option value="reset_rewatch">{% translate "Решение о пересмотре не принято" %}</option>
+      <option value="reset_rewatch">{% translate "Не выбрано" %}</option>
     {% endif %}
   {% else %}
     <option value="plan_watch"{% if viewing.unavailable.plan_watch %} disabled{% endif %}>{% translate "Посмотреть" %}</option>
@@ -22,13 +22,15 @@
       <option value="abandon">{% translate "Бросил смотреть" %}</option>
     {% endif %}
     {% if viewing.can_mark_watched %}
-      <option value="complete">{% translate "Отметить просмотренным" %}</option>
+      <option value="complete">{% if viewing.mark_caught_up %}{% translate "Просмотрены все доступные эпизоды" %}{% else %}{% translate "Просмотрено" %}{% endif %}</option>
     {% endif %}
   {% endif %}
   {% if viewing.cancelled %}
-    <option value="resume">{% translate "Возобновить просмотр" %}</option>
+    <option value="resume">{% if viewing.cancelled.is_rewatch or viewing.rewatch_status_code == "rew_cancel" %}{% translate "Пересматриваю" %}{% else %}{% translate "В процессе" %}{% endif %}</option>
   {% endif %}
-  {% if viewing.plan %}
-    <option value="clear_plan">{% translate "Снять план просмотра" %}</option>
+  {% if viewing.plan == "plan_watch" %}
+    <option value="clear_plan">{% if viewing.status_code != "plan_watch" %}{{ viewing.status }}{% elif viewing.cancelled %}{% translate "Просмотр прерван" %}{% else %}{% translate "Не просмотрено" %}{% endif %}</option>
+  {% elif viewing.plan == "plan_rewatch" and not viewing.can_rewatch %}
+    <option value="clear_plan">{% translate "Не выбрано" %}</option>
   {% endif %}
 {% endif %}
