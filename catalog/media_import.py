@@ -34,7 +34,9 @@ def _import_tmdb_media(model, card_model, relation, kind, fetch, external_id, la
         return getattr(existing, relation), False
 
     updates, companies = _fetch_with_companies(fetch, external_id)
-    card_fields = {**updates[language][0], "metadata_loaded": True}
+    # Для фильма базовый импорт не загружает титры. Полный импорт отметит готовность.
+    # The basic movie import does not load credits. The full import marks it complete.
+    card_fields = {**updates[language][0], "metadata_loaded": kind != MediaKind.MOVIE}
     try:
         with transaction.atomic():
             item = MediaItem.objects.create(kind=kind)
@@ -73,7 +75,9 @@ def refresh_tmdb_movie(card, *, language, include_credits=False):
 def _refresh_tmdb_media(card, fetch, language, include_credits):
     credits = [] if include_credits else None
     updates, companies = _fetch_with_companies(fetch, int(card.external_id), credits=credits)
-    card_fields = {**updates[language][0], "metadata_loaded": True}
+    card_fields = updates[language][0]
+    if include_credits or not isinstance(card, MovieProviderMetadata):
+        card_fields = {**card_fields, "metadata_loaded": True}
     with transaction.atomic():
         card = type(card).objects.select_for_update().get(pk=card.pk)
         card_fields = keep_image_preferences(card, card_fields)

@@ -124,7 +124,7 @@ def _replace_card(media, provider, expected_card_id, external_id, fetched, archi
         archive.delete()
     else:
         fields, translations, *company_data = fetched
-        snapshot = {"fields": {"external_id": external_id, **fields, "metadata_loaded": True}, "translations": translations}
+        snapshot = {"fields": {"external_id": external_id, **fields, "metadata_loaded": owner != "movie"}, "translations": translations}
     card = _restore(media.provider_cards, snapshot, provider=provider)
     _restore_credits(card, owner, snapshot)
     if archive_id is None and company_data:

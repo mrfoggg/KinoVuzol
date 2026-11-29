@@ -95,7 +95,8 @@ def import_tvdb_movie(external_id, *, movie=None, include_credits=False, report=
     credits = {} if include_credits else None
     companies = {}
     fields, translations = get_movie(external_id, credit_data=credits, company_data=companies)
-    fields = {**fields, "metadata_loaded": True}
+    if credits is not None and "rows" in credits:
+        fields = {**fields, "metadata_loaded": True}
     try:
         with transaction.atomic():
             created = movie is None

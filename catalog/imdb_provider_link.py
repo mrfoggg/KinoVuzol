@@ -58,7 +58,7 @@ def link_provider_by_imdb(media, provider, *, language, include_jellyfin=False):
 
 def attach_provider_card(media, provider, external_id, language, *, expected_imdb_id="", include_jellyfin=False, jellyfin_imdb_id=""):
     fields, translations, companies = fetch_card(media, provider, external_id, language)
-    fields = {**fields, "metadata_loaded": True}
+    fields = {**fields, "metadata_loaded": not isinstance(media, Movie)}
     if (expected_imdb_id and fields.get("imdb_id") != expected_imdb_id) or (
         jellyfin_imdb_id and fields.get("imdb_id") not in (None, "", jellyfin_imdb_id)
     ):
