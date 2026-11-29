@@ -1,7 +1,6 @@
 {% load i18n %}
 {% translate "Изменить статус просмотра" as viewing_dialog_label %}
 {% translate "Изменить статус пересмотра" as rewatch_dialog_label %}
-{% translate "Изменить" as viewing_button_label %}
 {% translate "Не выбрано" as rewatch_empty_label %}
 
 <div data-banner-badge class="max-w-3xl rounded-xl border border-edge bg-canvas/60 p-4">
@@ -12,11 +11,11 @@
         <span data-viewing-status>{{ viewing.status }}</span>
         {% if can_edit_viewing %}
           <button type="button" data-viewing-dialog-toggle data-edit-primary aria-haspopup="dialog" aria-controls="viewing-status-dialog"
-                  aria-label="{{ viewing_dialog_label }}"{% if viewing.can_rewatch or viewing.rewatch_status %} hidden{% endif %}
-                  class="rounded-md border border-edge px-2 py-0.5 text-xs font-medium hover:border-mint">
-            {{ viewing_button_label }}
+                  aria-label="{{ viewing_dialog_label }}" title="{{ viewing_dialog_label }}"{% if viewing.can_rewatch or viewing.rewatch_status %} hidden{% endif %}
+                  class="rounded-md border border-edge p-1 hover:border-mint">
+            {% include "client/viewing_edit_icon.html" %}
           </button>
-          {% include "client/viewing_reset_button.html" with viewing=viewing only %}
+          {% include "client/viewing_reset_button.html" with viewing=viewing icon_only=True only %}
         {% endif %}
       </dd>
     </div>
@@ -26,9 +25,9 @@
         <span data-viewing-rewatch>{{ viewing.rewatch_status|default:rewatch_empty_label }}</span>
         {% if can_edit_viewing %}
           <button type="button" data-viewing-dialog-toggle aria-haspopup="dialog" aria-controls="viewing-status-dialog"
-                  aria-label="{{ rewatch_dialog_label }}"
-                  class="rounded-md border border-edge px-2 py-0.5 text-xs font-medium hover:border-mint">
-            {{ viewing_button_label }}
+                  aria-label="{{ rewatch_dialog_label }}" title="{{ rewatch_dialog_label }}"
+                  class="rounded-md border border-edge p-1 hover:border-mint">
+            {% include "client/viewing_edit_icon.html" %}
           </button>
         {% endif %}
       </dd>
