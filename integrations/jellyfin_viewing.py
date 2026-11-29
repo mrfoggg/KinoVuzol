@@ -208,9 +208,18 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
             # A confirmed Jellyfin completion also closes a manually started attempt.
             if completed_item_id in affected:
                 complete_jellyfin_attempt(user, affected[completed_item_id], finished_at, previous)
-            ViewingPlan.objects.filter(
-                user=user, item_id=completed_item_id, added_at__lte=finished_at,
-                status__in=(ViewingStatus.PLAN_WATCH, ViewingStatus.PLAN_REWATCH),
-            ).delete()
+        completed_dates = {
+            item_id: summary.last_played_at for item_id, summary in summaries.items()
+            if summary.last_played_at and (summary.played or summary.play_count)
+        }
+        if completed_dates:
+            satisfied_plans = [
+                pk for pk, item_id, added_at in ViewingPlan.objects.filter(
+                    user=user, item_id__in=completed_dates,
+                    status__in=(ViewingStatus.PLAN_WATCH, ViewingStatus.PLAN_REWATCH),
+                ).values_list("pk", "item_id", "added_at")
+                if added_at and added_at <= completed_dates[item_id]
+            ]
+            ViewingPlan.objects.filter(pk__in=satisfied_plans).delete()
         record_viewing_status_changes(user, affected.values(), previous)
     return len(summaries)

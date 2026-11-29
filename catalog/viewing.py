@@ -58,8 +58,10 @@ def live_playback_items(user, item_ids):
     ).values_list("item_id", flat=True))
 
 
-def has_live_playback(user, item_id):
-    return item_id in live_playback_items(user, [item_id])
+def has_live_viewing_playback(user, media):
+    if isinstance(media, (Season, TVShow)):
+        return bool(live_playback_items(user, all_episodes(media).values("pk")))
+    return bool(live_playback_items(user, [media.pk]))
 
 
 def partial_playback_items(user, item_ids):
@@ -106,7 +108,7 @@ DECISION_OPERATIONS = {
     "skip_rewatch": ViewingStatus.NO_REWATCH,
     "reset_rewatch": "",
 }
-MANUAL_VIEWING_OPERATIONS = {"start", "resume", "cancel", "complete", "clear_plan", *PLAN_OPERATIONS, *DECISION_OPERATIONS}
+MANUAL_VIEWING_OPERATIONS = {"resume", "cancel", "complete", "clear_plan", *PLAN_OPERATIONS, *DECISION_OPERATIONS}
 CLIENT_VIEWING_OPERATIONS = {
     *MANUAL_VIEWING_OPERATIONS, "set_unwatched", "set_watched",
 }
@@ -210,11 +212,12 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         episode_ids, watched, terminal = set(), 0, True
 
     is_container = isinstance(media, (Season, TVShow))
+    live = has_live_viewing_playback(user, media)
     if not is_container:
         imported = jellyfin_viewings(user, [media.pk])
         # Источники могут описывать один и тот же просмотр. Берём максимум счётчиков.
         completed = max(completed, imported.get(media.pk, (0, None))[0])
-        has_active = has_active or has_live_playback(user, media.pk) or (
+        has_active = has_active or live or (
             not completed and not cancelled and media.pk in partial_playback_items(user, [media.pk])
         )
         if has_active:
@@ -225,8 +228,9 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
     saved_plan = ViewingPlan.objects.filter(user=user, item_id=media.pk).first()
     plan = ViewingStatus(saved_plan.status) if saved_plan else None
     imported_date = max((date for _, date in imported.values() if date), default=None)
+    has_active = has_active or live
     status, second = viewing_statuses(
-        active=has_active, latest=latest, completed=completed, watched=watched,
+        active=has_active, live=live, latest=latest, completed=completed, watched=watched,
         available=len(episode_ids), total=total, terminal=terminal, is_container=is_container,
         plan=plan, decision=ViewingDecision.objects.filter(user=user, item_id=media.pk).first(),
         imported_date=None if is_container else imported_date,
@@ -254,6 +258,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         "last_watched": timezone.localtime(last_watched, ZoneInfo("Europe/Kyiv")).date() if last_watched else None,
         **status_fields(status, second), "completed": completed, "active": active, "cancelled": cancelled,
         "has_active": has_active,
+        "live_playback": live,
         "can_rewatch": status in REWATCH_BASE_STATUSES,
         "is_container": is_container,
         "cancel_only": has_active or cancel_only(status),
@@ -281,15 +286,15 @@ def viewing_decisions(user, item_ids):
 
 
 def viewing_statuses(*, active, latest, completed, watched=0, available=0, total=0,
-                     terminal=True, is_container=False, plan=None, decision=None, imported_date=None):
+                     terminal=True, is_container=False, plan=None, decision=None, imported_date=None, live=False):
     caught_up = available > 0 and watched == available
     eligible = caught_up or (completed > 0 and not is_container)
     cancelled = not active and latest is not None and latest.result == Result.CANCELLED
     # Старые записи не помечены. Для них определяем пересмотр по имеющемуся прогрессу.
     # Legacy attempts have no flag. Infer a rewatch from the available progress.
-    own_attempt = latest and latest.result in {Result.ACTIVE, Result.CANCELLED}
+    own_attempt = latest and latest.result == (Result.ACTIVE if active else Result.CANCELLED)
     rewatch = latest.is_rewatch if own_attempt and latest.is_rewatch is not None else bool(eligible or completed)
-    active_rewatch = active and rewatch and (not is_container or (own_attempt and latest.result == Result.ACTIVE))
+    active_rewatch = active and rewatch and (not is_container or own_attempt or (live and caught_up))
     current_decision = decision and (not imported_date or decision.decided_at >= imported_date)
     if active and not active_rewatch and not (is_container and caught_up and not own_attempt):
         status = ViewingStatus.ACTIVE
@@ -360,6 +365,10 @@ def series_viewing_summaries(user, series_cards, priority):
         if date and (show_id not in last_watched or date > last_watched[show_id]):
             last_watched[show_id] = date
 
+    live_shows = {
+        show_by_item[item_id]
+        for item_id in live_playback_items(user, show_by_item)
+    }
     plans = viewing_plans(user, series_cards)
     decisions = viewing_decisions(user, series_cards)
     summaries = {}
@@ -367,7 +376,8 @@ def series_viewing_summaries(user, series_cards, priority):
         history = attempts[show_id]
         latest_attempt = next((attempt for attempt in history if attempt.result == Result.ACTIVE), None)
         latest_attempt = latest_attempt or (history[0] if history else None)
-        active = show_id in active_shows
+        live = show_id in live_shows
+        active = live or show_id in active_shows
         completed = sum(attempt.result == Result.COMPLETE for attempt in history)
         episodes = episodes_by_show[show_id]
         available = released_episodes(episodes, priority)
@@ -381,7 +391,7 @@ def series_viewing_summaries(user, series_cards, priority):
         if inferred_first_viewing(completed, watched, len(available), len(episodes), terminal):
             completed = 1
         status, second = viewing_statuses(
-            active=active, latest=latest_attempt, completed=completed,
+            active=active, live=live, latest=latest_attempt, completed=completed,
             watched=watched, available=len(available), total=len(episodes), terminal=terminal,
             is_container=True, plan=plans.get(show_id), decision=decisions.get(show_id),
         )
@@ -484,11 +494,11 @@ def update_viewing(user, media, operation, *, priority=None, watched_on=None):
     # Блокировка пользователя не даёт двум вкладкам одновременно изменить его попытки и историю.
     # Lock the user row so two tabs cannot update the same user's attempts and history concurrently.
     get_user_model().objects.select_for_update().get(pk=user.pk)
-    if has_live_playback(user, media.pk):
+    if has_live_viewing_playback(user, media):
         raise ViewingPlaybackActive
     is_container = isinstance(media, (Season, TVShow))
     state = viewing_state(user, media)
-    if state["has_active"] and operation not in {"cancel", "complete", "abandon", "start", "resume", "set_watched"}:
+    if state["has_active"] and operation not in {"cancel", "complete", "abandon", "resume", "set_watched"}:
         raise ViewingActionUnavailable(_("Есть активный просмотр"))
     restriction = state["unavailable"].get(operation)
     if restriction and not (operation == "cancel" and state["cancel_only"]):
@@ -501,12 +511,8 @@ def update_viewing(user, media, operation, *, priority=None, watched_on=None):
         raise ViewingActionUnavailable(_("Ещё не просмотрено"))
     if operation == "abandon" and not state["can_abandon"]:
         raise ViewingActionUnavailable(_("Это действие доступно для начатого первого просмотра."))
-    if operation in {"start", "resume"} and state["has_active"]:
+    if operation == "resume" and state["has_active"]:
         raise ViewingActionUnavailable(_("Есть активный просмотр"))
-    if operation == "start" and not state["can_rewatch"]:
-        raise ViewingActionUnavailable(_("Пересмотр доступен после первого просмотра."))
-    if operation == "start" and is_container and not state["available"]:
-        raise ViewingActionUnavailable(_("Нет доступных эпизодов."))
     if operation == "resume" and not state["cancelled"]:
         raise ViewingActionUnavailable(_("Нет прерванного просмотра."))
     if operation == "complete":
@@ -530,7 +536,7 @@ def update_viewing(user, media, operation, *, priority=None, watched_on=None):
     parent = active.get(lineage[1].pk) if len(lineage) > 1 else None
     if isinstance(media, Episode) and parent and str(media.pk) not in parent.required_items:
         parent = None
-    if operation in {"start", "complete"} and isinstance(media, Episode) and current is None and parent is None and media.season_id not in active:
+    if operation == "complete" and isinstance(media, Episode) and current is None and parent is None and media.season_id not in active:
         show = media.season.show
         series_attempt = active.get(show.pk)
         if series_attempt is None and not ViewingAttempt.objects.filter(user=user, item_id=show.pk).exists():
@@ -568,10 +574,6 @@ def update_viewing(user, media, operation, *, priority=None, watched_on=None):
         ViewingPlan.objects.filter(user=user, item_id=media.pk).delete()
         if state["plan"] == ViewingStatus.PLAN_REWATCH:
             ViewingDecision.objects.update_or_create(user=user, item_id=media.pk, defaults={"status": ""})
-    elif operation == "start" and not current:
-        attempt = start(user, media, parent, is_rewatch=state["can_rewatch"])
-        if attempt is None:
-            start(user, media, None, is_rewatch=state["can_rewatch"])
     elif operation == "resume" and not current:
         current = ViewingAttempt.objects.filter(user=user, item_id=media.pk).order_by("-ended_at", "-pk").first()
         if current and current.result == Result.CANCELLED:

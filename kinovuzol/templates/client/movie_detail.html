@@ -9,7 +9,7 @@
 <form id="movie-providers-form" method="post" data-movie-providers class="space-y-4">
   {% csrf_token %}
   {% include "client/movie_cover.html" %}
-  {% if not season_detail and not series_detail and list_item_id %}
+  {% if list_item_id %}
     <div data-now-playing-media="{{ list_item_id }}" hidden></div>
   {% endif %}
   {% if season_detail or movie_side_fields or movie_credits_field %}

@@ -13,9 +13,9 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from catalog.models import JellyfinCard, JellyfinWebhookConnection, MediaItem, MediaKind, SiteSettings
+from catalog.models import JellyfinCard, JellyfinWebhookConnection, MediaItem, SiteSettings
 from catalog.provider_credentials import ProviderCredentialsError
-from catalog.viewing import JELLYFIN_PLAYBACK_TIMEOUT, has_live_playback, viewing_state
+from catalog.viewing import JELLYFIN_PLAYBACK_TIMEOUT, viewing_state
 from integrations.jellyfin_import import JellyfinImportError, jellyfin_json
 from integrations.jellyfin_viewing import item_uuid
 from integrations.jellyfin_webhook import playback_number
@@ -141,12 +141,12 @@ def now_playing(request):
         state, playback_at, profile_id = snapshot
         context = playback_context(state, profile_id)
     if detail_id and (snapshot is not None or JellyfinWebhookConnection.objects.filter(user=request.user).exists()):
-        item = MediaItem.objects.filter(pk=detail_id, kind__in=[MediaKind.MOVIE, MediaKind.EPISODE]).select_related(
-            "movie", "episode__season",
+        item = MediaItem.objects.filter(pk=detail_id).select_related(
+            "movie", "episode__season", "season", "tv_show",
         ).first()
         if item is not None:
             viewing = viewing_state(request.user, getattr(item, item.kind))
-            locked = detail_id == context.get("media_id") or has_live_playback(request.user, detail_id)
+            locked = detail_id == context.get("media_id") or viewing["live_playback"]
             context["detail_viewing"] = viewing
             context["viewing_locked"] = locked
     response = render(request, "client/now_playing.html", context)

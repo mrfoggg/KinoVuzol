@@ -30,7 +30,7 @@ from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
     PLAN_OPERATIONS, parse_viewing_priority,
     CLIENT_VIEWING_OPERATIONS, CONTAINER_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive, episode_air_date, episode_viewing_history,
-    has_live_playback, reset_viewing_history, update_viewing, viewing_state,
+    reset_viewing_history, update_viewing, viewing_state,
 )
 from integrations.models import jellyfin_item_url
 
@@ -1086,7 +1086,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         ) else "",
         "movie_viewing": viewing,
         "can_edit_viewing": True,
-        "viewing_locked": has_live_playback(request.user, media.pk),
+        "viewing_locked": viewing["live_playback"],
         "episode_viewing_history": episode_history,
         "show_viewing_history": bool(
             viewing["completed"] or episode_history or viewing["history"]

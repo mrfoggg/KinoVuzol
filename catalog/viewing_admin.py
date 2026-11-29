@@ -10,7 +10,7 @@ from unfold.decorators import action
 from .models import Episode, Season, TVShow
 from .viewing import (
     CONTAINER_VIEWING_OPERATIONS, MANUAL_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive,
-    has_live_playback, reset_viewing_history, update_viewing, viewing_state,
+    has_live_viewing_playback, reset_viewing_history, update_viewing, viewing_state,
 )
 
 
@@ -58,7 +58,7 @@ class ViewingAdminMixin:
             "media": media,
             "change_url": reverse(f"admin:catalog_{media._meta.model_name}_change", args=[media.pk]),
             "state": viewing_state(request.user, media),
-            "can_update": can_update and not has_live_playback(request.user, media.pk),
+            "can_update": can_update and not has_live_viewing_playback(request.user, media),
             "is_series": is_series,
             "is_episode": isinstance(media, Episode),
             "is_container": is_container,

@@ -10,7 +10,6 @@
 {% else %}
   {% if viewing.can_rewatch %}
     <option value="plan_rewatch">{% translate "Пересмотреть" %}</option>
-    <option value="start">{% translate "Начать пересмотр" %}</option>
     {% if viewing.rewatch_status_code != "no_rewatch" %}
       <option value="skip_rewatch">{% translate "Пересмотр не планируется" %}</option>
     {% endif %}
