@@ -102,7 +102,10 @@ Open `http://192.168.1.50:8001/` from another device on the network to check con
 
 ```handlebars
 {
-  "Event": "{{#if_equals NotificationType 'PlaybackStart'}}Play{{/if_equals}}{{#if_equals NotificationType 'PlaybackStop'}}Stop{{/if_equals}}{{#if_equals NotificationType 'PlaybackProgress'}}{{#if IsPaused}}Pause{{else}}Play{{/if}}{{/if_equals}}{{#if_equals NotificationType 'UserDataSaved'}}UserDataSaved{{/if_equals}}{{#if_equals NotificationType 'ItemAdded'}}ItemAdded{{/if_equals}}{{#if_equals NotificationType 'ItemDeleted'}}ItemDeleted{{/if_equals}}",
+  "NotificationType": "{{NotificationType}}",
+  "SessionId": "{{Id}}",
+  "DeviceId": "{{DeviceId}}",
+  "IsPaused": "{{IsPaused}}",
   "PlaybackPositionTicks": "{{PlaybackPositionTicks}}",{{#if_equals NotificationType 'UserDataSaved'}}
   "SaveReason": "{{SaveReason}}",{{/if_equals}}
   "Item": {

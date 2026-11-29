@@ -1,4 +1,3 @@
-import re
 from hashlib import sha256
 from html import unescape
 from uuid import UUID
@@ -18,7 +17,7 @@ from catalog.provider_credentials import ProviderCredentialsError
 from catalog.viewing import JELLYFIN_PLAYBACK_TIMEOUT, viewing_state
 from integrations.jellyfin_import import JellyfinImportError, jellyfin_json
 from integrations.jellyfin_viewing import item_uuid
-from integrations.jellyfin_webhook import playback_number
+from integrations.jellyfin_webhook import playback_number, playback_session_id
 from integrations.models import jellyfin_item_url
 
 from .movie_detail import episode_still, gallery_values, prioritized_cards
@@ -91,7 +90,10 @@ def change_playback(request, snapshot):
     if snapshot is None or expected_item is None or expected_profile is None:
         return JsonResponse({"error": _("Сеанс воспроизведения изменился.")}, status=409)
     state, _playback_at, profile_id = snapshot
-    if expected_profile != profile_id or expected_item != item_uuid(state.get("item_id")):
+    if expected_profile != profile_id or expected_item != item_uuid(state.get("item_id")) or any(
+        field in request.POST and request.POST[field] != (state.get(field) or "")
+        for field in ("session_id", "device_id")
+    ):
         return JsonResponse({"error": _("Сеанс воспроизведения изменился.")}, status=409)
 
     settings = SiteSettings.get_solo()
@@ -101,17 +103,21 @@ def change_playback(request, snapshot):
         )
         if not isinstance(sessions, list):
             raise JellyfinImportError
-        # Сверяем профиль и текущий файл. Если подходят несколько устройств, не выбираем одно наугад.
-        # Match both the profile and the playing item. Do not guess when several devices match.
+        # Сверяем сеанс из вебхука с актуальным профилем, файлом и возможностью управления.
+        # Verify the webhook session against the current profile, item and remote control support.
+        expected_session = playback_session_id(state.get("session_id"))
+        expected_device = state.get("device_id") if expected_session is None else None
         matching = [
             session for session in sessions
             if isinstance(session, dict) and item_uuid(session.get("UserId")) == profile_id
             and isinstance(session.get("NowPlayingItem"), dict)
             and item_uuid(session["NowPlayingItem"].get("Id")) == expected_item
             and session.get("SupportsRemoteControl") is True
+            and (expected_session is None or session.get("Id") == expected_session)
+            and (not expected_device or session.get("DeviceId") == expected_device)
         ]
-        session_id = matching[0].get("Id") if len(matching) == 1 else None
-        if not isinstance(session_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", session_id):
+        session_id = playback_session_id(matching[0].get("Id")) if len(matching) == 1 else None
+        if session_id is None:
             return JsonResponse({"error": _("Не удалось однозначно определить управляемый сеанс Jellyfin.")}, status=409)
         session_state = matching[0].get("PlayState")
         paused = session_state.get("IsPaused") if isinstance(session_state, dict) else None

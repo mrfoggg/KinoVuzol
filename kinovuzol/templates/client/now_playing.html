@@ -34,6 +34,8 @@
           {% csrf_token %}
           <input type="hidden" name="item_id" value="{{ playback.item_id }}">
           <input type="hidden" name="profile_id" value="{{ playback_profile_id }}">
+          <input type="hidden" name="session_id" value="{{ playback.session_id|default_if_none:'' }}">
+          <input type="hidden" name="device_id" value="{{ playback.device_id }}">
           <button name="command" value="{% if playback.paused %}resume{% else %}pause{% endif %}" aria-label="{{ control_label }}"
                   title="{{ control_label }}" class="grid size-7 place-items-center rounded-full bg-black/70 text-white hover:text-mint disabled:opacity-50">
             <svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5" fill="currentColor">

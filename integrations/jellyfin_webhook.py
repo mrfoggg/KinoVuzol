@@ -1,4 +1,5 @@
 import json
+import re
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
@@ -96,6 +97,10 @@ def playback_text(value, limit):
     return value.strip()[:limit] if isinstance(value, str) else ""
 
 
+def playback_session_id(value):
+    return value if isinstance(value, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", value) else None
+
+
 @transaction.atomic
 def update_playback(connection, external_id, kind, event, payload, item):
     # Используем ту же блокировку, что и ручная смена статуса.
@@ -106,15 +111,30 @@ def update_playback(connection, external_id, kind, event, payload, item):
     updates = JellyfinWebhookConnection.objects.filter(pk=connection.pk).filter(
         Q(playback_at__isnull=True) | Q(playback_at__lte=event_time),
     )
-    if event in ("PlaybackStop", "Stop"):
-        # Запоздалая остановка другого фильма не должна скрывать текущую карточку.
-        # A delayed stop for another item must not hide the current card.
-        updates.filter(playback__item_id=str(external_id)).update(playback={}, playback_at=event_time)
+    session_id = playback_session_id(payload.get("SessionId")) or playback_session_id(payload.get("Id"))
+    device_id = playback_text(payload.get("DeviceId"), 256)
+    current = updates.values_list("playback", flat=True).first()
+    if current is None:
         return
+    same_item = current.get("item_id") == str(external_id)
+    same_device = not device_id or not current.get("device_id") or device_id == current["device_id"]
+    same_session = not session_id or not current.get("session_id") or session_id == current["session_id"]
+    if event in ("PlaybackStop", "Stop"):
+        # Остановка на другом устройстве не должна очистить активное воспроизведение.
+        # A stop on another device must not clear the active playback.
+        if same_item and same_device and same_session:
+            updates.update(playback={}, playback_at=event_time)
+        return
+
+    if event not in ("PlaybackStart", "Play") and same_item and same_device and same_session:
+        session_id = session_id or current.get("session_id")
+        device_id = device_id or current.get("device_id", "")
 
     is_paused = payload.get("IsPaused")
     updates.update(playback_at=event_time, playback={
         "item_id": str(external_id),
+        "session_id": session_id,
+        "device_id": device_id,
         "kind": kind,
         "title": playback_text(item.get("SeriesName"), 3600) or playback_text(item.get("Name"), 3600),
         "episode": playback_number(item.get("IndexNumber")) if kind == "Episode" else None,
