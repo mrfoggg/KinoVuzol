@@ -7,7 +7,10 @@ The current setup is intended for local development only.
 ## What you can do
 
 - Browse movies, shows, seasons, and episodes, along with cast, crew, and production companies.
+- Explore TMDB movie collections and selected TheTVDB franchises.
+- See upcoming movie, season, and episode releases in the release calendar.
 - Plan what to watch, track viewing progress, rate titles, and organize favorites and custom lists.
+- Write private or public comments on movies, shows, seasons, and episodes. Choose whether to display other users' public comments.
 - Import metadata from providers such as TMDB and TVDB.
 - Import your media library through the Jellyfin API.
 - Track Jellyfin playback progress and watched items automatically through webhooks.
@@ -19,6 +22,14 @@ The current setup is intended for local development only.
 A single detail page for a movie, show, season, episode, person, or company can display metadata from multiple providers. Site-wide provider priorities set the default order for choosing which data to display.
 
 On movie, show, season, and episode pages, each user can override the provider for individual fields and choose a default image from the available options for a provider. For example, you can use a title from one provider, a description from another, and choose which of the selected poster provider's images appears by default. Save your choices on the page to reuse them on your next visit.
+
+## Collections and franchises
+
+**Collections** groups movies by TMDB collection. A collection appears when at least one of its movies is linked to it in the local catalog. The collection shows the full lineup from TMDB, including movies you haven't added yet. Users with import permission can open a missing title from the collection to add it to the catalog. The page offers separate actions to check catalog movies for collection membership and refresh the lineup of existing collections.
+
+**Franchises** shows selected official TheTVDB lists that include at least one film or series in the local catalog. The lineup can include both films and series. The companies shown below each lineup come from the credits of its catalog entries and link to the corresponding company pages. You can refresh the lists from the Franchises page if you have permission to edit films or series.
+
+Movie and series detail pages show related groups below the main banner. Each group has a horizontally scrollable row of small posters and a link to its full lineup.
 
 ## Technology stack
 
