@@ -13,13 +13,13 @@
   {% if media_collection or media_franchises %}
     <dl class="grid grid-cols-1 gap-4 rounded-xl border border-edge bg-panel p-3 text-sm">
       {% if media_collection %}
-        <div>
+        <div class="min-w-0">
           <dt class="text-muted">{% translate "Коллекции" %}</dt>
           {% include "client/media_group_preview.html" with group=media_collection only %}
         </div>
       {% endif %}
       {% if media_franchises %}
-        <div>
+        <div class="min-w-0">
           <dt class="text-muted">{% translate "Франшизы" %}</dt>
           {% for franchise in media_franchises %}
             {% include "client/media_group_preview.html" with group=franchise only %}
