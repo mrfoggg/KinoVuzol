@@ -25,26 +25,27 @@
           <li class="min-w-0">
             {% if movie.movie_id %}
               {% url "client_movie_detail" movie.movie_id as detail_url %}
-              <a href="{{ detail_url }}?from_collection={{ collections_url|urlencode }}" class="group block text-sm font-medium hover:text-mint">
-            {% endif %}
-            <div class="relative aspect-[2/3] overflow-hidden rounded-lg border border-edge bg-panel group-hover:border-mint">
-              {% if movie.poster %}
-                <img src="{{ movie.poster }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
-              {% else %}
-                {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True only %}
-              {% endif %}
-            </div>
-            <p class="mt-2 break-words text-sm font-medium">{{ movie.title }}</p>
-            {% if movie.movie_id %}</a>{% endif %}
-            {% if movie.date %}<p class="text-xs text-muted">{{ movie.date|slice:":4" }}</p>{% endif %}
-            {% if not movie.movie_id and can_add_collection_movie %}
-              <form method="post" class="mt-2">
+              <a href="{{ detail_url }}?from_collection={{ collections_url|urlencode }}" class="group block w-full text-start hover:text-mint">
+            {% elif can_add_collection_movie %}
+              <form method="post">
                 {% csrf_token %}
                 <input type="hidden" name="collection_id" value="{{ collection.id|unlocalize }}">
                 <input type="hidden" name="movie_id" value="{{ movie.id }}">
                 <button type="submit" name="action" value="add_collection_movie"
-                        class="rounded-md border border-edge px-2 py-1 text-xs text-mint hover:border-mint">
-                  {% translate "Добавить в каталог" %}
+                        class="group block w-full cursor-pointer text-start hover:text-mint">
+            {% endif %}
+            <span class="relative block aspect-[2/3] overflow-hidden rounded-lg border border-edge bg-panel group-hover:border-mint">
+              {% if movie.poster %}
+                <img src="{{ movie.poster }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
+              {% else %}
+                {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True inline=True only %}
+              {% endif %}
+            </span>
+            <span class="mt-2 block break-words text-sm font-medium">{{ movie.title }}</span>
+            {% if movie.date %}<span class="block text-xs text-muted">{{ movie.date|slice:":4" }}</span>{% endif %}
+            {% if movie.movie_id %}
+              </a>
+            {% elif can_add_collection_movie %}
                 </button>
               </form>
             {% endif %}
