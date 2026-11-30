@@ -22,6 +22,37 @@
     popover.addEventListener("toggle", placePopover);
     window.addEventListener("resize", placePopover);
     window.addEventListener("scroll", placePopover, { capture: true, passive: true });
+
+    if (popoverToggle.hasAttribute("data-sidebar-popover-hover")) {
+      let hoverOpened = false;
+      let closeTimer;
+
+      popoverToggle.addEventListener("pointerenter", (event) => {
+        window.clearTimeout(closeTimer);
+        if (event.pointerType !== "mouse" || popover.matches(":popover-open")) return;
+        hoverOpened = true;
+        popover.showPopover({ source: popoverToggle });
+        placePopover();
+      });
+      popover.addEventListener("pointerenter", () => window.clearTimeout(closeTimer));
+      for (const element of [popoverToggle, popover]) {
+        element.addEventListener("pointerleave", () => {
+          if (!hoverOpened) return;
+          window.clearTimeout(closeTimer);
+          // Даём указателю пересечь зазор между кнопкой и меню.
+          // Give the pointer time to cross the gap between the button and the menu.
+          closeTimer = window.setTimeout(() => {
+            if (!popover.contains(document.activeElement) && popover.matches(":popover-open")) popover.hidePopover();
+          }, 250);
+        });
+      }
+      popover.addEventListener("toggle", () => {
+        if (!popover.matches(":popover-open")) {
+          hoverOpened = false;
+          window.clearTimeout(closeTimer);
+        }
+      });
+    }
   }
 
   function setCollapsed(collapsed) {

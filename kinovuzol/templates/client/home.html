@@ -5,7 +5,7 @@
 
 {% block vendor_assets %}
   <link rel="stylesheet" href="{% static 'client/now_playing.css' %}?v=2">
-  <script src="{% static 'client/sidebar.js' %}?v=3" defer></script>
+  <script src="{% static 'client/sidebar.js' %}?v=4" defer></script>
   <link rel="stylesheet" href="{% static 'client/personal_rating.css' %}">
   <script src="{% static 'client/personal_rating.js' %}?v=3" defer></script>
   <script src="{% static 'client/now_playing.js' %}?v=10" defer></script>
@@ -59,6 +59,13 @@
     {% include "client/nav_link.html" with route="client_movies" label=movies_label %}
     {% include "client/nav_link.html" with route="client_movie_collections" label=collections_label %}
   </div>
+  {% translate "Люди" as people_label %}
+  {% translate "Роли" as roles_label %}
+  <div id="client-people-navigation" popover aria-label="{{ people_label }}"
+       class="fixed inset-auto m-0 w-44 max-w-[calc(100vw-1rem)] rounded-xl border border-edge bg-panel p-1 text-ink shadow-xl">
+    {% include "client/nav_link.html" with route="client_people" label=people_label %}
+    {% include "client/nav_link.html" with route="client_roles" label=roles_label %}
+  </div>
   <div data-client-layout class="md:grid md:min-h-dvh md:grid-cols-[15rem_minmax(0,1fr)] md:data-[nav-collapsed]:grid-cols-[4.5rem_minmax(0,1fr)]">
     <aside id="client-sidebar" class="border-b border-edge bg-panel px-4 py-4 md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:border-r md:border-b-0 md:py-6">
       <nav aria-label="{% translate 'Основная навигация' %}" class="flex h-full flex-col gap-5">
@@ -80,8 +87,6 @@
           </button>
         </div>
         {% translate "Компании" as companies_label %}
-        {% translate "Люди" as people_label %}
-        {% translate "Роли" as roles_label %}
         {% translate "Посмотреть" as watchlist_label %}
         {% translate "История просмотров" as history_label %}
         {% translate "Календарь" as calendar_label %}
@@ -93,8 +98,7 @@
           {% include "client/nav_popover_toggle.html" with route="client_series" label=series_label target="client-series-navigation" %}
           {% include "client/nav_popover_toggle.html" with route="client_movies" label=movies_label target="client-movie-navigation" %}
           {% include "client/nav_link.html" with route="client_companies" label=companies_label %}
-          {% include "client/nav_link.html" with route="client_people" label=people_label %}
-          {% include "client/nav_link.html" with route="client_roles" label=roles_label %}
+          {% include "client/nav_popover_toggle.html" with route="client_people" label=people_label target="client-people-navigation" open_on_hover=True %}
           {% include "client/nav_link.html" with route="client_watchlist" label=watchlist_label %}
           {% include "client/nav_link.html" with route="client_history" label=history_label %}
           {% include "client/nav_link.html" with route="client_release_calendar" label=calendar_label %}
