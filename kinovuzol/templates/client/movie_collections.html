@@ -16,7 +16,7 @@
     <section aria-labelledby="collection-{{ collection.id }}" class="space-y-4">
       <header class="flex items-center gap-3 border-b border-edge pb-3">
         {% if collection.poster %}
-          <img src="{{ collection.poster }}" alt="" loading="lazy" decoding="async" class="aspect-[2/3] w-10 rounded object-cover">
+          <img src="{{ collection.poster }}" alt="" loading="lazy" decoding="async" class="aspect-[2/3] w-48 max-w-[45%] shrink-0 rounded object-cover">
         {% endif %}
         <h2 id="collection-{{ collection.id }}" class="break-words text-xl font-semibold text-mint">{{ collection.name }}</h2>
       </header>
