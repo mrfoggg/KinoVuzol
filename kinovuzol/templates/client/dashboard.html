@@ -11,16 +11,27 @@
             <ul tabindex="0" aria-labelledby="{{ shelf.key }}"
                 class="flex snap-x gap-4 overflow-x-auto px-1 pt-1 pb-3">
               {% for card in shelf.cards %}
-                <li class="shrink-0 snap-start {% if shelf.wide %}w-64 sm:w-80{% else %}w-32 sm:w-40{% endif %}">
-                  <a href="{{ card.url }}" class="group block rounded-lg hover:text-mint">
-                    <div class="relative grid place-items-center overflow-hidden rounded-lg border border-edge bg-panel group-hover:border-mint {% if shelf.wide %}aspect-video{% else %}aspect-[2/3]{% endif %}">
+                <li class="group shrink-0 snap-start {% if shelf.wide %}w-64 sm:w-80{% else %}w-32 sm:w-40{% endif %}">
+                  <div class="relative overflow-hidden rounded-lg border border-edge bg-panel group-hover:border-mint">
+                    <a href="{{ card.url }}" tabindex="-1" aria-hidden="true"
+                       class="relative grid place-items-center {% if shelf.wide %}aspect-video{% else %}aspect-[2/3]{% endif %}">
                       {% if card.image %}
                         <img src="{{ card.image }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
                       {% else %}
                         {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True only %}
                       {% endif %}
-                      {% include "client/catalog_watch_progress.html" with progress=card.watch_progress only %}
-                    </div>
+                    </a>
+                    {% include "client/catalog_watch_progress.html" with progress=card.watch_progress only %}
+                    {% if card.jellyfin_url %}
+                      {% translate "Открыть в Jellyfin" as jellyfin_label %}
+                      <a href="{{ card.jellyfin_url }}" target="_blank" rel="noopener noreferrer"
+                         aria-label="{{ jellyfin_label }}" title="{{ jellyfin_label }}"
+                         class="absolute bottom-2 right-2 z-20 grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-sky-300 hover:border-mint">
+                        {% include "client/jellyfin_icon.html" with icon_class="size-5" only %}
+                      </a>
+                    {% endif %}
+                  </div>
+                  <a href="{{ card.url }}" class="block rounded-lg hover:text-mint">
                     <p class="mt-2 truncate text-sm font-semibold">{{ card.title }}</p>
                     {% if card.subtitle or card.year %}
                       <p class="mt-1 truncate text-xs text-muted">{{ card.subtitle|default:card.year }}</p>

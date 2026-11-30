@@ -13,6 +13,7 @@ from catalog.models import (
 )
 from catalog.tvdb import artwork_url
 from catalog.viewing import released_episodes, status_fields, viewing_state
+from integrations.models import jellyfin_item_url
 
 from .catalog_progress import catalog_progress, user_progress
 from .movie_detail import episode_still, prioritized_cards, translated_values
@@ -139,9 +140,11 @@ def dashboard_card(media, kind, settings, language, *, wide, watch_progress):
         title = title or str(media)
         artwork = (landscape_artwork(cards) if wide else "") or card_poster(cards, language)
 
+    jellyfin_card = min(media.item.jellyfin_cards.all(), key=lambda card: card.pk, default=None)
     return {
         "title": title, "subtitle": subtitle, "year": year, "image": artwork, "watch_progress": watch_progress,
         "url": reverse(ROUTES[kind], args=[media.pk]),
+        "jellyfin_url": jellyfin_item_url(settings.jellyfin_base_url, jellyfin_card.pk if jellyfin_card else None),
     }
 
 
