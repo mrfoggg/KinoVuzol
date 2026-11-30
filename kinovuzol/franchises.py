@@ -1,6 +1,9 @@
+from collections import defaultdict
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,7 +15,7 @@ from redis.exceptions import RedisError
 
 from catalog.franchises import franchise_local_items
 from catalog.import_notifications import page_refresh_pending, track_import
-from catalog.models import MediaFranchise, MediaKind, MetadataProvider, SiteSettings
+from catalog.models import CompanyCredit, MediaFranchise, MediaKind, MetadataProvider, SiteSettings
 from catalog.tasks import refresh_franchises
 
 from .filmography_open import IMPORTABLE_WORKS, can_import_filmography_work, open_local_work
@@ -23,23 +26,42 @@ def franchise_groups(request):
     local = franchise_local_items([
         member for franchise in franchises for member in franchise.members
     ])
+    movie_ids = [item_id for (kind, _), item_id in local.items() if kind == "movie"]
+    show_ids = [item_id for (kind, _), item_id in local.items() if kind == "show"]
+    companies_by_work = defaultdict(dict)
+    credits = CompanyCredit.objects.filter(
+        Q(movie_card__movie_id__in=movie_ids) | Q(show_card__show_id__in=show_ids)
+    ).values_list(
+        "movie_card__movie_id", "show_card__show_id", "company_card__company_id", "company_card__company__name"
+    ).distinct()
+    for movie_id, show_id, company_id, name in credits:
+        work = ("movie", movie_id) if movie_id else ("show", show_id)
+        companies_by_work[work][company_id] = name
     can_open = {kind: can_import_filmography_work(request, kind) for kind in IMPORTABLE_WORKS}
     url = reverse("client_franchises")
     groups = []
     for franchise in franchises:
         movies = []
+        companies = {}
         has_local = False
         for member in franchise.members:
             kind = member["kind"]
             item_id = local.get((kind, member["id"]))
             has_local |= item_id is not None
+            companies.update(companies_by_work.get((kind, item_id), {}))
             movies.append({
                 **member, "can_open": can_open[kind],
                 "kind_label": MediaKind.MOVIE.label if kind == "movie" else MediaKind.TV_SHOW.label,
                 "detail_url": reverse(IMPORTABLE_WORKS[kind][2], args=[item_id], query={"from_franchise": url}) if item_id else "",
             })
         if has_local:
-            groups.append({"id": franchise.pk, "name": franchise.name, "poster": franchise.poster, "movies": movies})
+            groups.append({
+                "id": franchise.pk, "name": franchise.name, "poster": franchise.poster, "movies": movies,
+                "companies": [
+                    {"name": name, "url": reverse("client_company_detail", args=[company_id])}
+                    for company_id, name in sorted(companies.items(), key=lambda pair: (pair[1].casefold(), pair[0]))
+                ],
+            })
     return sorted(groups, key=lambda group: (group["name"].casefold(), group["id"]))
 
 

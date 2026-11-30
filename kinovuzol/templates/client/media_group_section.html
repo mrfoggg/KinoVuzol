@@ -1,4 +1,4 @@
-{% load l10n %}
+{% load i18n l10n %}
 <section aria-labelledby="collection-{{ collection.id }}"
          class="grid items-start gap-4 rounded-2xl border border-edge bg-panel p-4 sm:grid-cols-[16rem_minmax(0,1fr)] sm:p-5">
   {% if collection.poster %}
@@ -59,5 +59,15 @@
         </li>
       {% endfor %}
     </ul>
+    {% if collection.companies %}
+      <div class="space-y-2 border-t border-edge pt-3">
+        <h3 class="text-sm text-muted">{% translate "Компании" %}</h3>
+        <ul class="flex flex-wrap gap-2">
+          {% for company in collection.companies %}
+            <li><a href="{{ company.url }}" class="block rounded border border-edge px-2 py-1 text-sm text-mint hover:underline">{{ company.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
   </div>
 </section>
