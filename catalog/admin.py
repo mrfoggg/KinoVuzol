@@ -2482,7 +2482,7 @@ class SiteSettingsAdmin(SingletonModelAdmin, ModelAdmin):
         )}),
         ("Jellyfin", {"fields": (
             "jellyfin_base_url", "jellyfin_api_key", "clear_jellyfin_api_key",
-            "jellyfin_sync_unwatched",
+            "jellyfin_sync_unwatched", "jellyfin_sync_watched",
         )}),
     )
 

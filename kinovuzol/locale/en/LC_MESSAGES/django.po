@@ -2601,3 +2601,12 @@ msgstr "When viewing history is reset in KinoVuzol, also clear the watched statu
 
 msgid "Не удалось отправить статус «Не просмотрено» в Jellyfin."
 msgstr "Could not send the unwatched status to Jellyfin."
+
+msgid "Отправлять статус «Просмотрено» в Jellyfin"
+msgstr "Send watched status to Jellyfin"
+
+msgid "При ручной отметке просмотра в KinoVuzol также отмечает фильм или эпизод просмотренным в связанных профилях Jellyfin."
+msgstr "When a movie or episode is manually marked as watched in KinoVuzol, also mark it as watched in linked Jellyfin profiles."
+
+msgid "Не удалось отправить статус «Просмотрено» в Jellyfin."
+msgstr "Could not send the watched status to Jellyfin."

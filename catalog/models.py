@@ -159,6 +159,11 @@ class SiteSettings(SingletonModel):
         help_text=_("При сбросе истории в KinoVuzol также сбрасывает отметку просмотра и прогресс в связанных профилях Jellyfin."),
         default=False,
     )
+    jellyfin_sync_watched = models.BooleanField(
+        _("Отправлять статус «Просмотрено» в Jellyfin"),
+        help_text=_("При ручной отметке просмотра в KinoVuzol также отмечает фильм или эпизод просмотренным в связанных профилях Jellyfin."),
+        default=False,
+    )
 
     class Meta:
         verbose_name = _("Настройки KinoVuzol")

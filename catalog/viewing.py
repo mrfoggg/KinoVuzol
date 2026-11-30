@@ -466,6 +466,29 @@ def attempt_for_cancellation(user, media, current, parent=None):
     )
 
 
+def sync_manual_viewing_with_jellyfin(user, item_ids, *, watched_on=None):
+    if not item_ids:
+        return
+    settings = SiteSettings.get_solo()
+    enabled = settings.jellyfin_sync_watched if watched_on is not None else settings.jellyfin_sync_unwatched
+    if not enabled:
+        return
+
+    from integrations.jellyfin_import import JellyfinImportError
+    from integrations.jellyfin_viewing import sync_jellyfin_played_status
+
+    # При ошибке Jellyfin откатываем локальное изменение, чтобы его можно было повторить.
+    # Roll back the local change on a Jellyfin error so the action can be retried.
+    try:
+        sync_jellyfin_played_status(settings, user, item_ids, watched_on=watched_on)
+    except JellyfinImportError as error:
+        message = (
+            _("Не удалось отправить статус «Просмотрено» в Jellyfin.")
+            if watched_on is not None else _("Не удалось отправить статус «Не просмотрено» в Jellyfin.")
+        )
+        raise ViewingActionUnavailable(message) from error
+
+
 @transaction.atomic
 def reset_viewing_history(user, media):
     get_user_model().objects.select_for_update().get(pk=user.pk)
@@ -487,17 +510,7 @@ def reset_viewing_history(user, media):
         pk: viewing_state(user, entry, summary=False, include_rewatch=True)
         for pk, entry in affected.items()
     }
-    settings = SiteSettings.get_solo()
-    if settings.jellyfin_sync_unwatched:
-        from integrations.jellyfin_import import JellyfinImportError
-        from integrations.jellyfin_viewing import mark_jellyfin_unwatched
-
-        # Сохраняем локальную историю при ошибке Jellyfin, чтобы сброс можно было повторить.
-        # Keep local history on Jellyfin errors so the reset can be retried.
-        try:
-            mark_jellyfin_unwatched(settings, user, item_ids)
-        except JellyfinImportError as error:
-            raise ViewingActionUnavailable(_("Не удалось отправить статус «Не просмотрено» в Jellyfin.")) from error
+    sync_manual_viewing_with_jellyfin(user, item_ids)
     for model in (ViewingAttempt, JellyfinViewingSummary, ViewingPlan, ViewingDecision):
         model.objects.filter(user=user, item_id__in=item_ids).delete()
     record_viewing_status_changes(user, affected.values(), previous)
@@ -660,10 +673,12 @@ def update_viewing(user, media, operation, *, priority=None, watched_on=None):
                 finish(show_attempt, Result.CANCELLED)
     elif operation == "complete":
         if is_container:
-            mark_available_episodes_watched(user, media, ended_at, lineage, previous)
+            watched_ids = mark_available_episodes_watched(user, media, ended_at, lineage, previous)
         else:
             current = current or start(user, media, parent, is_rewatch=state["can_rewatch"])
             complete_attempt(current, ended_at=ended_at)
+            watched_ids = [media.pk]
+        sync_manual_viewing_with_jellyfin(user, watched_ids, watched_on=ended_at)
 
     if operation in DECISION_OPERATIONS:
         ViewingPlan.objects.filter(user=user, item_id=media.pk).delete()
@@ -698,6 +713,7 @@ def mark_available_episodes_watched(user, media, ended_at, lineage, previous):
     affected_ids = [media.pk, *affected]
     ViewingPlan.objects.filter(user=user, item_id__in=affected_ids, status=ViewingStatus.PLAN_WATCH).delete()
     ViewingDecision.objects.filter(user=user, item_id__in=affected_ids, status=ViewingStatus.ABANDONED).delete()
+    return [episode.pk for episode in missing]
 
 
 def complete_attempt(attempt, *, ended_at=None):

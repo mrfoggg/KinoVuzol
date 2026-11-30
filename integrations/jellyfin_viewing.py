@@ -18,7 +18,7 @@ from .jellyfin_import import JellyfinImportError, jellyfin_items, jellyfin_json,
 CONTENT_TYPES = {"Movie": MediaKind.MOVIE, "Episode": MediaKind.EPISODE}
 
 
-def mark_jellyfin_unwatched(settings, user, item_ids):
+def sync_jellyfin_played_status(settings, user, item_ids, *, watched_on=None):
     linked_profiles = set(JellyfinWebhookConnection.objects.filter(user=user).values_list("profile_id", flat=True))
     imported_profiles = {}
     for item_id, profile_id in JellyfinViewingSummary.objects.filter(
@@ -31,9 +31,12 @@ def mark_jellyfin_unwatched(settings, user, item_ids):
     ).order_by("pk").values_list("item_id", "pk")
     for item_id, external_id in cards:
         for profile_id in sorted(linked_profiles | imported_profiles.get(item_id, set())):
+            query = {"userId": profile_id.hex}
+            if watched_on is not None:
+                query["datePlayed"] = watched_on.isoformat()
             jellyfin_json(
                 settings, f"UserPlayedItems/{external_id.hex}",
-                query={"userId": profile_id.hex}, method="DELETE", timeout=5,
+                query=query, method="POST" if watched_on is not None else "DELETE", timeout=5,
             )
 
 
