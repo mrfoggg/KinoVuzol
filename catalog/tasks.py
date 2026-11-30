@@ -25,7 +25,7 @@ from .provider_credentials import get_provider_credentials
 from .provider_relink import RelinkError
 from .imdb_provider_link import IMDbMatchUnavailable, attach_provider_card, link_provider_by_imdb, linked_imdb_id
 from .models import CompanyProviderMetadata, JellyfinCard, MediaKind, Episode, Movie, MovieCollection, Season, TVShow, EpisodeProviderMetadata, MetadataProvider, MovieProviderMetadata, PersonProviderMetadata, SeasonProviderMetadata, SiteSettings, TVShowProviderMetadata
-from .season_import import import_tmdb_seasons, import_tvdb_seasons, refresh_tmdb_season, refresh_tvdb_season
+from .season_import import TVDBSeasonMatchError, import_tmdb_seasons, import_tvdb_seasons, refresh_tmdb_season, refresh_tvdb_season
 from .omdb import OMDbAccessError, OMDbError, refresh_omdb_ratings
 from .tmdb import TMDBSearchError, get_movie_collection, get_movie_collection_id
 from .tvdb import TVDBError, TVDBInvalidSeasonEpisodes
@@ -385,7 +385,7 @@ def queue_hierarchy_imports(owner, provider, card_ids, language):
 BULK_MEDIA_MODELS = {"show": TVShow, "movie": Movie, "season": Season, "episode": Episode}
 
 
-@shared_task(bind=True, max_retries=3)
+@shared_task(bind=True, max_retries=3, throws=(TVDBSeasonMatchError,))
 def update_media_from_provider(self, owner, media_id, provider, language, jellyfin_id=None):
     media = BULK_MEDIA_MODELS[owner].objects.filter(pk=media_id).first()
     if media is None:

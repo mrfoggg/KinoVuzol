@@ -13,6 +13,11 @@ from .tvdb import TVDBError, get_aired_season, get_aired_seasons
 
 logger = logging.getLogger(__name__)
 
+
+class TVDBSeasonMatchError(TVDBError):
+    pass
+
+
 def import_tmdb_seasons(show_card, *, language, number=None):
     snapshots = {
         code: get_tv_seasons(int(show_card.external_id), language=code)
@@ -129,6 +134,15 @@ def _save_seasons(show_card, incoming, error_class, conflict_message, *, skip_un
                     if problem:
                         details = problem % {"number": number}
                         if not skip_unconfirmed:
+                            if show_card.provider == MetadataProvider.TVDB:
+                                logger.warning(
+                                    "%s (show=%s, season=%s): %s "
+                                    "[TheTVDB: air_date=%s, episode_count=%s; %s: air_date=%s, episode_count=%s]",
+                                    show, show.pk, number, details, fields.get("air_date"), fields.get("episode_count"),
+                                    getattr(counterpart, "provider", None), getattr(counterpart, "air_date", None),
+                                    getattr(counterpart, "episode_count", None),
+                                )
+                                raise TVDBSeasonMatchError(details)
                             raise error_class(details)
                         logger.warning("%s #%s: %s", show_card.provider, show_card.external_id, details)
                         continue
