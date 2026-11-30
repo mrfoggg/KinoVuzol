@@ -2716,3 +2716,9 @@ msgstr "Show other users’ public comments below the credits"
 
 msgid "Выбранное изображение сейчас недоступно. Настройка сохранена."
 msgstr "The selected image is currently unavailable. Your preference is saved."
+
+msgid "Сохранить сортировку"
+msgstr "Save sort order"
+
+msgid "Сбросить сортировку"
+msgstr "Reset sort order"

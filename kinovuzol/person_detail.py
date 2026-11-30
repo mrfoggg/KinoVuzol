@@ -29,6 +29,7 @@ from .client import CATALOGS, catalog_context, jellyfin_link_exists
 from .languages import TMDB_LANGUAGES
 from .movie_detail import catalog_return_url, episode_still, media_detail_url, prioritized_cards, translated_values
 from .filmography_open import IMPORTABLE_WORKS, can_import_filmography_work, open_local_work
+from .sort_preferences import SORT_ACTIONS, save_catalog_sort
 
 
 WORK_TYPES = {
@@ -252,7 +253,7 @@ def filmography_catalog(request, person, kind, works_by_kind, settings, catalog_
     } if request.GET.get("filter") in {"people", "roles"} else ()
     context = catalog_context(
         request, section, settings, catalog_page, load_rows, extra_credits=credits, anchor="#filmography-title",
-        include_release_date=True, default_sort="-year", mixed_media=mixed_media,
+        include_release_date=True, default_sort="-year", mixed_media=mixed_media, remember_sort=True, filmography=True,
     )
     context["is_mixed_filmography"] = mixed_media
     return context
@@ -265,6 +266,9 @@ def person_detail(request, person_id):
     favorites = PersonFavorite.objects.filter(user=request.user, person=person)
     if request.method == "POST":
         action = request.POST.get("action")
+        if action in SORT_ACTIONS:
+            section = CATALOG_SECTIONS.get(request.GET.get("kind"), "client_filmography")
+            return save_catalog_sort(request, section, filmography=True)
         if action == "add_person_favorite":
             favorites.get_or_create(user=request.user, person=person)
             return redirect(request.get_full_path())

@@ -34,6 +34,7 @@ from .directory import DIRECTORIES, directory_context, directory_merge_action, m
 from .provider_search import add_person_search_result, add_search_result, provider_search_context
 from .series_filters import CompanyFilter, PersonFilter, ProductionStatusFilter, SeriesRatingFilter, TitleYearFilter
 from .series_sorting import table_sorting
+from .sort_preferences import SORT_ACTIONS, save_catalog_sort, sort_preference_view
 
 
 class ClientLoginForm(AuthenticationForm):
@@ -415,7 +416,10 @@ CATALOGS = {
 }
 
 
-def catalog_context(request, section, settings, catalog_page, load_rows, *, extra_credits=(), anchor="", include_release_date=False, default_sort=None, mixed_media=False):
+def catalog_context(
+    request, section, settings, catalog_page, load_rows, *, extra_credits=(), anchor="",
+    include_release_date=False, default_sort=None, mixed_media=False, remember_sort=False, filmography=False,
+):
     is_saved_catalog = section in {"client_watchlist", "client_favorites", "client_list_detail"}
     mixed_media = mixed_media or is_saved_catalog
     is_seasons = section == "client_seasons"
@@ -426,6 +430,9 @@ def catalog_context(request, section, settings, catalog_page, load_rows, *, extr
     person_filter = PersonFilter(request.GET, section=None if mixed_media else section, extra_credits=extra_credits)
     selected = set() if is_saved_catalog else set(request.GET.getlist("status")) & set(ViewingStatus.values)
     sort = request.GET.get("sort", "")
+    if remember_sort:
+        sort, sort_actions = sort_preference_view(request, section, filmography=filmography)
+        context.update(sort_actions)
     sort_fields = {token.removeprefix("-") for token in sort.split(",")}
     include_viewing = bool(mixed_media or selected or sort_fields & {"status", "last_watched", "viewings"})
     rows = load_rows(company_filter, person_filter, include_viewing=include_viewing)
@@ -568,6 +575,8 @@ def catalog_context(request, section, settings, catalog_page, load_rows, *, extr
 @login_required(login_url="client_login")
 def home(request):
     section = request.resolver_match.url_name
+    if section in CATALOGS and request.method == "POST" and request.POST.get("action") in SORT_ACTIONS:
+        return save_catalog_sort(request, section)
     context = {
         "section": section,
         "section_title": SECTIONS.get(section),
@@ -625,6 +634,7 @@ def home(request):
         context.update(catalog_context(
             request, section, settings, catalog_page,
             lambda company, person, **options: CATALOGS[section](request, company, person, settings=settings, **options),
+            remember_sort=True,
         ))
         if is_fragment:
             return render(request, "client/catalog_results.html", context)

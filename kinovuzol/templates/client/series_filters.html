@@ -61,6 +61,23 @@
       </a>
     {% endif %}
     {% include "client/series_view_switcher.html" %}
+    {% if can_save_catalog_sort or can_reset_catalog_sort %}
+      <form method="post" action="{{ request.get_full_path }}" class="flex flex-wrap items-center gap-2">
+        {% csrf_token %}
+        {% if can_save_catalog_sort %}
+          <button type="submit" name="action" value="save_catalog_sort"
+                  class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">
+            {% translate "Сохранить сортировку" %}
+          </button>
+        {% endif %}
+        {% if can_reset_catalog_sort %}
+          <button type="submit" name="action" value="reset_catalog_sort"
+                  class="rounded-lg border border-edge px-3 py-2 text-muted hover:border-mint hover:text-ink">
+            {% translate "Сбросить сортировку" %}
+          </button>
+        {% endif %}
+      </form>
+    {% endif %}
   </div>
   {% if filter_tab != "closed" %}
   <div class="px-3 pb-3">

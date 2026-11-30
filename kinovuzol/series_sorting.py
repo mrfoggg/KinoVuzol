@@ -15,7 +15,16 @@ COLUMNS = {
 }
 
 
-def table_sorting(rows, requested, *, include_tmdb=True, is_seasons=False, include_added_at=False, include_plan_priority=False, include_release_date=False, default_sort=None):
+def sort_ordering(requested, columns, default):
+    ordering = {}
+    for token in requested.split(","):
+        field = token.removeprefix("-")
+        if field in columns:
+            ordering.setdefault(field, token)
+    return ordering or {default.removeprefix("-"): default}
+
+
+def sort_columns(*, include_tmdb=True, is_seasons=False, include_added_at=False, include_plan_priority=False, include_release_date=False):
     columns = COLUMNS.copy()
     if not include_release_date:
         del columns["release_date"]
@@ -27,14 +36,13 @@ def table_sorting(rows, requested, *, include_tmdb=True, is_seasons=False, inclu
         columns["added_at"] = (_("Дата добавления"), lambda row: row["added_at"])
     if include_plan_priority:
         columns["priority"] = (_("Приоритет плана"), lambda row: row["priority"])
-    ordering = {}
-    for token in requested.split(","):
-        field = token.removeprefix("-")
-        if field in columns:
-            ordering.setdefault(field, token)
-    if not ordering:
-        default_sort = default_sort or ("-added_at" if include_added_at else "title")
-        ordering = {default_sort.removeprefix("-"): default_sort}
+    return columns
+
+
+def table_sorting(rows, requested, *, default_sort=None, **column_options):
+    columns = sort_columns(**column_options)
+    default = default_sort or ("-added_at" if column_options.get("include_added_at") else "title")
+    ordering = sort_ordering(requested, columns, default)
     tokens = list(ordering.values())
     priorities = {field: index for index, field in enumerate(ordering, start=1)}
     # Стабильная сортировка сохраняет результат менее приоритетных правил.

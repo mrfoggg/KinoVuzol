@@ -316,6 +316,17 @@ class MediaComment(models.Model):
         ]
 
 
+class CatalogSortPreference(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    section = models.CharField(max_length=32)
+    sort = models.CharField(max_length=255)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "section"], name="catalog_one_sort_preference_per_section"),
+        ]
+
+
 class CommentPreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     show_public_comments = models.BooleanField(default=False)
