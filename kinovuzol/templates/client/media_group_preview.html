@@ -1,0 +1,24 @@
+<dd class="mt-1">
+  <a href="{{ group.url }}" class="font-medium text-mint hover:underline">{{ group.name }}</a>
+  {% if group.members %}
+    <ul class="mt-2 flex flex-wrap gap-3">
+      {% for member in group.members %}
+        <li class="w-20 min-w-0">
+          {% if member.detail_url %}
+            <a href="{{ member.detail_url }}" class="group block hover:text-mint">
+          {% endif %}
+          <span class="relative block aspect-[2/3] overflow-hidden rounded border border-edge bg-panel group-hover:border-mint">
+            {% if member.poster %}
+              <img src="{{ member.poster }}" alt="" width="80" height="120" loading="lazy" decoding="async" class="size-full object-cover">
+            {% else %}
+              {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True inline=True only %}
+            {% endif %}
+          </span>
+          <span class="mt-1 block break-words text-xs">{{ member.title }}</span>
+          {% if member.date %}<span class="block text-xs text-muted">{{ member.date|slice:":4" }}</span>{% endif %}
+          {% if member.detail_url %}</a>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</dd>

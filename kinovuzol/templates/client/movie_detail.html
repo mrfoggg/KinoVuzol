@@ -11,18 +11,18 @@
   <input type="hidden" name="save_refresh_preview" value="0" data-save-refresh-preview>
   {% include "client/movie_cover.html" %}
   {% if media_collection or media_franchises %}
-    <dl class="flex flex-wrap gap-x-6 gap-y-3 rounded-xl border border-edge bg-panel p-3 text-sm">
+    <dl class="grid gap-4 rounded-xl border border-edge bg-panel p-3 text-sm">
       {% if media_collection %}
         <div>
           <dt class="text-muted">{% translate "Коллекции" %}</dt>
-          <dd><a href="{{ media_collection.url }}" class="text-mint hover:underline">{{ media_collection.name }}</a></dd>
+          {% include "client/media_group_preview.html" with group=media_collection only %}
         </div>
       {% endif %}
       {% if media_franchises %}
         <div>
           <dt class="text-muted">{% translate "Франшизы" %}</dt>
           {% for franchise in media_franchises %}
-            <dd><a href="{{ franchise.url }}" class="text-mint hover:underline">{{ franchise.name }}</a></dd>
+            {% include "client/media_group_preview.html" with group=franchise only %}
           {% endfor %}
         </div>
       {% endif %}

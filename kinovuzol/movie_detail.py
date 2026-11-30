@@ -17,12 +17,13 @@ from django.views.decorators.http import require_http_methods
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
+from catalog.franchises import franchise_local_items
 from catalog.imdb_ids import normalize_imdb_id
 from catalog.imdb_seasons import season_imdb_averages
 from catalog.tmdb_seasons import season_tmdb_ratings
 from catalog.import_notifications import is_full_detail_get, page_refresh_pending, track_import
 from catalog.models import (
-    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MediaComment, MediaFranchise, MetadataProvider, Movie, MovieCollection, MovieProviderPreference,
+    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MediaComment, MediaFranchise, MetadataProvider, Movie, MovieProviderPreference,
     Season, SeasonProviderMetadata, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow, UserRating,
 )
 from catalog.rating_forms import display_rating, rating_limits
@@ -41,7 +42,8 @@ from .comments import MediaCommentForm, public_comments
 from .image_urls import preview_image
 from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries, visible_seasons
 from .media_lists import list_controls
-from .movie_collections import collection_name
+from .filmography_open import IMPORTABLE_WORKS
+from .movie_collections import collection_groups
 from .languages import LANGUAGES
 from .media_recommendations import media_recommendations, open_recommendation
 from .torrent_links import TorrentLinkForm
@@ -783,26 +785,40 @@ def media_group_links(media, language, *, is_series):
     collection_link = None
     tmdb_card = cards.get(MetadataProvider.TMDB)
     if not is_series and tmdb_card and tmdb_card.tmdb_collection_id:
-        collection = MovieCollection.objects.filter(pk=tmdb_card.tmdb_collection_id).first()
-        if collection:
+        groups = collection_groups(language, collection_id=tmdb_card.tmdb_collection_id)
+        if groups:
+            collection = groups[0]
             collection_link = {
-                "name": collection_name(collection, language),
-                "url": reverse("client_movie_collections", fragment=f"collection-{collection.pk}"),
+                "name": collection["name"],
+                "url": reverse("client_movie_collections", fragment=f"collection-{collection['id']}"),
+                "members": collection["movies"],
             }
 
     franchise_links = []
     tvdb_card = cards.get(MetadataProvider.TVDB)
     if tvdb_card:
         kind = "show" if is_series else "movie"
-        for franchise in MediaFranchise.objects.order_by("name", "pk"):
+        franchises = [
+            franchise for franchise in MediaFranchise.objects.order_by("name", "pk")
             if any(
                 member["kind"] == kind and str(member["id"]) == tvdb_card.external_id
                 for member in franchise.members
-            ):
-                franchise_links.append({
-                    "name": franchise.name,
-                    "url": reverse("client_franchises", fragment=f"collection-{franchise.pk}"),
+            )
+        ]
+        local = franchise_local_items([member for franchise in franchises for member in franchise.members])
+        for franchise in franchises:
+            members = []
+            for member in franchise.members:
+                item_id = local.get((member["kind"], member["id"]))
+                members.append({
+                    **member,
+                    "detail_url": reverse(IMPORTABLE_WORKS[member["kind"]][2], args=[item_id]) if item_id else "",
                 })
+            franchise_links.append({
+                "name": franchise.name,
+                "url": reverse("client_franchises", fragment=f"collection-{franchise.pk}"),
+                "members": members,
+            })
     return {"media_collection": collection_link, "media_franchises": franchise_links}
 
 

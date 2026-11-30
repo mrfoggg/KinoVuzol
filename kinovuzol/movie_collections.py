@@ -25,9 +25,11 @@ def collection_name(collection, language):
     )
 
 
-def collection_groups(language):
+def collection_groups(language, *, collection_id=None):
     cards = MovieProviderMetadata.objects.filter(provider=MetadataProvider.TMDB)
     collections = MovieCollection.objects.filter(pk__in=cards.values("tmdb_collection_id"))
+    if collection_id is not None:
+        collections = collections.filter(pk=collection_id)
     groups = []
     members = set()
     for collection in collections:
