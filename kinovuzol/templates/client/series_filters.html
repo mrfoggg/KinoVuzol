@@ -15,7 +15,7 @@
       {% if is_watchlist %}
         <a href="{% if filter_tab == "priority" %}{% querystring filter='closed' %}{% else %}{% querystring filter='priority' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "priority" %}aria-current="true"{% endif %}
            class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
-          {% translate "Приоритет плана" %}{% if selected_priority %}<span aria-hidden="true"> ·</span>{% endif %}
+          {% translate "Приоритет плана" %}{% if selected_priorities %}<span aria-hidden="true"> ·</span>{% endif %}
         </a>
       {% endif %}
       <a href="{% if filter_tab == "rating" %}{% querystring filter='closed' %}{% else %}{% querystring filter='rating' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "rating" %}aria-current="true"{% endif %}
@@ -98,15 +98,29 @@
     {% if filter_tab == "title" %}
       {% include "client/series_title_filter.html" %}
     {% elif filter_tab == "priority" %}
-      <div class="flex flex-wrap items-center gap-2 pt-3">
-        {% for value, label in priority_choices %}
-          <a href="{% querystring priority=value|unlocalize catalog_page=None %}{{ catalog_anchor }}" {% if selected_priority == value %}aria-current="true"{% endif %}
-             class="rounded-lg border border-edge px-3 py-2 text-muted hover:text-ink aria-[current=true]:border-mint aria-[current=true]:text-mint">{{ label }}</a>
+      <form method="get"{% if catalog_anchor %} action="{{ catalog_anchor }}"{% endif %} class="mt-3 grid gap-3">
+        <input type="hidden" name="filter" value="priority">
+        {% for key, values in request.GET.lists %}
+          {% if key != "priority" and key != "filter" and key != "catalog_page" %}
+            {% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+          {% endif %}
         {% endfor %}
-        {% if selected_priority %}
-          <a href="{% querystring priority=None catalog_page=None %}{{ catalog_anchor }}" class="px-2 text-muted hover:underline">{% translate "Сбросить фильтр" %}</a>
-        {% endif %}
-      </div>
+        <fieldset class="flex flex-wrap gap-x-5 gap-y-2">
+          <legend class="sr-only">{% translate "Приоритет плана" %}</legend>
+          {% for value, label in priority_choices %}
+            <label class="inline-flex items-center gap-2">
+              <input type="checkbox" name="priority" value="{{ value|unlocalize }}" class="accent-mint"{% if value in selected_priorities %} checked{% endif %}>
+              {{ label }}
+            </label>
+          {% endfor %}
+        </fieldset>
+        <div class="flex items-center gap-3">
+          <button type="submit" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Применить" %}</button>
+          {% if selected_priorities %}
+            <a href="{% querystring priority=None catalog_page=None %}{{ catalog_anchor }}" class="text-muted hover:text-ink hover:underline">{% translate "Сбросить фильтр" %}</a>
+          {% endif %}
+        </div>
+      </form>
     {% elif filter_tab == "rating" %}
       {% include "client/series_rating_filter.html" %}
     {% elif filter_tab == "jellyfin" %}
