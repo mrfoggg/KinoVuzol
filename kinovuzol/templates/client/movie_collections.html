@@ -1,7 +1,7 @@
 {% load i18n l10n %}
 {% url "client_movie_collections" as collections_url %}
 <div data-media-detail{% if collections_pending %} data-media-detail-refresh{% endif %}
-     data-media-detail-title="{{ section_title }} · KinoVuzol" class="space-y-6">
+     data-media-detail-title="{{ section_title }} · KinoVuzol" class="space-y-8">
   {% if can_refresh_collections %}
     <form method="post" class="flex flex-wrap justify-end gap-2">
       {% csrf_token %}
@@ -19,7 +19,7 @@
     </form>
   {% endif %}
   {% for collection in collections %}
-    <section aria-labelledby="collection-{{ collection.id }}" class="space-y-4">
+    <section aria-labelledby="collection-{{ collection.id }}" class="space-y-4 rounded-2xl border border-edge bg-panel p-4 sm:p-5">
       <header class="flex items-center gap-3 border-b border-edge pb-3">
         {% if collection.poster %}
           <img src="{{ collection.poster }}" alt="" loading="lazy" decoding="async" class="aspect-[2/3] w-48 max-w-[45%] shrink-0 rounded object-cover">
