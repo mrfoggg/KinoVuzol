@@ -6,6 +6,8 @@
       <a href="{{ calendar_return_url }}" class="text-mint hover:underline">{% translate "К календарю" %}</a>
     {% elif collection_return_url %}
       <a href="{{ collection_return_url }}" class="text-mint hover:underline">{% translate "К коллекциям" %}</a>
+    {% elif franchise_return_url %}
+      <a href="{{ franchise_return_url }}" class="text-mint hover:underline">{% translate "К франшизам" %}</a>
     {% elif season_return_url %}
       <a href="{{ season_return_url }}" class="text-mint hover:underline">{% translate "К сезону" %}</a>
     {% elif company_return_url %}

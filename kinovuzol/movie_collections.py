@@ -40,9 +40,14 @@ def collection_groups(language):
             "parts": parts,
         })
     local_movies = dict(cards.filter(external_id__in=members).values_list("external_id", "movie_id"))
+    url = reverse("client_movie_collections")
     for group in groups:
         group["movies"] = [
-            {**part, "id": external_id, "movie_id": local_movies.get(external_id)}
+            {
+                **part, "id": external_id,
+                "detail_url": reverse("client_movie_detail", args=[local_movies[external_id]], query={"from_collection": url})
+                if external_id in local_movies else "",
+            }
             for external_id, part in sorted(group.pop("parts").items(), key=lambda pair: (
                 not pair[1]["date"], pair[1]["date"], pair[1]["title"].casefold(), pair[0],
             ))

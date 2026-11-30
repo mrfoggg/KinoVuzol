@@ -1,5 +1,4 @@
-{% load i18n l10n %}
-{% url "client_movie_collections" as collections_url %}
+{% load i18n %}
 <div data-media-detail{% if collections_pending %} data-media-detail-refresh{% endif %}
      data-media-detail-title="{{ section_title }} · KinoVuzol" class="space-y-8">
   {% if can_refresh_collections %}
@@ -19,48 +18,7 @@
     </form>
   {% endif %}
   {% for collection in collections %}
-    <section aria-labelledby="collection-{{ collection.id }}"
-             class="grid items-start gap-4 rounded-2xl border border-edge bg-panel p-4 sm:p-5{% if collection.poster %} sm:grid-cols-[12rem_minmax(0,1fr)]{% endif %}">
-      {% if collection.poster %}
-        <img src="{{ collection.poster }}" alt="" loading="lazy" decoding="async"
-             class="aspect-[2/3] w-48 max-w-full rounded object-cover">
-      {% endif %}
-      <div class="min-w-0 space-y-4">
-        <h2 id="collection-{{ collection.id }}" class="break-words border-b border-edge pb-3 text-xl font-semibold text-mint">{{ collection.name }}</h2>
-        <ul class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
-          {% for movie in collection.movies %}
-            <li class="min-w-0">
-              {% if movie.movie_id %}
-                {% url "client_movie_detail" movie.movie_id as detail_url %}
-                <a href="{{ detail_url }}?from_collection={{ collections_url|urlencode }}" class="group block w-full text-start hover:text-mint">
-              {% elif can_add_collection_movie %}
-                <form method="post">
-                  {% csrf_token %}
-                  <input type="hidden" name="collection_id" value="{{ collection.id|unlocalize }}">
-                  <input type="hidden" name="movie_id" value="{{ movie.id }}">
-                  <button type="submit" name="action" value="add_collection_movie"
-                          class="group block w-full cursor-pointer text-start hover:text-mint">
-              {% endif %}
-              <span class="relative block aspect-[2/3] overflow-hidden rounded-lg border border-edge bg-panel group-hover:border-mint">
-                {% if movie.poster %}
-                  <img src="{{ movie.poster }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
-                {% else %}
-                  {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True inline=True only %}
-                {% endif %}
-              </span>
-              <span class="mt-2 block break-words text-sm font-medium">{{ movie.title }}</span>
-              {% if movie.date %}<span class="block text-xs text-muted">{{ movie.date|slice:":4" }}</span>{% endif %}
-              {% if movie.movie_id %}
-                </a>
-              {% elif can_add_collection_movie %}
-                  </button>
-                </form>
-              {% endif %}
-            </li>
-          {% endfor %}
-        </ul>
-      </div>
-    </section>
+    {% include "client/media_group_section.html" with import_action="add_collection_movie" %}
   {% empty %}
     <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">{% translate "Коллекций фильмов пока нет." %}</p>
   {% endfor %}

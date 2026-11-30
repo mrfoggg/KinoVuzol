@@ -273,12 +273,30 @@ def refresh_existing_movie_collections():
     return dispatch_collection_updates(collection_ids.iterator())
 
 
+@shared_task(bind=True, max_retries=3)
+def refresh_franchise(self, list_id):
+    from .franchises import refresh_tvdb_franchise
+
+    run_import(self, "en", refresh_tvdb_franchise, list_id)
+
+
+@shared_task
+def refresh_franchises():
+    from .franchises import TVDB_FRANCHISE_IDS
+
+    return dispatch_group_updates(refresh_franchise, TVDB_FRANCHISE_IDS)
+
+
 def dispatch_collection_updates(collection_ids, *, warnings=0):
+    return dispatch_group_updates(refresh_movie_collection, collection_ids, warnings=warnings, force=True)
+
+
+def dispatch_group_updates(task, group_ids, *, warnings=0, **kwargs):
     imports = []
     dispatch_failed = False
-    for collection_id in collection_ids:
+    for group_id in group_ids:
         try:
-            result = refresh_movie_collection.delay(collection_id, force=True)
+            result = task.delay(group_id, **kwargs)
         except (OperationalError, RedisError):
             dispatch_failed = True
             break

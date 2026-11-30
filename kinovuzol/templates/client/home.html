@@ -106,6 +106,8 @@
           {% include "client/nav_popover_toggle.html" with route="client_series" label=series_label target="client-series-navigation" %}
           {% include "client/nav_popover_toggle.html" with route="client_movies" label=movies_label target="client-movie-navigation" %}
           {% include "client/nav_link.html" with route="client_companies" label=companies_label %}
+          {% translate "Франшизы" as franchises_label %}
+          {% include "client/nav_link.html" with route="client_franchises" label=franchises_label %}
           {% include "client/nav_popover_toggle.html" with route="client_people" label=people_label target="client-people-navigation" open_on_hover=True %}
           {% include "client/nav_link.html" with route="client_release_calendar" label=calendar_label %}
           {% include "client/nav_popover_toggle.html" with route="client_lists" label=lists_label target="client-lists-navigation" %}
@@ -198,11 +200,15 @@
         {% include "client/directory.html" %}
       {% elif show_media_lists %}
         {% include "client/media_lists.html" %}
-      {% elif section == "client_movie_collections" %}
+      {% elif section == "client_movie_collections" or section == "client_franchises" %}
         {% for message in messages %}
           <p role="status" class="mb-3 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">{{ message }}</p>
         {% endfor %}
-        {% include "client/movie_collections.html" %}
+        {% if section == "client_franchises" %}
+          {% include "client/franchises.html" %}
+        {% else %}
+          {% include "client/movie_collections.html" %}
+        {% endif %}
       {% elif section == "client_settings" %}
         {% include "client/languages.html" %}
         {% include "client/comment_preferences.html" %}

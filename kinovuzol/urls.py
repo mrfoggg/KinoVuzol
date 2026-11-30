@@ -11,6 +11,7 @@ from integrations.jellyfin_webhook import jellyfin_webhook
 from .client import ClientLoginView, home
 from .company_detail import company_detail
 from .dashboard import dashboard
+from .franchises import franchises
 from .media_lists import media_lists, update_media_list
 from .movie_collections import movie_collections
 from .now_playing import now_playing
@@ -35,6 +36,7 @@ urlpatterns = [
     path("episodes/<uuid:episode_id>/", episode_detail, name="client_episode_detail"),
     path("movies/", home, name="client_movies"),
     path("movies/collections/", movie_collections, name="client_movie_collections"),
+    path("franchises/", franchises, name="client_franchises"),
     path("movies/<uuid:movie_id>/", movie_detail, name="client_movie_detail"),
     path("companies/", home, name="client_companies"),
     path("companies/<uuid:company_id>/", company_detail, name="client_company_detail"),

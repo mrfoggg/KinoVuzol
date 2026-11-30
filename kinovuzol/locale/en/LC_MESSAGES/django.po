@@ -2761,3 +2761,18 @@ msgstr "TMDB returned invalid collection data."
 
 msgid "Обновить состав коллекций"
 msgstr "Refresh collection contents"
+
+msgid "Франшизы"
+msgstr "Franchises"
+
+msgid "К франшизам"
+msgstr "Back to franchises"
+
+msgid "Обновить франшизы"
+msgstr "Refresh franchises"
+
+msgid "В каталоге пока нет фильмов и сериалов из загруженных франшиз."
+msgstr "No movies or TV shows from loaded franchises are in the catalog yet."
+
+msgid "TheTVDB вернул некорректные данные франшизы."
+msgstr "TheTVDB returned invalid franchise data."

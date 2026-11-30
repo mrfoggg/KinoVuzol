@@ -668,6 +668,13 @@ class EpisodeProviderTranslation(models.Model):
         return self.title or self.get_language_display()
 
 
+class MediaFranchise(models.Model):
+    tvdb_id = models.PositiveBigIntegerField(primary_key=True)
+    name = models.TextField()
+    poster = models.URLField(max_length=500, blank=True)
+    members = models.JSONField(default=list)
+
+
 class MovieCollection(models.Model):
     tmdb_id = models.PositiveBigIntegerField(primary_key=True)
     snapshots = models.JSONField(default=dict)
