@@ -275,6 +275,37 @@ form[data-role-options] .select2-container {
   }
 }
 
+.movie-cover-content {
+  container-type: inline-size;
+}
+
+.movie-cover-details {
+  display: grid;
+  gap: 1rem;
+}
+
+.movie-cover-column {
+  min-width: 0;
+}
+
+@container (min-width: 38rem) {
+  .movie-cover-details {
+    grid-template-columns: minmax(0, min(40%, 24rem)) minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .movie-cover-column {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    align-items: start;
+  }
+
+  .movie-cover-column > :nth-child(2) {
+    align-self: center;
+  }
+}
+
 .movie-cover:has([data-movie-cover="poster"]:not([hidden])) .movie-cover-footer {
   @variant lg {
     display: grid;
