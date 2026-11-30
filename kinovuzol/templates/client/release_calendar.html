@@ -41,8 +41,8 @@
                         <li>
                           <a href="{{ card.url }}" class="flex items-start gap-1.5 rounded-md bg-panel p-1 text-xs hover:text-mint{% if card.is_season %} border border-mint{% endif %}">
                             <span class="relative size-7 shrink-0 overflow-hidden rounded bg-canvas">
-                              {% if card.image %}
-                                <img src="{{ card.image }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
+                              {% if card.grid_image %}
+                                <img src="{{ card.grid_image }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
                               {% else %}
                                 {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True only %}
                               {% endif %}

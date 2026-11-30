@@ -4,7 +4,7 @@ from datetime import date, time, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Case, OuterRef, Subquery, Value, When
+from django.db.models import Case, OuterRef, Subquery, Value, When, prefetch_related_objects
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -23,7 +23,8 @@ from catalog.models import (
 from catalog.tasks import refresh_release_calendar
 
 from .client import visible_seasons
-from .dashboard import MODELS, ROUTES, dashboard_card, dashboard_items
+from .dashboard import MODELS, ROUTES, card_poster, dashboard_card, dashboard_items
+from .movie_detail import prioritized_cards
 
 
 SOURCES = (
@@ -57,10 +58,19 @@ def calendar_days(start, end, settings, language):
         dates = release_dates(queryset, cards, item_field, date_field, priority, start, end)
         if not dates:
             continue
-        for pk, media in dashboard_items(kind, dates).items():
+        items = dashboard_items(kind, dates)
+        if kind == MediaKind.EPISODE:
+            prefetch_related_objects(list(items.values()), "season__provider_cards__translations")
+        for pk, media in items.items():
             day = dates[pk]
             card = dashboard_card(media, kind, settings, language, wide=True, watch_progress=None)
             card["url"] = reverse(ROUTES[kind], args=[pk], query={"from_calendar": return_url})
+            grid_image = card["image"]
+            if kind == MediaKind.EPISODE:
+                season = media.season
+                grid_image = card_poster(prioritized_cards(season.provider_cards.all(), priority), language)
+                if not grid_image:
+                    grid_image = card_poster(prioritized_cards(season.show.provider_cards.all(), priority), language)
             air_at = None
             if (
                 kind == MediaKind.EPISODE and settings.calendar_use_tvmaze
@@ -68,7 +78,8 @@ def calendar_days(start, end, settings, language):
             ):
                 air_at = timezone.localtime(media.calendar_air_at, CALENDAR_ZONE)
             days[day].append({
-                **card, "kind": kind.label, "air_at": air_at, "is_season": kind == MediaKind.SEASON,
+                **card, "grid_image": grid_image, "kind": kind.label, "air_at": air_at,
+                "is_season": kind == MediaKind.SEASON,
             })
     for cards in days.values():
         cards.sort(key=lambda card: (
