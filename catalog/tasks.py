@@ -5,6 +5,7 @@ from celery import chain, group, shared_task, states
 from celery.result import result_from_tuple
 from django.core.management import call_command
 from django.db import OperationalError as DatabaseOperationalError
+from django.utils import timezone
 from django.utils.translation import gettext, override
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
@@ -23,7 +24,7 @@ from .imdb_ids import normalize_imdb_id
 from .provider_credentials import get_provider_credentials
 from .provider_relink import RelinkError
 from .imdb_provider_link import IMDbMatchUnavailable, attach_provider_card, link_provider_by_imdb, linked_imdb_id
-from .models import CompanyProviderMetadata, JellyfinCard, MediaKind, Episode, Movie, Season, TVShow, EpisodeProviderMetadata, MetadataProvider, MovieProviderMetadata, PersonProviderMetadata, SeasonProviderMetadata, TVShowProviderMetadata
+from .models import CompanyProviderMetadata, JellyfinCard, MediaKind, Episode, Movie, Season, TVShow, EpisodeProviderMetadata, MetadataProvider, MovieProviderMetadata, PersonProviderMetadata, SeasonProviderMetadata, SiteSettings, TVShowProviderMetadata
 from .season_import import import_tmdb_seasons, import_tvdb_seasons, refresh_tmdb_season, refresh_tvdb_season
 from .omdb import OMDbAccessError, OMDbError, refresh_omdb_ratings
 from .tmdb import TMDBSearchError
@@ -154,6 +155,70 @@ def refresh_movie_card(self, card_id, language, include_credits=False):
         run_import(self, language, import_tvdb_movie, int(card.external_id), movie=card.movie,
                    include_credits=include_credits, report=report)
         return report
+
+
+@shared_task(bind=True, max_retries=3)
+def refresh_calendar_title(self, kind, card_id):
+    from .calendar_updates import refresh_calendar_airtimes
+
+    checked_at = timezone.now()
+    if kind == "movie":
+        card = MovieProviderMetadata.objects.select_related("movie").filter(pk=card_id).first()
+        if card is None:
+            return
+        if card.provider == MetadataProvider.TMDB:
+            run_import(self, "en", refresh_tmdb_movie, card, language="en")
+        else:
+            run_import(self, "en", import_tvdb_movie, int(card.external_id), movie=card.movie)
+        MovieProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id).update(
+            calendar_checked_at=checked_at,
+        )
+        return
+
+    card = TVShowProviderMetadata.objects.select_related("show").filter(pk=card_id).first()
+    if card is None:
+        return
+    if card.provider == MetadataProvider.TMDB:
+        run_import(self, "en", refresh_tmdb_tv_show, card, language="en")
+        run_import(self, "en", import_tmdb_seasons, card, language="en")
+    else:
+        run_import(self, "en", import_tvdb_series, card.show, external_id=int(card.external_id))
+        run_import(self, "en", import_tvdb_seasons, card)
+    seasons = SeasonProviderMetadata.objects.filter(
+        season__show=card.show, provider=card.provider,
+    ).select_related("season").order_by("season__number")
+    for season in seasons:
+        if card.provider == MetadataProvider.TMDB:
+            run_import(self, "en", import_tmdb_episodes, season, card, language="en")
+        else:
+            run_import(self, "en", import_tvdb_episodes, season, card)
+    settings = SiteSettings.get_solo()
+    warnings = refresh_calendar_airtimes(card.show, settings.tv_provider_priority) if settings.calendar_use_tvmaze else 0
+    if not warnings:
+        TVShowProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id).update(
+            calendar_checked_at=checked_at,
+        )
+    return {"warnings": warnings}
+
+
+@shared_task
+def refresh_release_calendar():
+    from .calendar_updates import calendar_update_targets
+
+    credentials = get_provider_credentials("TMDB_READ_ACCESS_TOKEN", "TVDB_API_KEY")
+    imports = []
+    dispatch_failed = not any(credentials.values())
+    for kind, card_id in calendar_update_targets(timezone.now(), credentials):
+        if card_id is None:
+            dispatch_failed = True
+            continue
+        try:
+            result = refresh_calendar_title.delay(kind, card_id)
+        except (OperationalError, RedisError):
+            dispatch_failed = True
+            break
+        imports.append(result.as_tuple())
+    return {"imports": imports, "stages": {}, "dispatch_failed": dispatch_failed}
 
 
 @shared_task(ignore_result=True)

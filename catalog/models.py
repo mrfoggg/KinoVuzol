@@ -67,6 +67,9 @@ class SiteSettings(SingletonModel):
         help_text=_("Скрывает сезон № 0 из каталога сезонов и списка сезонов сериала, если ни у одного провайдера нет названия ни на одном языке."),
         default=False,
     )
+    calendar_use_tvmaze = models.BooleanField(
+        _("Уточнять время эфира через TVmaze"), default=True,
+    )
     rating_scale = models.CharField(
         _("Шкала пользовательских оценок"),
         max_length=11,
@@ -407,6 +410,8 @@ class Episode(models.Model):
         Season, on_delete=models.PROTECT, related_name="episodes", verbose_name=_("Сезон")
     )
     number = models.PositiveIntegerField(_("Номер эпизода"))
+    calendar_air_at = models.DateTimeField(null=True, editable=False)
+    calendar_air_date = models.DateField(null=True, editable=False)
 
     def __str__(self):
         if self.number is None:
@@ -453,6 +458,7 @@ class TVShowProviderMetadata(models.Model):
     provider = models.CharField(_("Провайдер"), max_length=20, choices=Provider.choices)
     external_id = models.CharField(_("Внешний ID"), max_length=64)
     metadata_loaded = models.BooleanField(default=False, editable=False)
+    calendar_checked_at = models.DateTimeField(null=True, editable=False)
     imdb_id = models.CharField(_("IMDb ID"), max_length=20, blank=True)
     original_title = models.TextField(_("Оригинальное название"), blank=True)
     original_language = models.CharField(_("Язык оригинала"), max_length=16, blank=True)
@@ -640,6 +646,7 @@ class MovieProviderMetadata(models.Model):
     provider = models.CharField(_("Провайдер"), max_length=20, choices=MetadataProvider.choices)
     external_id = models.CharField(_("Внешний ID"), max_length=64)
     metadata_loaded = models.BooleanField(default=False, editable=False)
+    calendar_checked_at = models.DateTimeField(null=True, editable=False)
     imdb_id = models.CharField(_("IMDb ID"), max_length=20, blank=True)
     original_title = models.TextField(_("Оригинальное название"), blank=True)
     original_language = models.CharField(_("Язык оригинала"), max_length=16, blank=True)

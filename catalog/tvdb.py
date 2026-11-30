@@ -462,7 +462,7 @@ def _login():
 
 
 @sensitive_variables()
-def _request(path, *, payload=None, token=None, missing_ok=False, data_type=dict):
+def _request(path, *, payload=None, token=None, missing_ok=False, data_type=dict, with_links=False):
     request = Request(
         f"https://api4.thetvdb.com/v4/{path}",
         data=json.dumps(payload).encode("utf-8") if payload is not None else None,
@@ -474,14 +474,15 @@ def _request(path, *, payload=None, token=None, missing_ok=False, data_type=dict
         request.add_unredirected_header("Authorization", f"Bearer {token}")
     try:
         with urlopen(request, timeout=8) as response:
-            data = json.load(response)["data"]
+            envelope = json.load(response)
+            data = envelope["data"]
         # При поиске по внешнему ID пустое поле data означает отсутствие совпадений.
         # An empty data field in a remote ID lookup means there are no matches.
         if data is None and missing_ok and path.startswith("search/remoteid/"):
             return None
         if not isinstance(data, data_type):
             raise ValueError(f"TheTVDB data: expected {data_type.__name__}, got {type(data).__name__}")
-        return data
+        return (data, (envelope.get("links") or {}).get("next")) if with_links else data
     except HTTPError as error:
         if error.code in (401, 403):
             raise TVDBError(_("TheTVDB отклонил авторизацию. Проверьте ключ API и PIN.")) from error
@@ -500,8 +501,20 @@ def _request(path, *, payload=None, token=None, missing_ok=False, data_type=dict
         if error.code == 429:
             raise TVDBError(_("TheTVDB ограничил частоту запросов. Повторите позже.")) from error
         raise TVDBError(_("Не удалось получить данные из TheTVDB. Повторите позже.")) from error
-    except (URLError, TimeoutError, KeyError, TypeError, ValueError) as error:
+    except (URLError, TimeoutError, KeyError, TypeError, ValueError, AttributeError) as error:
         raise TVDBError(_("Не удалось получить данные из TheTVDB. Повторите позже.")) from error
+
+
+def iter_calendar_updates(kind, since):
+    token = _login()
+    page = 0
+    while True:
+        query = urlencode({"type": kind, "since": since, "page": page})
+        rows, next_page = _request(f"updates?{query}", token=token, data_type=list, with_links=True)
+        yield from rows
+        if not next_page:
+            return
+        page += 1
 
 
 @sensitive_variables("token")

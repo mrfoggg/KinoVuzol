@@ -71,6 +71,7 @@
         {% translate "Роли" as roles_label %}
         {% translate "Посмотреть" as watchlist_label %}
         {% translate "История просмотров" as history_label %}
+        {% translate "Календарь" as calendar_label %}
         {% translate "Избранное" as favorites_label %}
         {% translate "Списки" as lists_label %}
         {% translate "Настройки" as settings_label %}
@@ -85,6 +86,7 @@
           {% include "client/nav_link.html" with route="client_roles" label=roles_label %}
           {% include "client/nav_link.html" with route="client_watchlist" label=watchlist_label %}
           {% include "client/nav_link.html" with route="client_history" label=history_label %}
+          {% include "client/nav_link.html" with route="client_release_calendar" label=calendar_label %}
           {% include "client/nav_link.html" with route="client_favorites" label=favorites_label %}
           {% include "client/nav_link.html" with route="client_lists" label=lists_label %}
         </div>
@@ -115,13 +117,18 @@
           {% if show_provider_search %}
             {% include "client/provider_search_form.html" %}
           {% endif %}
-          {% if dashboard_groups or show_catalog or show_directory or is_mixed_catalog or show_favorite_people %}
+          {% if dashboard_groups or show_release_calendar or show_catalog or show_directory or is_mixed_catalog or show_favorite_people %}
             <div class="ms-auto">{% include "client/languages.html" %}</div>
           {% endif %}
         </header>
       {% endif %}
       {% if dashboard_groups %}
         {% include "client/dashboard.html" %}
+      {% elif show_release_calendar %}
+        {% for message in messages %}
+          <p role="status" class="mb-3 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">{{ message }}</p>
+        {% endfor %}
+        {% include "client/release_calendar.html" %}
       {% elif movie_detail %}
         {% for message in messages %}
           <p role="status" class="mb-3 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">{{ message }}</p>

@@ -23,11 +23,12 @@ def parent_task_ids(result):
         parent = parent.parent
 
 
-def track_import(request, result, provider, title, *, bulk=False, staged=False, refresh_path=""):
+def track_import(request, result, provider, title, *, bulk=False, staged=False, refresh_path="", allow_partial=False):
     pending = request.session.get(SESSION_KEY, {})
     pending[result.id] = {
         "provider": str(provider), "title": str(title), "queued_at": time.time(),
         "parent_ids": list(parent_task_ids(result)), "bulk": bulk, "staged": staged, "refresh_path": refresh_path,
+        "allow_partial": allow_partial,
     }
     request.session[SESSION_KEY] = pending
 
@@ -151,7 +152,9 @@ def import_notifications(request):
             if status == states.SUCCESS and item.get("bulk"):
                 batch = result.result
                 task_statuses = list(bulk_task_statuses(batch))
-                status, warnings = bulk_status(batch, task_statuses, allow_partial=item["provider"] == "Jellyfin")
+                status, warnings = bulk_status(
+                    batch, task_statuses, allow_partial=item.get("allow_partial") or item["provider"] == "Jellyfin",
+                )
                 waiting_for_tasks = status not in states.READY_STATES
                 if item.get("staged"):
                     stages = update_stages(batch, task_statuses)

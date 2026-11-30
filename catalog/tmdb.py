@@ -376,6 +376,23 @@ def _get_json(path, params):
         raise TMDBSearchError(_("Не удалось получить результаты от TMDB. Повторите позже.")) from error
 
 
+def iter_changed_ids(kind, start, end):
+    page = 1
+    while True:
+        data = _get_json(f"{kind}/changes", {"start_date": start, "end_date": end, "page": page})
+        try:
+            results, total = data["results"], data["total_pages"]
+            if not isinstance(results, list) or type(total) is not int or total < 0:
+                raise ValueError
+            ids = [str(row["id"]) for row in results]
+        except (KeyError, TypeError, ValueError) as error:
+            raise TMDBSearchError(_("TMDB вернул некорректные данные.")) from error
+        yield from ids
+        if page >= total:
+            return
+        page += 1
+
+
 def fetch_credits(path, *, remote_language):
     return parse_credits(_get_json(path, {"language": remote_language}))
 

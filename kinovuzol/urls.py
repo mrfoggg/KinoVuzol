@@ -14,6 +14,7 @@ from .dashboard import dashboard
 from .media_lists import media_lists, update_media_list
 from .now_playing import now_playing
 from .ratings import resolve_rating_prompt, update_rating
+from .release_calendar import release_calendar
 from .viewing_history import viewing_history
 from .watchlist import watchlist
 from .person_detail import person_detail
@@ -40,6 +41,7 @@ urlpatterns = [
     path("roles/", home, name="client_roles"),
     path("watchlist/", watchlist, name="client_watchlist"),
     path("history/", viewing_history, name="client_history"),
+    path("calendar/", release_calendar, name="client_release_calendar"),
     path("favorites/", media_lists, name="client_favorites"),
     path("lists/", media_lists, name="client_lists"),
     path("lists/<int:list_id>/", media_lists, name="client_list_detail"),
