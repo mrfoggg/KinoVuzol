@@ -14,6 +14,7 @@ from kinovuzol.celery import app
 
 
 SESSION_KEY = "catalog_pending_imports"
+CALENDAR_IDLE_TIMEOUT = timedelta(minutes=30).total_seconds()
 
 
 def parent_task_ids(result):
@@ -67,6 +68,25 @@ def bulk_task_statuses(batch):
     for saved_result in batch["imports"]:
         child = result_from_tuple(saved_result, app=app)
         yield child, chain_status(child, parent_task_ids(child))
+
+
+def expire_idle_calendar_tasks(task_statuses, started_at, now):
+    unfinished = sum(status not in states.READY_STATES for _, status in task_statuses)
+    if not unfinished:
+        return task_statuses, 0
+    # Отсчитываем ожидание от последнего готового результата, чтобы не прерывать длинную очередь.
+    # Measure the idle time from the last completed result so a long queue can keep progressing.
+    latest = max(
+        (child.date_done.timestamp() for child, status in task_statuses
+         if status in states.READY_STATES and child.date_done),
+        default=started_at,
+    )
+    if now - max(started_at, latest) < CALENDAR_IDLE_TIMEOUT:
+        return task_statuses, 0
+    return [
+        (child, status if status in states.READY_STATES else states.FAILURE)
+        for child, status in task_statuses
+    ], unfinished
 
 
 def bulk_status(batch, task_statuses, *, allow_partial=False):
@@ -129,7 +149,8 @@ def import_notifications(request):
     expires = app.conf.result_expires
     if isinstance(expires, timedelta):
         expires = expires.total_seconds()
-    cutoff = time.time() - expires if expires else None
+    now = time.time()
+    cutoff = now - expires if expires else None
     for task_id, item in pending.items():
         if client != bool(item.get("staged")):
             remaining[task_id] = item
@@ -145,11 +166,15 @@ def import_notifications(request):
             item = {**item, "queued_notified": True}
         warnings = 0
         updated = 0
+        timed_out = 0
         stages = []
         waiting_for_tasks = False
         try:
             result = app.AsyncResult(task_id)
             status = chain_status(result, item.get("parent_ids", []))
+            if item.get("calendar") and status not in states.READY_STATES and now - item["queued_at"] >= CALENDAR_IDLE_TIMEOUT:
+                status = states.FAILURE
+                timed_out = 1
             # Берём тип ошибки из результата задачи. Текст журнала в админку не передаём.
             jellyfin_auth_failed = status == states.FAILURE and isinstance(
                 result.result, JellyfinAuthorizationError,
@@ -157,6 +182,9 @@ def import_notifications(request):
             if status == states.SUCCESS and item.get("bulk"):
                 batch = result.result
                 task_statuses = list(bulk_task_statuses(batch))
+                if item.get("calendar"):
+                    dispatched_at = result.date_done.timestamp() if result.date_done else item["queued_at"]
+                    task_statuses, timed_out = expire_idle_calendar_tasks(task_statuses, dispatched_at, now)
                 status, warnings = bulk_status(
                     batch, task_statuses, allow_partial=item.get("allow_partial") or item["provider"] == "Jellyfin",
                 )
@@ -178,7 +206,9 @@ def import_notifications(request):
             remaining[task_id] = item
             continue
         if item.get("calendar") and status in states.READY_STATES:
-            if status != states.SUCCESS and not updated:
+            if timed_out:
+                message = _("Ожидание обновления календаря истекло. Обновлено карточек провайдеров: %(updated)s. Задач без результата: %(timed_out)s.")
+            elif status != states.SUCCESS and not updated:
                 message = _("Не удалось обновить календарь. Подробности в журнале Celery.")
             elif warnings:
                 message = _("Календарь обновлён с предупреждениями. Обновлено карточек провайдеров: %(updated)s. Предупреждений: %(count)s.")
@@ -210,7 +240,7 @@ def import_notifications(request):
             "id": task_id, "title": item["title"], "stages": stages,
             "success": status == states.SUCCESS or (bool(item.get("calendar")) and updated > 0),
             "warning": warnings > 0 and (status == states.SUCCESS or (bool(item.get("calendar")) and updated > 0)),
-            "message": message % {**item, "count": warnings, "updated": updated},
+            "message": message % {**item, "count": warnings, "updated": updated, "timed_out": timed_out},
         })
 
     if queued or notifications:

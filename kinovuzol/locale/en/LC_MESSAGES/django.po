@@ -2672,3 +2672,7 @@ msgstr "Calendar checked. No records needed an update."
 
 msgid "Сегодня"
 msgstr "Today"
+
+#, python-format
+msgid "Ожидание обновления календаря истекло. Обновлено карточек провайдеров: %(updated)s. Задач без результата: %(timed_out)s."
+msgstr "Calendar refresh timed out. Provider records updated: %(updated)s. Tasks without a result: %(timed_out)s."
