@@ -595,6 +595,9 @@ msgstr "Оновити картку цього сезону й завантаж�
 msgid "Импорт завершён: %(provider)s — %(title)s."
 msgstr "Імпорт завершено: %(provider)s — %(title)s."
 
+msgid "Импорт завершён с ошибками: %(provider)s — %(title)s. Подробности в журнале Celery."
+msgstr "Імпорт завершено з помилками: %(provider)s — %(title)s. Подробиці в журналі Celery."
+
 msgid "Импорт не завершён: %(provider)s — %(title)s. Подробности в журнале Celery."
 msgstr "Імпорт не завершено: %(provider)s — %(title)s. Подробиці в журналі Celery."
 

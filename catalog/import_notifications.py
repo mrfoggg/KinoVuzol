@@ -235,7 +235,9 @@ def import_notifications(request):
             message = _("Импорт завершён: %(provider)s — %(title)s.")
         elif jellyfin_auth_failed:
             message = _("Jellyfin отклонил API-ключ. Проверьте его в настройках.")
-        elif status in {states.FAILURE, states.REVOKED}:
+        elif status == states.FAILURE:
+            message = _("Импорт завершён с ошибками: %(provider)s — %(title)s. Подробности в журнале Celery.")
+        elif status == states.REVOKED:
             message = _("Импорт не завершён: %(provider)s — %(title)s. Подробности в журнале Celery.")
         elif not waiting_for_tasks and status == states.PENDING and cutoff is not None and item["queued_at"] < cutoff:
             message = _("Статус импорта недоступен: %(provider)s — %(title)s.")

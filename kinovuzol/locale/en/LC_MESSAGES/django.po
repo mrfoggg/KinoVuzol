@@ -595,6 +595,9 @@ msgstr "Update this season card and load its episodes in the background."
 msgid "Импорт завершён: %(provider)s — %(title)s."
 msgstr "Import completed: %(provider)s — %(title)s."
 
+msgid "Импорт завершён с ошибками: %(provider)s — %(title)s. Подробности в журнале Celery."
+msgstr "Import completed with errors: %(provider)s — %(title)s. See the Celery log for details."
+
 msgid "Импорт не завершён: %(provider)s — %(title)s. Подробности в журнале Celery."
 msgstr "Import did not complete: %(provider)s — %(title)s. See the Celery log for details."
 
