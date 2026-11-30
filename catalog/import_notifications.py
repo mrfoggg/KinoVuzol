@@ -1,5 +1,7 @@
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
+from math import ceil
+from zoneinfo import ZoneInfo
 
 from celery import states
 from celery.result import result_from_tuple
@@ -14,7 +16,12 @@ from kinovuzol.celery import app
 
 
 SESSION_KEY = "catalog_pending_imports"
-CALENDAR_IDLE_TIMEOUT = timedelta(minutes=30).total_seconds()
+CALENDAR_IDLE_TIMEOUT = timedelta(minutes=15).total_seconds()
+
+
+def calendar_refresh_label(deadline):
+    local_time = datetime.fromtimestamp(ceil(deadline), ZoneInfo("Europe/Kyiv"))
+    return _("Ручное обновление станет доступно к %(time)s") % {"time": local_time.strftime("%H:%M:%S")}
 
 
 def parent_task_ids(result):
@@ -73,7 +80,7 @@ def bulk_task_statuses(batch):
 def expire_idle_calendar_tasks(task_statuses, started_at, now):
     unfinished = sum(status not in states.READY_STATES for _, status in task_statuses)
     if not unfinished:
-        return task_statuses, 0
+        return task_statuses, 0, None
     # Отсчитываем ожидание от последнего готового результата, чтобы не прерывать длинную очередь.
     # Measure the idle time from the last completed result so a long queue can keep progressing.
     latest = max(
@@ -81,12 +88,13 @@ def expire_idle_calendar_tasks(task_statuses, started_at, now):
          if status in states.READY_STATES and child.date_done),
         default=started_at,
     )
-    if now - max(started_at, latest) < CALENDAR_IDLE_TIMEOUT:
-        return task_statuses, 0
+    deadline = max(started_at, latest) + CALENDAR_IDLE_TIMEOUT
+    if now < deadline:
+        return task_statuses, 0, deadline
     return [
         (child, status if status in states.READY_STATES else states.FAILURE)
         for child, status in task_statuses
-    ], unfinished
+    ], unfinished, None
 
 
 def bulk_status(batch, task_statuses, *, allow_partial=False):
@@ -144,6 +152,7 @@ def import_notifications(request):
     notifications = []
     progress = []
     queued = []
+    calendar_refresh_labels = {}
     client = request.headers.get("X-Import-Progress") == "1"
     remaining = {}
     expires = app.conf.result_expires
@@ -169,10 +178,11 @@ def import_notifications(request):
         timed_out = 0
         stages = []
         waiting_for_tasks = False
+        deadline = item["queued_at"] + CALENDAR_IDLE_TIMEOUT if item.get("calendar") else None
         try:
             result = app.AsyncResult(task_id)
             status = chain_status(result, item.get("parent_ids", []))
-            if item.get("calendar") and status not in states.READY_STATES and now - item["queued_at"] >= CALENDAR_IDLE_TIMEOUT:
+            if deadline is not None and status not in states.READY_STATES and now >= deadline:
                 status = states.FAILURE
                 timed_out = 1
             # Берём тип ошибки из результата задачи. Текст журнала в админку не передаём.
@@ -184,7 +194,7 @@ def import_notifications(request):
                 task_statuses = list(bulk_task_statuses(batch))
                 if item.get("calendar"):
                     dispatched_at = result.date_done.timestamp() if result.date_done else item["queued_at"]
-                    task_statuses, timed_out = expire_idle_calendar_tasks(task_statuses, dispatched_at, now)
+                    task_statuses, timed_out, deadline = expire_idle_calendar_tasks(task_statuses, dispatched_at, now)
                 status, warnings = bulk_status(
                     batch, task_statuses, allow_partial=item.get("allow_partial") or item["provider"] == "Jellyfin",
                 )
@@ -228,6 +238,8 @@ def import_notifications(request):
             message = _("Статус импорта недоступен: %(provider)s — %(title)s.")
         else:
             remaining[task_id] = item
+            if deadline is not None and is_page_refresh:
+                calendar_refresh_labels[is_page_refresh] = calendar_refresh_label(deadline)
             if item.get("staged"):
                 progress.append({
                     "id": task_id, "title": item["title"], "stages": stages,
@@ -247,6 +259,7 @@ def import_notifications(request):
         request.session[SESSION_KEY] = remaining
     if client:
         return JsonResponse({"queued": queued, "progress": progress, "notifications": notifications,
+                             "calendar_refresh_labels": calendar_refresh_labels,
                              "refresh_paths": [item["refresh_path"] for item in remaining.values() if item.get("refresh_path")],
                              "keep_polling": any(item.get("staged") for item in remaining.values())})
     return render(request, "admin/import_notifications.html", {

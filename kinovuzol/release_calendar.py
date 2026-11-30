@@ -15,7 +15,7 @@ from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
 from catalog.calendar_updates import CALENDAR_ZONE
-from catalog.import_notifications import page_refresh_pending, track_import
+from catalog.import_notifications import CALENDAR_IDLE_TIMEOUT, SESSION_KEY, calendar_refresh_label, page_refresh_pending, track_import
 from catalog.models import (
     EpisodeProviderMetadata, MediaKind, MovieProviderMetadata, SeasonProviderMetadata,
     SiteSettings, TVShowProviderMetadata,
@@ -131,6 +131,11 @@ def release_calendar(request):
         "section_title": title,
         "show_release_calendar": True,
         "calendar_pending": pending,
+        "calendar_refresh_label": next((
+            calendar_refresh_label(item["queued_at"] + CALENDAR_IDLE_TIMEOUT)
+            for item in request.session.get(SESSION_KEY, {}).values()
+            if item.get("refresh_path") == request.path
+        ), ""),
         "calendar_today": today,
         "calendar_is_current_month": start == initial_month,
         "calendar_next_release_day": next_release_day,

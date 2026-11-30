@@ -7,6 +7,7 @@
   let nextDetailCheck = 0;
   let keepPolling = true;
   let detailPending = Boolean(detail);
+  let calendarRefreshLabel;
   const seen = new Set();
   const queue = [];
   let showing = false;
@@ -91,6 +92,9 @@
     }
     if (!canUpdateDetail()) return;
 
+    const busyLabel = updated.querySelector("[data-refresh-busy-label]");
+    if (busyLabel && calendarRefreshLabel) busyLabel.textContent = calendarRefreshLabel;
+
     // Исключаем CSRF-токены из сравнения: Django маскирует их заново в каждом ответе.
     // Exclude CSRF tokens from comparison: Django masks them anew in each response.
     const csrfInputs = Array.from(updated.querySelectorAll('input[name="csrfmiddlewaretoken"]'),
@@ -148,9 +152,12 @@
     const data = await response.json();
     const relatedPaths = detail?.dataset.relatedRefreshPaths?.split(" ") ?? [];
     detailPending = [window.location.pathname, ...relatedPaths].some((path) => data.refresh_paths.includes(path));
+    calendarRefreshLabel = data.calendar_refresh_labels?.[window.location.pathname];
     for (const refreshButton of document.querySelectorAll("[data-page-refresh]")) {
       refreshButton.disabled = detailPending;
       refreshButton.setAttribute("aria-busy", String(detailPending));
+      const busyLabel = refreshButton.querySelector("[data-refresh-busy-label]");
+      if (busyLabel && calendarRefreshLabel) busyLabel.textContent = calendarRefreshLabel;
     }
     for (const task of data.queued ?? []) {
       show(task, `${task.id}:queued`, task.message);
