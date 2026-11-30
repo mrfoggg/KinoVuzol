@@ -1,7 +1,7 @@
 {% load i18n %}
 <section class="mt-6 space-y-3" aria-labelledby="tmdb-recommendations">
   <h2 id="tmdb-recommendations" class="text-xl font-semibold">{% translate "Рекомендации TMDB" %}</h2>
-  <ul class="flex gap-3 overflow-x-auto pb-2">
+  <ul class="relative flex gap-3 overflow-x-auto pb-2">
     {% for series in tmdb_recommendations %}
       <li class="w-28 shrink-0">
         <div class="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-lg border border-edge bg-canvas">
