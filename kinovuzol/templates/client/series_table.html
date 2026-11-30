@@ -25,7 +25,7 @@
           <th scope="col" class="px-3 py-3 {% if column.field == 'rating' or column.field == 'tmdb' or column.field == 'imdb' or column.field == 'viewings' %}text-end{% else %}text-start{% endif %}"
               {% if column.priority == 1 %}aria-sort="{% if column.descending %}descending{% else %}ascending{% endif %}"{% endif %}>
             <a class="inline-flex items-center gap-1 hover:text-ink hover:underline" href="{% querystring sort=column.sort %}{{ catalog_anchor }}">
-              {{ column.label }}
+              {% if show_catalog_added_date and column.field == "added_at" %}{% translate "Добавлено" %}{% else %}{{ column.label }}{% endif %}
               {% if column.priority %}
                 <span aria-hidden="true">{% if column.descending %}↓{% else %}↑{% endif %}</span>
                 <span class="rounded bg-mint/10 px-1.5 text-xs text-mint tabular-nums">
@@ -82,6 +82,8 @@
           {% endif %}
           {% if is_saved_catalog %}
             <td class="px-3 py-2 whitespace-nowrap">{% include "client/catalog_added_time.html" %}</td>
+          {% elif show_catalog_added_date %}
+            <td class="px-3 py-2 whitespace-nowrap text-sm text-muted">{% include "client/catalog_added_time.html" with date_only=True %}</td>
           {% endif %}
           {% if is_watchlist %}
             <td class="px-3 py-2">{% include "client/watchlist_priority.html" %}</td>

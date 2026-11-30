@@ -22,6 +22,7 @@ def sort_preference_view(request, section, *, filmography=False):
     columns = sort_columns(
         include_tmdb=section not in WITHOUT_TMDB,
         include_release_date=filmography or section in DATE_SECTIONS,
+        include_added_at=True,
     )
     default = "-year" if filmography else "title"
     current = ",".join(sort_ordering(request.GET.get("sort", saved or ""), columns, default).values())

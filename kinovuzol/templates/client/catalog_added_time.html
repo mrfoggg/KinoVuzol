@@ -1,6 +1,6 @@
 {% load tz %}
 {% if series.added_at %}
   {% with timestamp=series.added_at|timezone:"Europe/Kyiv" %}
-    <time datetime="{{ timestamp|date:'c' }}">{{ timestamp|date:"SHORT_DATETIME_FORMAT" }}</time>
+    <time datetime="{{ timestamp|date:'c' }}">{% if date_only %}{{ timestamp|date:"SHORT_DATE_FORMAT" }}{% else %}{{ timestamp|date:"SHORT_DATETIME_FORMAT" }}{% endif %}</time>
   {% endwith %}
 {% else %}—{% endif %}

@@ -2725,3 +2725,6 @@ msgstr "Reset sort order"
 
 msgid "Применяется ваша сохранённая сортировка"
 msgstr "Your saved sort order is active"
+
+msgid "Добавлено"
+msgstr "Added"

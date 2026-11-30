@@ -42,6 +42,8 @@
         {% if series.list_entry_id %}{% include "client/list_entry_controls.html" %}{% endif %}
         {% if is_saved_catalog and series.added_at %}
           <p class="mt-1 text-sm text-muted">{% translate "Дата добавления" %} · {% include "client/catalog_added_time.html" %}</p>
+        {% elif show_catalog_added_date and series.added_at %}
+          <p class="mt-1 text-sm text-muted">{% translate "Добавлено" %} · {% include "client/catalog_added_time.html" with date_only=True %}</p>
         {% endif %}
         {% if is_watchlist %}{% include "client/watchlist_priority.html" %}{% endif %}
         {% if series.viewing %}{% include "client/series_viewing.html" %}{% endif %}

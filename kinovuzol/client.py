@@ -175,6 +175,7 @@ def title_catalog(request, model, company_filter, person_filter, *, include_view
             },
             "title_aliases": tuple(title_aliases(cards)),
             "release_date": premiere,
+            "added_at": series.item.added_at,
             "year": premiere.year if premiere else (imdb_card.year if imdb_card else None) or (jellyfin_card.year if jellyfin_card else None),
             "has_jellyfin": jellyfin_card is not None,
             "poster": poster,
@@ -317,6 +318,7 @@ def seasons_catalog(request, company_filter, person_filter, *, include_viewing, 
             "detail_url": reverse("client_season_detail", args=[season.pk]),
             "title_aliases": tuple(title_aliases((*cards, *season.show.provider_cards.all()))),
             "release_date": premiere,
+            "added_at": season.item.added_at,
             "year": premiere.year if premiere else None,
             "has_jellyfin": season.has_jellyfin,
             "poster": poster,
@@ -370,6 +372,7 @@ def episodes_catalog(request, company_filter, person_filter, *, include_viewing,
             "tmdb_rating": None,
             "title_aliases": tuple(title_aliases((*cards, *episode.season.show.provider_cards.all()))),
             "release_date": premiere,
+            "added_at": episode.item.added_at,
             "year": premiere.year if premiere else None,
             "has_jellyfin": episode.has_jellyfin,
             "poster": f"https://image.tmdb.org/t/p/w342{quote(still)}" if still else next(
@@ -440,6 +443,7 @@ def catalog_context(
     include_tmdb = not (is_seasons or is_episodes)
     context.update(is_seasons=is_seasons, is_movies=section == "client_movies",
                    is_episodes=is_episodes, include_tmdb=include_tmdb, include_release_date=include_release_date, show_catalog=True)
+    context["show_catalog_added_date"] = remember_sort
     visible_statuses = selected
     if section == "client_watchlist":
         visible_statuses = {ViewingStatus.PLAN_WATCH, ViewingStatus.PLAN_REWATCH}
@@ -536,9 +540,9 @@ def catalog_context(
     if include_tmdb:
         add_metacritic_ratings(rows)
     rows, headers, rules, choices = table_sorting(
-        rows, sort, include_tmdb=include_tmdb, is_seasons=is_seasons, include_added_at=is_saved_catalog,
+        rows, sort, include_tmdb=include_tmdb, is_seasons=is_seasons, include_added_at=is_saved_catalog or remember_sort,
         include_plan_priority=section == "client_watchlist", include_release_date=include_release_date,
-        default_sort=default_sort,
+        default_sort=default_sort or ("title" if remember_sort else None),
     )
     context.update(sort_headers=headers, sort_rules=rules, sort_choices=choices)
     page = Paginator(rows, 36).get_page(catalog_page)

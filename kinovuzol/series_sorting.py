@@ -33,7 +33,7 @@ def sort_columns(*, include_tmdb=True, is_seasons=False, include_added_at=False,
     if is_seasons:
         columns["imdb"] = (_("Средний рейтинг эпизодов по IMDb"), columns["imdb"][1])
     if include_added_at:
-        columns["added_at"] = (_("Дата добавления"), lambda row: row["added_at"])
+        columns["added_at"] = (_("Дата добавления"), lambda row: row.get("added_at"))
     if include_plan_priority:
         columns["priority"] = (_("Приоритет плана"), lambda row: row["priority"])
     return columns
@@ -61,7 +61,7 @@ def table_sorting(rows, requested, *, default_sort=None, **column_options):
         token = ordering.get(field)
         descending = token == f"-{field}"
         toggle = field if descending else f"-{field}"
-        initial = f"-{field}" if field in {"priority", "release_date"} else field
+        initial = f"-{field}" if field in {"priority", "release_date", "added_at"} else field
         other = [value for key, value in ordering.items() if key != field]
         headers.append({
             "label": label, "field": field, "priority": priorities.get(field), "descending": descending,
