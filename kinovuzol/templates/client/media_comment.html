@@ -1,7 +1,7 @@
 {% load i18n %}
 <section id="media-comment" aria-label="{% translate 'Ваш комментарий' %}" class="relative z-10 mt-4 space-y-2">
   {% if own_comment %}
-    <p class="whitespace-pre-line break-words leading-relaxed text-amber-200">{{ own_comment.text }}</p>
+    <p data-media-comment-text class="max-h-48 overflow-y-auto whitespace-pre-line break-words leading-relaxed text-amber-200">{{ own_comment.text }}</p>
   {% endif %}
   <div class="flex items-start gap-2">
     {% if own_comment %}
