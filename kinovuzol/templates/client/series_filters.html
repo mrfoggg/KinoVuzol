@@ -45,8 +45,16 @@
         </a>
       {% endif %}
       <a href="{% if filter_tab == "sorting" %}{% querystring filter='closed' %}{% else %}{% querystring filter='sorting' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "sorting" %}aria-current="true"{% endif %}
-         class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+         class="inline-flex items-center gap-1.5 rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
         {% translate "Сортировка" %}
+        {% if using_saved_catalog_sort %}
+          {% translate "Применяется ваша сохранённая сортировка" as saved_sort_label %}
+          <span role="img" aria-label="{{ saved_sort_label }}" title="{{ saved_sort_label }}" class="text-mint">
+            <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="3"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/>
+            </svg>
+          </span>
+        {% endif %}
       </a>
     </nav>
     {% if is_seasons %}

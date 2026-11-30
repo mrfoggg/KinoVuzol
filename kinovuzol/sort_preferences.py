@@ -29,6 +29,7 @@ def sort_preference_view(request, section, *, filmography=False):
     return current, {
         "can_save_catalog_sort": current != preferred,
         "can_reset_catalog_sort": bool(saved or current != default),
+        "using_saved_catalog_sort": bool(saved and current == preferred and preferred != default),
     }
 
 
