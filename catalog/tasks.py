@@ -170,10 +170,10 @@ def refresh_calendar_title(self, kind, card_id):
             run_import(self, "en", refresh_tmdb_movie, card, language="en")
         else:
             run_import(self, "en", import_tvdb_movie, int(card.external_id), movie=card.movie)
-        MovieProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id).update(
+        updated = MovieProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id).update(
             calendar_checked_at=checked_at,
         )
-        return
+        return {"updated": updated}
 
     card = TVShowProviderMetadata.objects.select_related("show").filter(pk=card_id).first()
     if card is None:
@@ -198,7 +198,7 @@ def refresh_calendar_title(self, kind, card_id):
         TVShowProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id).update(
             calendar_checked_at=checked_at,
         )
-    return {"warnings": warnings}
+    return {"updated": 1, "warnings": warnings}
 
 
 @shared_task

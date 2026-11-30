@@ -114,7 +114,7 @@ def release_calendar(request):
             else:
                 track_import(
                     request, result, "TMDB / TVDB", title, bulk=True, staged=True,
-                    refresh_path=request.path, allow_partial=True,
+                    refresh_path=request.path, allow_partial=True, calendar=True,
                 )
         return redirect(reverse("client_release_calendar", query={"month": start.isoformat()[:7]}))
 

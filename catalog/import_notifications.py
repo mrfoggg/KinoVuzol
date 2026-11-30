@@ -23,12 +23,16 @@ def parent_task_ids(result):
         parent = parent.parent
 
 
-def track_import(request, result, provider, title, *, bulk=False, staged=False, refresh_path="", allow_partial=False):
+def track_import(
+    request, result, provider, title, *, bulk=False, staged=False, refresh_path="", allow_partial=False,
+    calendar=False,
+):
     pending = request.session.get(SESSION_KEY, {})
     pending[result.id] = {
         "provider": str(provider), "title": str(title), "queued_at": time.time(),
         "parent_ids": list(parent_task_ids(result)), "bulk": bulk, "staged": staged, "refresh_path": refresh_path,
         "allow_partial": allow_partial,
+        "calendar": calendar,
     }
     request.session[SESSION_KEY] = pending
 
@@ -140,6 +144,7 @@ def import_notifications(request):
             })
             item = {**item, "queued_notified": True}
         warnings = 0
+        updated = 0
         stages = []
         waiting_for_tasks = False
         try:
@@ -156,6 +161,15 @@ def import_notifications(request):
                     batch, task_statuses, allow_partial=item.get("allow_partial") or item["provider"] == "Jellyfin",
                 )
                 waiting_for_tasks = status not in states.READY_STATES
+                if item.get("calendar") and not waiting_for_tasks:
+                    updated = sum(
+                        child.result.get("updated", 0)
+                        for child, child_status in task_statuses
+                        if child_status == states.SUCCESS and isinstance(child.result, dict)
+                    )
+                    warnings += int(batch["dispatch_failed"])
+                    if warnings and not updated:
+                        status = states.FAILURE
                 if item.get("staged"):
                     stages = update_stages(batch, task_statuses)
         except RedisError:
@@ -163,7 +177,16 @@ def import_notifications(request):
             # If Redis restarts, keep the notification pending until the next check.
             remaining[task_id] = item
             continue
-        if status == states.SUCCESS and warnings:
+        if item.get("calendar") and status in states.READY_STATES:
+            if status != states.SUCCESS and not updated:
+                message = _("Не удалось обновить календарь. Подробности в журнале Celery.")
+            elif warnings:
+                message = _("Календарь обновлён с предупреждениями. Обновлено карточек провайдеров: %(updated)s. Предупреждений: %(count)s.")
+            elif updated:
+                message = _("Календарь обновлён. Обновлено карточек провайдеров: %(updated)s.")
+            else:
+                message = _("Календарь проверен. Карточек для обновления нет.")
+        elif status == states.SUCCESS and warnings:
             message = _("Импорт завершён с предупреждениями: %(provider)s — %(title)s. Предупреждений: %(count)s. Подробности в журнале Celery.")
         elif status == states.SUCCESS:
             message = _("Импорт завершён: %(provider)s — %(title)s.")
@@ -185,9 +208,9 @@ def import_notifications(request):
             continue
         notifications.append({
             "id": task_id, "title": item["title"], "stages": stages,
-            "success": status == states.SUCCESS,
-            "warning": status == states.SUCCESS and warnings > 0,
-            "message": message % {**item, "count": warnings},
+            "success": status == states.SUCCESS or (bool(item.get("calendar")) and updated > 0),
+            "warning": warnings > 0 and (status == states.SUCCESS or (bool(item.get("calendar")) and updated > 0)),
+            "message": message % {**item, "count": warnings, "updated": updated},
         })
 
     if queued or notifications:

@@ -2655,3 +2655,17 @@ msgstr "TMDB returned invalid data."
 
 msgid "К календарю"
 msgstr "Back to calendar"
+
+msgid "Не удалось обновить календарь. Подробности в журнале Celery."
+msgstr "Could not refresh the calendar. See the Celery log for details."
+
+#, python-format
+msgid "Календарь обновлён с предупреждениями. Обновлено карточек провайдеров: %(updated)s. Предупреждений: %(count)s."
+msgstr "Calendar refreshed with warnings. Provider records updated: %(updated)s. Warnings: %(count)s."
+
+#, python-format
+msgid "Календарь обновлён. Обновлено карточек провайдеров: %(updated)s."
+msgstr "Calendar refreshed. Provider records updated: %(updated)s."
+
+msgid "Календарь проверен. Карточек для обновления нет."
+msgstr "Calendar checked. No records needed an update."
