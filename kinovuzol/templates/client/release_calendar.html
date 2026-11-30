@@ -84,19 +84,27 @@
       <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {% for card in cards %}
           <li class="flex min-w-0 items-center gap-3 rounded-xl border {% if card.is_season %}border-mint{% else %}border-edge{% endif %} {% if day == calendar_today %}bg-mint/20{% elif day > calendar_today %}bg-mint/10{% else %}bg-panel{% endif %} p-2">
-            <a href="{{ card.url }}" class="group flex min-w-0 flex-1 items-center gap-3 hover:text-mint">
-              <div class="grid aspect-video w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas">
+            <div class="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-canvas">
+              <a href="{{ card.url }}" tabindex="-1" aria-hidden="true" class="absolute inset-0 grid place-items-center">
                 {% if card.image %}
                   <img src="{{ card.image }}" alt="" loading="lazy" decoding="async" class="h-full w-full object-cover">
                 {% else %}
                   {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True only %}
                 {% endif %}
-              </div>
-              <div class="min-w-0">
+              </a>
+              {% if card.jellyfin_url %}
+                {% translate "Открыть в Jellyfin" as jellyfin_label %}
+                <a href="{{ card.jellyfin_url }}" target="_blank" rel="noopener noreferrer"
+                   aria-label="{{ jellyfin_label }}" title="{{ jellyfin_label }}"
+                   class="absolute right-1 bottom-1 grid size-7 place-items-center rounded-md border border-edge bg-canvas/90 text-sky-300 hover:border-mint">
+                  {% include "client/jellyfin_icon.html" with icon_class="size-4" only %}
+                </a>
+              {% endif %}
+            </div>
+            <a href="{{ card.url }}" class="min-w-0 flex-1 hover:text-mint">
                 <p class="text-xs text-muted">{{ card.kind }}</p>
                 <p class="break-words text-sm font-semibold">{{ card.title }}</p>
                 {% if card.subtitle %}<p class="break-words text-xs text-muted">{{ card.subtitle }}</p>{% endif %}
-              </div>
             </a>
             {% if card.air_at %}
               {% timezone "Europe/Kyiv" %}
