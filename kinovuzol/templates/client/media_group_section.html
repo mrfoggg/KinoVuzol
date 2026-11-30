@@ -1,5 +1,5 @@
 {% load i18n l10n %}
-<section aria-labelledby="collection-{{ collection.id }}"
+<section aria-labelledby="collection-{{ collection.id|unlocalize }}"
          class="grid items-start gap-4 rounded-2xl border border-edge bg-panel p-4 sm:grid-cols-[16rem_minmax(0,1fr)] sm:p-5">
   {% if collection.poster %}
     <img src="{{ collection.poster }}" alt="" loading="lazy" decoding="async"
@@ -25,7 +25,7 @@
     </div>
   {% endif %}
   <div class="min-w-0 space-y-4">
-    <h2 id="collection-{{ collection.id }}" class="break-words border-b border-edge pb-3 text-xl font-semibold text-mint">{{ collection.name }}</h2>
+    <h2 id="collection-{{ collection.id|unlocalize }}" class="scroll-mt-4 break-words border-b border-edge pb-3 text-xl font-semibold text-mint">{{ collection.name }}</h2>
     <ul class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
       {% for movie in collection.movies %}
         <li class="min-w-0">

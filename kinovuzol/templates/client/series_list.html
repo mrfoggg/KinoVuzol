@@ -6,14 +6,5 @@
   <div data-catalog-results class="min-w-0">
     {% include "client/catalog_results.html" %}
   </div>
-  {% if catalog_group_links %}
-    <nav aria-label="{% if catalog_group_by_year %}{% translate 'Навигация по годам' %}{% else %}{% translate 'Навигация по буквам' %}{% endif %}"
-         class="sticky top-4 w-max justify-self-end rounded-lg border border-edge bg-panel p-1">
-      <ul class="grid h-[calc(100dvh-2.5rem-2px)] grid-flow-col {% if catalog_group_by_year %}auto-cols-[2.5rem]{% else %}auto-cols-[1.5rem]{% endif %} grid-rows-[repeat(auto-fit,minmax(1.125rem,1fr))]">
-        {% for link in catalog_group_links %}
-          <li><a href="{{ link.url }}" aria-label="{{ link.label }}" class="grid h-full place-items-center rounded px-0.5 text-xs text-mint hover:bg-edge">{{ link.text }}</a></li>
-        {% endfor %}
-      </ul>
-    </nav>
-  {% endif %}
+  {% include "client/catalog_group_navigation.html" %}
 </div>

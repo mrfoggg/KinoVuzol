@@ -2774,6 +2774,9 @@ msgstr "Back to franchises"
 msgid "Обновить франшизы"
 msgstr "Refresh franchises"
 
+msgid "Загружает и обновляет официальные списки TheTVDB. Франшиза появится, когда в каталоге есть хотя бы один фильм или сериал из её состава."
+msgstr "Downloads and updates official TheTVDB lists. A franchise appears when at least one of its movies or TV shows is in the catalog."
+
 msgid "В каталоге пока нет фильмов и сериалов из загруженных франшиз."
 msgstr "No movies or TV shows from loaded franchises are in the catalog yet."
 

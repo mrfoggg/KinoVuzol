@@ -5,6 +5,7 @@
     <form method="post" class="flex justify-end">
       {% csrf_token %}
       <button type="submit" name="action" value="refresh_franchises" data-page-refresh{% if franchises_pending %} disabled aria-busy="true"{% endif %}
+              title="{% translate "Загружает и обновляет официальные списки TheTVDB. Франшиза появится, когда в каталоге есть хотя бы один фильм или сериал из её состава." %}"
               class="client-refresh-button inline-flex items-center gap-2 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
         {% include "client/refresh_icon.html" %}
         <span data-refresh-idle-label>{% translate "Обновить франшизы" %}</span>
@@ -12,9 +13,14 @@
       </button>
     </form>
   {% endif %}
-  {% for collection in franchises %}
-    {% include "client/media_group_section.html" with import_action="open_franchise_member" %}
-  {% empty %}
-    <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">{% translate "В каталоге пока нет фильмов и сериалов из загруженных франшиз." %}</p>
-  {% endfor %}
+  <div{% if catalog_group_links %} class="grid grid-cols-[minmax(0,1fr)_max-content] items-start gap-2 sm:gap-4"{% endif %}>
+    <div class="min-w-0 space-y-8">
+      {% for collection in franchises %}
+        {% include "client/media_group_section.html" with import_action="open_franchise_member" %}
+      {% empty %}
+        <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">{% translate "В каталоге пока нет фильмов и сериалов из загруженных франшиз." %}</p>
+      {% endfor %}
+    </div>
+    {% include "client/catalog_group_navigation.html" %}
+  </div>
 </div>

@@ -19,9 +19,14 @@
       {% endif %}
     </form>
   {% endif %}
-  {% for collection in collections %}
-    {% include "client/media_group_section.html" with import_action="add_collection_movie" %}
-  {% empty %}
-    <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">{% translate "Коллекций фильмов пока нет." %}</p>
-  {% endfor %}
+  <div{% if catalog_group_links %} class="grid grid-cols-[minmax(0,1fr)_max-content] items-start gap-2 sm:gap-4"{% endif %}>
+    <div class="min-w-0 space-y-8">
+      {% for collection in collections %}
+        {% include "client/media_group_section.html" with import_action="add_collection_movie" %}
+      {% empty %}
+        <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">{% translate "Коллекций фильмов пока нет." %}</p>
+      {% endfor %}
+    </div>
+    {% include "client/catalog_group_navigation.html" %}
+  </div>
 </div>

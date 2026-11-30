@@ -395,6 +395,14 @@ def catalog_letter(value):
     return next((character.upper() for character in value if character.isalnum()), "#")
 
 
+def media_group_navigation(groups):
+    links = {}
+    for group in groups:
+        letter = catalog_letter(group["name"])
+        links.setdefault(letter, {"text": letter, "label": letter, "url": f"#collection-{group['id']}"})
+    return list(links.values())
+
+
 def add_catalog_letters(rows, field):
     previous_letter = None
     for row in rows:

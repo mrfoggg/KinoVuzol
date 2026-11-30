@@ -18,6 +18,7 @@ from catalog.import_notifications import page_refresh_pending, track_import
 from catalog.models import CompanyCredit, MediaFranchise, MediaKind, MetadataProvider, SiteSettings
 from catalog.tasks import refresh_franchises
 
+from .client import media_group_navigation
 from .filmography_open import IMPORTABLE_WORKS, can_import_filmography_work, open_local_work
 
 
@@ -102,11 +103,13 @@ def franchises(request):
                 track_import(request, result, "TheTVDB", title, bulk=True, staged=True, refresh_path=request.path)
         return redirect(url)
 
+    groups = franchise_groups(request)
     fragment = request.headers.get("X-Media-Detail-Fragment") == "1"
     response = render(request, "client/franchises.html" if fragment else "client/home.html", {
         "section": "client_franchises",
         "section_title": title,
-        "franchises": franchise_groups(request),
+        "franchises": groups,
+        "catalog_group_links": media_group_navigation(groups),
         "franchises_pending": pending,
         "can_refresh_franchises": can_refresh,
     })

@@ -14,6 +14,7 @@ from catalog.import_notifications import page_refresh_pending, track_import
 from catalog.models import FilmographyWork, MetadataProvider, MovieCollection, MovieProviderMetadata, SiteSettings
 from catalog.tasks import refresh_existing_movie_collections, scan_movie_collections
 
+from .client import media_group_navigation
 from .filmography_open import can_import_filmography_work, open_local_work
 
 
@@ -107,10 +108,12 @@ def movie_collections(request):
                 )
         return redirect(url)
 
+    collections = collection_groups(language)
     context = {
         "section": "client_movie_collections",
         "section_title": title,
-        "collections": collection_groups(language),
+        "collections": collections,
+        "catalog_group_links": media_group_navigation(collections),
         "collections_pending": pending,
         "can_refresh_collections": can_refresh,
         "can_add_collection_movie": can_import_filmography_work(request, FilmographyWork.Kind.MOVIE),
