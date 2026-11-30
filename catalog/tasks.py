@@ -28,7 +28,7 @@ from .models import CompanyProviderMetadata, JellyfinCard, MediaKind, Episode, M
 from .season_import import import_tmdb_seasons, import_tvdb_seasons, refresh_tmdb_season, refresh_tvdb_season
 from .omdb import OMDbAccessError, OMDbError, refresh_omdb_ratings
 from .tmdb import TMDBSearchError
-from .tvdb import TVDBError
+from .tvdb import TVDBError, TVDBInvalidSeasonEpisodes
 from .tvdb_import import import_tvdb_movie, import_tvdb_series
 
 
@@ -189,15 +189,20 @@ def refresh_calendar_title(self, kind, card_id):
     seasons = SeasonProviderMetadata.objects.filter(
         season__show=card.show, provider=card.provider,
     ).select_related("season").order_by("season__number")
+    warnings = 0
     for season in seasons:
         if card.provider == MetadataProvider.TMDB:
             run_import(self, "en", import_tmdb_episodes, season, card, language="en")
         else:
-            run_import(self, "en", import_tvdb_episodes, season, card)
+            try:
+                run_import(self, "en", import_tvdb_episodes, season, card)
+            except TVDBInvalidSeasonEpisodes:
+                warnings += 1
     settings = SiteSettings.get_solo()
-    warnings, airtimes_changed = (
+    airtime_warnings, airtimes_changed = (
         refresh_calendar_airtimes(card.show, settings.tv_provider_priority) if settings.calendar_use_tvmaze else (0, False)
     )
+    warnings += airtime_warnings
     if not warnings:
         TVShowProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id).update(
             calendar_checked_at=checked_at,

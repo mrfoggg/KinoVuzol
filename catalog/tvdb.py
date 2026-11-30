@@ -23,9 +23,14 @@ MOVIE_CLEARLOGO = 25
 SEASON_POSTER = 7
 SERIES_POSTER = 2
 SERIES_STATUS = {"Continuing": "Returning Series", "Upcoming": "Planned", "Ended": "Ended"}
+logger = logging.getLogger(__name__)
 
 
 class TVDBError(Exception):
+    pass
+
+
+class TVDBInvalidSeasonEpisodes(TVDBError):
     pass
 
 
@@ -306,18 +311,29 @@ def get_aired_season_episodes(series_id, season_id, number, *, target_number=Non
         if rows is None:
             return {}
         if not isinstance(rows, list):
-            raise ValueError
+            logger.warning("TVDB series=%s season=%s (S%s): invalid episode list", series_id, season_id, number)
+            raise TVDBInvalidSeasonEpisodes(_("TheTVDB вернул некорректные данные сезонов."))
         episodes = {}
         numbers = set()
         episode_ids = set()
         for row in rows:
             episode_id, episode_number = row["id"], row["number"]
-            if (
-                type(episode_id) is not int or episode_id <= 0 or episode_id in episode_ids
-                or type(episode_number) is not int or not 0 <= episode_number <= 2147483647
-                or episode_number in numbers or row.get("seriesId") not in (None, series_id)
-            ):
-                raise ValueError
+            invalid_id = type(episode_id) is not int or episode_id <= 0
+            invalid_number = type(episode_number) is not int or not 0 <= episode_number <= 2147483647
+            reason = next((reason for invalid, reason in (
+                (invalid_id, "invalid episode ID"),
+                (invalid_number, "invalid episode number"),
+                (not invalid_id and episode_id in episode_ids, "duplicate episode ID"),
+                (not invalid_number and episode_number in numbers, "duplicate episode number"),
+                (row.get("seriesId") not in (None, series_id), "episode belongs to another series"),
+            ) if invalid), None)
+            if reason:
+                logger.warning(
+                    "TVDB series=%s season=%s (S%s): %s; episode ID=%s, number=%s",
+                    series_id, season_id, number, reason,
+                    episode_id if not invalid_id else None, episode_number if not invalid_number else None,
+                )
+                raise TVDBInvalidSeasonEpisodes(_("TheTVDB вернул некорректные данные сезонов."))
             numbers.add(episode_number)
             episode_ids.add(episode_id)
             # Для привязки одного эпизода запрашиваем переводы только для него.
