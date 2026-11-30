@@ -67,7 +67,9 @@ def calendar_days(start, end, settings, language):
                 and media.calendar_air_date == day and media.calendar_air_at
             ):
                 air_at = timezone.localtime(media.calendar_air_at, CALENDAR_ZONE)
-            days[day].append({**card, "kind": kind.label, "air_at": air_at})
+            days[day].append({
+                **card, "kind": kind.label, "air_at": air_at, "is_season": kind == MediaKind.SEASON,
+            })
     for cards in days.values():
         cards.sort(key=lambda card: (
             card["air_at"] is None,
