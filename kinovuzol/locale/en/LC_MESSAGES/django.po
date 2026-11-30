@@ -2571,3 +2571,9 @@ msgstr "Skip"
 
 msgid "Рейтинг TMDB"
 msgstr "TMDB rating"
+
+msgid "Рекомендации TMDB"
+msgstr "TMDB recommendations"
+
+msgid "К рекомендациям"
+msgstr "Back to recommendations"

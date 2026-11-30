@@ -28,7 +28,7 @@ def can_import_filmography_work(request, kind):
     )
 
 
-def open_local_work(request, *, kind, provider, external_id, title, language, return_parameter):
+def open_local_work(request, *, kind, provider, external_id, title, language, return_parameter, return_url=None):
     if not can_import_filmography_work(request, kind):
         raise PermissionDenied
     model, media_kind, route = IMPORTABLE_WORKS[kind]
@@ -63,4 +63,4 @@ def open_local_work(request, *, kind, provider, external_id, title, language, re
                 request, result, _("Все провайдеры"), media, bulk=True, staged=True,
                 refresh_path=reverse(route, args=[media.pk]),
             )
-    return redirect(reverse(route, args=[media.pk], query={return_parameter: request.get_full_path()}))
+    return redirect(reverse(route, args=[media.pk], query={return_parameter: return_url or request.get_full_path()}))

@@ -8,6 +8,8 @@
       <a href="{{ company_return_url }}" class="text-mint hover:underline">{% translate "К компании" %}</a>
     {% elif filmography_return_url %}
       <a href="{{ filmography_return_url }}" class="text-mint hover:underline">{% translate "К фильмографии" %}</a>
+    {% elif recommendations_return_url %}
+      <a href="{{ recommendations_return_url }}" class="text-mint hover:underline">{% translate "К рекомендациям" %}</a>
     {% elif season_detail %}
       <a href="{% url 'client_seasons' %}" class="text-mint hover:underline">{% translate "К списку сезонов" %}</a>
     {% elif episode_detail %}

@@ -40,6 +40,7 @@ from .image_urls import preview_image
 from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries
 from .media_lists import list_controls
 from .languages import LANGUAGES
+from .media_recommendations import media_recommendations, open_recommendation
 from .torrent_links import TorrentLinkForm
 
 
@@ -779,11 +780,17 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     preference_key = {"user": request.user, owner: media}
     return_to = catalog_return_url(request, "from_filmography", {"client_person_detail"}, "filmography-title")
     company_return_url = catalog_return_url(request, "from_company", {"client_company_detail"}, "company-works")
+    recommendations_kind = None if is_season or is_episode else "show" if is_series else "movie"
+    recommendations_return_url = catalog_return_url(
+        request, "from_recommendations", {"client_movie_detail", "client_series_detail"}, "tmdb-recommendations",
+    ) if recommendations_kind else ""
     route = f"client_{detail_type}_detail"
     detail_url = (
         reverse(route, args=[media.pk], query={"from_company": company_return_url})
         if company_return_url else media_detail_url(route, media.pk, return_to)
     )
+    if recommendations_return_url:
+        detail_url = reverse(route, args=[media.pk], query={"from_recommendations": recommendations_return_url})
     season_return_url = ""
     if is_episode and request.GET.get("from_season") == "1":
         season_return_url = reverse("client_season_detail", args=[media.season_id])
@@ -816,6 +823,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         return redirect(detail_url)
     settings = SiteSettings.get_solo()
     language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
+    if recommendations_kind and request.method == "POST" and request.POST.get("action") == "open_recommendation":
+        return open_recommendation(request, media, recommendations_kind, language)
     can_change = request.user.has_perm(f"catalog.change_{permission_model}")
     torrent_form = None
     if can_change:
@@ -1170,6 +1179,9 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "filmography_return_url": return_to,
         "season_return_url": season_return_url,
         "company_return_url": company_return_url,
+        "recommendations_return_url": recommendations_return_url,
+        "tmdb_recommendations": media_recommendations(request, media, recommendations_kind, language)
+        if recommendations_kind else [],
         **list_controls(request, media.pk),
         "can_refresh_movie": can_refresh_movie,
         "page_refresh_pending": pending,

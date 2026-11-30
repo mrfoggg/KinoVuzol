@@ -1,0 +1,28 @@
+{% load i18n %}
+<section class="mt-6 space-y-3" aria-labelledby="tmdb-recommendations">
+  <h2 id="tmdb-recommendations" class="text-xl font-semibold">{% translate "Рекомендации TMDB" %}</h2>
+  <ul class="flex gap-3 overflow-x-auto pb-2">
+    {% for series in tmdb_recommendations %}
+      <li class="w-28 shrink-0">
+        <div class="relative grid aspect-[2/3] place-items-center overflow-hidden rounded-lg border border-edge bg-canvas">
+          {% include "client/catalog_thumbnail.html" with series=series series_view="grid" only %}
+        </div>
+        <div class="mt-1 break-words text-sm">
+          {% if series.detail_url %}
+            <a href="{{ series.detail_url }}" class="text-mint hover:underline">{{ series.title }}</a>
+          {% elif series.can_import_work %}
+            {% include "client/filmography_import_title.html" with import_action="open_recommendation" %}
+          {% else %}
+            <a href="{{ series.source_url }}" class="text-mint hover:underline">{{ series.title }}</a>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap gap-x-2 text-xs text-muted">
+          {% if series.year %}<span>{{ series.year|stringformat:"d" }}</span>{% endif %}
+          {% if series.rating != None %}
+            <span><span class="sr-only">{% translate "Рейтинг TMDB" %} </span><span aria-hidden="true">★</span> {{ series.rating|floatformat:"-2" }}</span>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>

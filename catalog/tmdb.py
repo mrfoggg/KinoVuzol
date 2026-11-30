@@ -450,6 +450,17 @@ def get_person_filmography(external_id, *, language="en"):
     return _get_json(f"person/{external_id}/combined_credits", {"language": TMDB_LANGUAGES[language]})
 
 
+def get_recommendations(media_type, external_id, *, language):
+    payload = _get_json(
+        f"{media_type}/{external_id}/recommendations",
+        {"language": TMDB_LANGUAGES[language], "page": 1},
+    )
+    rows = payload.get("results") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise TMDBSearchError(_("Не удалось получить результаты от TMDB. Повторите позже."))
+    return rows
+
+
 def get_company_details(namespace, external_id):
     return _get_json(f"{namespace}/{external_id}", {})
 

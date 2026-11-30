@@ -43,6 +43,10 @@
   {% endif %}
 </form>
 
+{% if tmdb_recommendations %}
+  {% include "client/media_recommendations.html" %}
+{% endif %}
+
 {% if list_item_id %}{% include "client/media_list_dialog.html" %}{% endif %}
 {% if show_torrent_links %}{% include "client/torrent_links_dialog.html" %}{% endif %}
 
