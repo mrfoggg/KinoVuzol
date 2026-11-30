@@ -280,11 +280,12 @@ def refresh_franchise(self, list_id):
     run_import(self, "en", refresh_tvdb_franchise, list_id)
 
 
-@shared_task
-def refresh_franchises():
-    from .franchises import TVDB_FRANCHISE_IDS
+@shared_task(bind=True, max_retries=3)
+def refresh_franchises(self):
+    from .franchises import get_official_tvdb_list_ids
 
-    return dispatch_group_updates(refresh_franchise, TVDB_FRANCHISE_IDS)
+    list_ids = run_import(self, "en", get_official_tvdb_list_ids)
+    return dispatch_group_updates(refresh_franchise, list_ids)
 
 
 def dispatch_collection_updates(collection_ids, *, warnings=0):

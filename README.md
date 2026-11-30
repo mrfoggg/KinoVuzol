@@ -27,7 +27,7 @@ On movie, show, season, and episode pages, each user can override the provider f
 
 **Collections** groups movies by TMDB collection. A collection appears when at least one of its movies is linked to it in the local catalog. The collection shows the full lineup from TMDB, including movies you haven't added yet. Users with import permission can open a missing title from the collection to add it to the catalog. The page offers separate actions to check catalog movies for collection membership and refresh the lineup of existing collections.
 
-**Franchises** shows selected official TheTVDB lists that include at least one film or series in the local catalog. The lineup can include both films and series. The companies shown below each lineup come from the credits of its catalog entries and link to the corresponding company pages. You can refresh the lists from the Franchises page if you have permission to edit films or series.
+**Franchises** shows official TheTVDB lists that include at least one film or series in the local catalog. If you have permission to edit films or series, you can refresh the lists from the Franchises page. The refresh discovers official lists through the TheTVDB API and saves their lineups, including lists with no local matches yet. The companies shown below each lineup come from the credits of its catalog entries and link to the corresponding company pages.
 
 Movie and series detail pages show related groups below the main banner. Each group has a horizontally scrollable row of small posters and a link to its full lineup.
 

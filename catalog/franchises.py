@@ -4,9 +4,22 @@ from . import tvdb
 from .models import MediaFranchise, MetadataProvider, MovieProviderMetadata, TVShowProviderMetadata
 
 
-# ID официальных подборок TheTVDB, посвящённых конкретным франшизам.
-# IDs of official TheTVDB lists devoted to specific franchises.
-TVDB_FRANCHISE_IDS = (4, 17, 23, 70, 79)
+def get_official_tvdb_list_ids():
+    token = tvdb._login()
+    list_ids = set()
+    page = 0
+    while True:
+        rows, next_page = tvdb._request(f"lists?page={page}", token=token, data_type=list, with_links=True)
+        for row in rows:
+            if isinstance(row, dict) and row.get("isOfficial") is True:
+                list_id = row.get("id")
+                if type(list_id) is int and list_id > 0:
+                    list_ids.add(list_id)
+        # TheTVDB может вернуть пустую страницу со ссылкой на следующую.
+        # TheTVDB can return an empty page with a link to the next one.
+        if not rows or not next_page:
+            return sorted(list_ids)
+        page += 1
 
 
 def franchise_local_items(members):
