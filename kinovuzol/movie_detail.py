@@ -22,7 +22,7 @@ from catalog.imdb_seasons import season_imdb_averages
 from catalog.tmdb_seasons import season_tmdb_ratings
 from catalog.import_notifications import is_full_detail_get, page_refresh_pending, track_import
 from catalog.models import (
-    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MediaComment, MetadataProvider, Movie, MovieProviderPreference,
+    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MediaComment, MediaFranchise, MetadataProvider, Movie, MovieCollection, MovieProviderPreference,
     Season, SeasonProviderMetadata, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow, UserRating,
 )
 from catalog.rating_forms import display_rating, rating_limits
@@ -41,6 +41,7 @@ from .comments import MediaCommentForm, public_comments
 from .image_urls import preview_image
 from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries, visible_seasons
 from .media_lists import list_controls
+from .movie_collections import collection_name
 from .languages import LANGUAGES
 from .media_recommendations import media_recommendations, open_recommendation
 from .torrent_links import TorrentLinkForm
@@ -777,6 +778,34 @@ def media_personal_rating(user, media, scale):
     }
 
 
+def media_group_links(media, language, *, is_series):
+    cards = {card.provider: card for card in media.provider_cards.all()}
+    collection_link = None
+    tmdb_card = cards.get(MetadataProvider.TMDB)
+    if not is_series and tmdb_card and tmdb_card.tmdb_collection_id:
+        collection = MovieCollection.objects.filter(pk=tmdb_card.tmdb_collection_id).first()
+        if collection:
+            collection_link = {
+                "name": collection_name(collection, language),
+                "url": reverse("client_movie_collections", fragment=f"collection-{collection.pk}"),
+            }
+
+    franchise_links = []
+    tvdb_card = cards.get(MetadataProvider.TVDB)
+    if tvdb_card:
+        kind = "show" if is_series else "movie"
+        for franchise in MediaFranchise.objects.order_by("name", "pk"):
+            if any(
+                member["kind"] == kind and str(member["id"]) == tvdb_card.external_id
+                for member in franchise.members
+            ):
+                franchise_links.append({
+                    "name": franchise.name,
+                    "url": reverse("client_franchises", fragment=f"collection-{franchise.pk}"),
+                })
+    return {"media_collection": collection_link, "media_franchises": franchise_links}
+
+
 def render_media_detail(request, media, *, is_season=False, is_series=False, is_episode=False):
     has_poster_gallery = is_season or is_series
     if is_season:
@@ -1239,6 +1268,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "season_navigation": seasons,
         "season_local_episodes": local_episodes,
         "movie_detail": True,
+        **(media_group_links(media, language, is_series=is_series) if not is_season and not is_episode else {}),
         "own_comment": own_comment,
         "comment_form": comment_form,
         "public_comments": public_comments(request.user, media.pk),

@@ -17,6 +17,14 @@ from catalog.tasks import refresh_existing_movie_collections, scan_movie_collect
 from .filmography_open import can_import_filmography_work, open_local_work
 
 
+def collection_name(collection, language):
+    return (
+        collection.snapshots.get(language, {}).get("name")
+        or collection.snapshots.get("en", {}).get("name")
+        or str(collection.pk)
+    )
+
+
 def collection_groups(language):
     cards = MovieProviderMetadata.objects.filter(provider=MetadataProvider.TMDB)
     collections = MovieCollection.objects.filter(pk__in=cards.values("tmdb_collection_id"))
@@ -35,7 +43,7 @@ def collection_groups(language):
         members.update(parts)
         groups.append({
             "id": collection.pk,
-            "name": localized.get("name") or english.get("name") or str(collection.pk),
+            "name": collection_name(collection, language),
             "poster": localized.get("poster") or english.get("poster"),
             "parts": parts,
         })
