@@ -1,9 +1,9 @@
 {% load l10n %}
 <section aria-labelledby="collection-{{ collection.id }}"
-         class="grid items-start gap-4 rounded-2xl border border-edge bg-panel p-4 sm:p-5{% if collection.poster %} sm:grid-cols-[12rem_minmax(0,1fr)]{% endif %}">
+         class="grid items-start gap-4 rounded-2xl border border-edge bg-panel p-4 sm:p-5{% if collection.poster %} sm:grid-cols-[16rem_minmax(0,1fr)]{% endif %}">
   {% if collection.poster %}
     <img src="{{ collection.poster }}" alt="" loading="lazy" decoding="async"
-         class="aspect-[2/3] w-48 max-w-full rounded object-cover">
+         class="aspect-[2/3] w-64 max-w-full rounded object-cover">
   {% endif %}
   <div class="min-w-0 space-y-4">
     <h2 id="collection-{{ collection.id }}" class="break-words border-b border-edge pb-3 text-xl font-semibold text-mint">{{ collection.name }}</h2>
