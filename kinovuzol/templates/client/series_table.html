@@ -39,9 +39,9 @@
     </thead>
     <tbody data-catalog-items class="divide-y divide-edge">
       {% for series in series_list %}
-        {% if series.catalog_letter %}
-          <tr data-catalog-letter="{{ series.catalog_letter }}"{% if series.catalog_letter_id %} id="{{ series.catalog_letter_id }}"{% endif %} class="scroll-mt-4">
-            <th colspan="{{ sort_headers|length|add:1 }}" class="bg-canvas px-3 py-2 text-start text-lg font-semibold text-mint">{{ series.catalog_letter }}</th>
+        {% if series.catalog_group or series.catalog_letter %}
+          <tr data-catalog-group="{% firstof series.catalog_group series.catalog_letter %}"{% if series.catalog_group_id %} id="{{ series.catalog_group_id }}"{% endif %} class="scroll-mt-4">
+            <th colspan="{{ sort_headers|length|add:1 }}" class="bg-canvas px-3 py-2 text-start text-lg font-semibold text-mint">{% firstof series.catalog_group series.catalog_letter %}</th>
           </tr>
         {% endif %}
         <tr>

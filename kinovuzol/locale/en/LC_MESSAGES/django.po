@@ -2731,3 +2731,9 @@ msgstr "Added"
 
 msgid "Навигация по буквам"
 msgstr "Browse by letter"
+
+msgid "Навигация по годам"
+msgstr "Browse by year"
+
+msgid "Без года"
+msgstr "Year unknown"

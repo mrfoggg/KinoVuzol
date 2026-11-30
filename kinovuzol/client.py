@@ -402,24 +402,35 @@ def add_catalog_letters(rows, field):
         previous_letter = letter
 
 
-def catalog_letter_navigation(request, page):
+def catalog_group_navigation(request, page, field):
+    def group_value(row):
+        return catalog_letter(row["title"]) if field == "title" else row["year"]
+
     first_positions = {}
     for index, row in enumerate(page.paginator.object_list):
-        first_positions.setdefault(catalog_letter(row["title"]), index)
+        first_positions.setdefault(group_value(row), index)
 
     links = []
-    for letter, index in first_positions.items():
+    for value, index in first_positions.items():
         row = page.paginator.object_list[index]
-        anchor = "catalog-letter-" + "-".join(f"{ord(character):x}" for character in letter)
+        group = str(value) if value is not None else ""
+        anchor = f"catalog-{field}-" + ("-".join(f"{ord(character):x}" for character in group) or "unknown")
         page_number = index // page.paginator.per_page + 1
         if page_number == page.number:
-            row["catalog_letter_id"] = anchor
+            row["catalog_group_id"] = anchor
             url = f"#{anchor}"
         else:
             query = request.GET.copy()
             query["catalog_page"] = page_number
             url = f"?{query.urlencode()}#{anchor}"
-        links.append({"letter": letter, "url": url})
+        links.append({"text": group or "—", "label": group or _("Без года"), "url": url})
+
+    previous = object()
+    for row in page.object_list:
+        value = group_value(row)
+        if value != previous:
+            row["catalog_group"] = str(value) if value is not None else _("Без года")
+        previous = value
     return links
 
 
@@ -593,10 +604,12 @@ def catalog_context(
             summaries = individual_viewing_summaries(request.user, item_ids)
         for row in page_rows:
             row["viewing"] = summaries.get(row["item_id"])
-    if any(header["field"] == "title" and header["priority"] == 1 for header in headers):
+    primary_sort = next(header["field"] for header in headers if header["priority"] == 1)
+    if remember_sort and primary_sort in {"title", "year"}:
+        context["catalog_group_links"] = catalog_group_navigation(request, page, primary_sort)
+        context["catalog_group_by_year"] = primary_sort == "year"
+    elif primary_sort == "title":
         add_catalog_letters(page_rows, "title")
-        if remember_sort:
-            context["catalog_letter_links"] = catalog_letter_navigation(request, page)
     add_catalog_progress(request.user, page_rows, settings)
     context["series_list"] = page_rows
     context.update(catalog_page_links(request, page, "catalog_page", anchor=anchor))

@@ -30,7 +30,7 @@
     <tbody{% if directory_scroll %} data-catalog-items{% endif %} class="divide-y divide-edge">
       {% for row in directory_rows %}
         {% if row.catalog_letter %}
-          <tr data-catalog-letter="{{ row.catalog_letter }}">
+          <tr data-catalog-group="{{ row.catalog_letter }}">
             <th colspan="{% if section == "client_roles" %}5{% elif directory_merge_label %}5{% else %}4{% endif %}" class="bg-canvas px-4 py-2 text-start text-lg font-semibold text-mint">{{ row.catalog_letter }}</th>
           </tr>
         {% endif %}

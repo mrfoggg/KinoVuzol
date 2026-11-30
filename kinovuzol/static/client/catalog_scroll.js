@@ -38,9 +38,9 @@
         const more = fragment.querySelector("[data-catalog-items]");
         if (!more) throw new Error();
 
-        const previousLetter = Array.from(items.querySelectorAll("[data-catalog-letter]")).at(-1)?.dataset.catalogLetter;
-        const nextLetter = more.firstElementChild;
-        if (previousLetter && nextLetter?.dataset.catalogLetter === previousLetter) nextLetter.remove();
+        const previousGroup = Array.from(items.querySelectorAll("[data-catalog-group]")).at(-1)?.dataset.catalogGroup;
+        const nextGroup = more.firstElementChild;
+        if (previousGroup && nextGroup?.dataset.catalogGroup === previousGroup) nextGroup.remove();
 
         items.append(...more.children);
         const nextPagination = fragment.querySelector("[data-catalog-pagination]");
