@@ -5,6 +5,8 @@
           {% if section == "client_series" or section == "client_seasons" or section == "client_episodes" or series_detail or season_detail or episode_detail %}data-section-active{% endif %}
         {% elif route == "client_movies" %}
           {% if section == "client_movies" or section == "client_movie_collections" or movie_detail and not series_detail and not season_detail and not episode_detail %}data-section-active{% endif %}
+        {% elif route == "client_lists" %}
+          {% if section == "client_history" or section == "client_favorites" or section == "client_watchlist" or section == "client_lists" or section == "client_list_detail" %}data-section-active{% endif %}
         {% elif section == "client_people" or section == "client_roles" or person_detail %}
           data-section-active
         {% endif %}

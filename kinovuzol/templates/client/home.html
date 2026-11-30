@@ -66,6 +66,18 @@
     {% include "client/nav_link.html" with route="client_people" label=people_label %}
     {% include "client/nav_link.html" with route="client_roles" label=roles_label %}
   </div>
+  {% translate "Списки" as lists_label %}
+  {% translate "История просмотров" as history_label %}
+  {% translate "Избранное" as favorites_label %}
+  {% translate "Посмотреть" as watchlist_label %}
+  {% translate "Пользовательские списки" as custom_lists_label %}
+  <div id="client-lists-navigation" popover aria-label="{{ lists_label }}"
+       class="fixed inset-auto m-0 w-60 max-w-[calc(100vw-1rem)] rounded-xl border border-edge bg-panel p-1 text-ink shadow-xl">
+    {% include "client/nav_link.html" with route="client_history" label=history_label %}
+    {% include "client/nav_link.html" with route="client_favorites" label=favorites_label %}
+    {% include "client/nav_link.html" with route="client_watchlist" label=watchlist_label %}
+    {% include "client/nav_link.html" with route="client_lists" label=custom_lists_label %}
+  </div>
   <div data-client-layout class="md:grid md:min-h-dvh md:grid-cols-[15rem_minmax(0,1fr)] md:data-[nav-collapsed]:grid-cols-[4.5rem_minmax(0,1fr)]">
     <aside id="client-sidebar" class="border-b border-edge bg-panel px-4 py-4 md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:border-r md:border-b-0 md:py-6">
       <nav aria-label="{% translate 'Основная навигация' %}" class="flex h-full flex-col gap-5">
@@ -87,11 +99,7 @@
           </button>
         </div>
         {% translate "Компании" as companies_label %}
-        {% translate "Посмотреть" as watchlist_label %}
-        {% translate "История просмотров" as history_label %}
         {% translate "Календарь" as calendar_label %}
-        {% translate "Избранное" as favorites_label %}
-        {% translate "Списки" as lists_label %}
         {% translate "Настройки" as settings_label %}
         {% translate "Кабинет" as account_label %}
         <div class="flex flex-wrap gap-1 md:flex-col">
@@ -99,11 +107,8 @@
           {% include "client/nav_popover_toggle.html" with route="client_movies" label=movies_label target="client-movie-navigation" %}
           {% include "client/nav_link.html" with route="client_companies" label=companies_label %}
           {% include "client/nav_popover_toggle.html" with route="client_people" label=people_label target="client-people-navigation" open_on_hover=True %}
-          {% include "client/nav_link.html" with route="client_watchlist" label=watchlist_label %}
-          {% include "client/nav_link.html" with route="client_history" label=history_label %}
           {% include "client/nav_link.html" with route="client_release_calendar" label=calendar_label %}
-          {% include "client/nav_link.html" with route="client_favorites" label=favorites_label %}
-          {% include "client/nav_link.html" with route="client_lists" label=lists_label %}
+          {% include "client/nav_popover_toggle.html" with route="client_lists" label=lists_label target="client-lists-navigation" %}
         </div>
         <div class="md:mt-auto">
           <div data-playback-notification class="mb-2 rounded-lg border p-2 text-sm text-amber-200" hidden>
