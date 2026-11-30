@@ -1,9 +1,28 @@
 {% load l10n %}
 <section aria-labelledby="collection-{{ collection.id }}"
-         class="grid items-start gap-4 rounded-2xl border border-edge bg-panel p-4 sm:p-5{% if collection.poster %} sm:grid-cols-[16rem_minmax(0,1fr)]{% endif %}">
+         class="grid items-start gap-4 rounded-2xl border border-edge bg-panel p-4 sm:grid-cols-[16rem_minmax(0,1fr)] sm:p-5">
   {% if collection.poster %}
     <img src="{{ collection.poster }}" alt="" loading="lazy" decoding="async"
          class="aspect-[2/3] w-64 max-w-full rounded object-cover">
+  {% else %}
+    <div aria-hidden="true" class="grid aspect-[2/3] w-64 max-w-full place-items-center rounded border border-edge bg-canvas text-muted">
+      <svg viewBox="0 0 96 96" class="w-1/2" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" focusable="false">
+        <circle cx="36" cy="34" r="23"/>
+        <circle cx="36" cy="34" r="2"/>
+        <circle cx="36" cy="22" r="4"/>
+        <circle cx="48" cy="34" r="4"/>
+        <circle cx="36" cy="46" r="4"/>
+        <circle cx="24" cy="34" r="4"/>
+        <circle cx="64" cy="63" r="17"/>
+        <circle cx="64" cy="63" r="1.5"/>
+        <circle cx="64" cy="54" r="3"/>
+        <circle cx="73" cy="63" r="3"/>
+        <circle cx="64" cy="72" r="3"/>
+        <circle cx="55" cy="63" r="3"/>
+        <path d="M14 40c5 18 8 30 19 36l5-8c-9-5-11-11-14-16M64 80h20v-7h-4"/>
+      </svg>
+    </div>
   {% endif %}
   <div class="min-w-0 space-y-4">
     <h2 id="collection-{{ collection.id }}" class="break-words border-b border-edge pb-3 text-xl font-semibold text-mint">{{ collection.name }}</h2>
