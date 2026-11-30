@@ -6,7 +6,7 @@ from .models import MediaFranchise, MetadataProvider, MovieProviderMetadata, TVS
 
 # ID официальных подборок TheTVDB, посвящённых конкретным франшизам.
 # IDs of official TheTVDB lists devoted to specific franchises.
-TVDB_FRANCHISE_IDS = (17, 23, 70, 79)
+TVDB_FRANCHISE_IDS = (4, 17, 23, 70, 79)
 
 
 def franchise_local_items(members):
@@ -51,8 +51,6 @@ def refresh_tvdb_franchise(list_id):
             if identity and identity not in seen:
                 seen.add(identity)
                 members.append({"kind": kind, "id": external_id})
-    if not franchise_local_items(members):
-        return
 
     for member in members:
         endpoint = "movies" if member["kind"] == "movie" else "series"
