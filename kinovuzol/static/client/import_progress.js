@@ -1,4 +1,5 @@
 (() => {
+  const pageNonce = document.currentScript?.nonce;
   const poll = document.querySelector("[data-import-progress]");
   const container = document.querySelector("[data-import-toasts]");
   const template = document.querySelector("[data-import-toast]");
@@ -100,9 +101,14 @@
     const csrfInputs = Array.from(updated.querySelectorAll('input[name="csrfmiddlewaretoken"]'),
       (input) => [input, input.value]);
     for (const [input] of csrfInputs) input.value = "";
+    // Стили фрагмента должны использовать nonce открытой страницы.
+    // Fragment styles must use the nonce of the current page.
+    const bannerStyles = updated.querySelectorAll("style[data-banner-style]");
+    for (const style of bannerStyles) style.removeAttribute("nonce");
     const markup = updated.outerHTML;
     if (markup !== previousDetailMarkup) {
       for (const [input, value] of csrfInputs) input.value = value;
+      if (pageNonce) for (const style of bannerStyles) style.nonce = pageNonce;
       const playback = detail.querySelector("[data-now-playing-media]");
       if (playback) updated.querySelector("[data-now-playing-media]")?.replaceWith(playback);
       const openBiographies = new Set(Array.from(detail.querySelectorAll("[data-person-biography][open]"),

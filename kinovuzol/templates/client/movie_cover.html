@@ -2,7 +2,7 @@
 
 <div class="movie-cover relative mb-5 isolate overflow-hidden rounded-2xl border border-edge bg-panel py-4">
   {% if banner_badge_shadow or banner_overview_shadow or banner_overview_font_size %}
-    <style nonce="{{ csp_nonce }}">
+    <style data-banner-style nonce="{{ csp_nonce }}">
       {% if banner_badge_shadow %}
         .movie-cover [data-banner-badge] {
           box-shadow: 0 2px 4px rgb(0 0 0 / {{ banner_badge_shadow|unlocalize }}%);
@@ -35,7 +35,7 @@
     {% if banner_dimming %}
       <div aria-hidden="true" class="movie-cover-effect movie-cover-dimming pointer-events-none absolute inset-0 -z-10"></div>
     {% endif %}
-    <style nonce="{{ csp_nonce }}">
+    <style data-banner-style nonce="{{ csp_nonce }}">
       {% if banner_full_blur %}
         .movie-cover > [data-cover-background]:not([hidden]) ~ .movie-cover-full-blur {
           backdrop-filter: blur({{ banner_full_blur|unlocalize }}px);
