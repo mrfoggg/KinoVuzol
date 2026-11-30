@@ -12,7 +12,7 @@ from catalog.models import (
     Episode, JellyfinCard, MediaItem, MediaKind, Movie, Season, SiteSettings, TVShow, ViewingStatus,
 )
 from catalog.tvdb import artwork_url
-from catalog.viewing import jellyfin_viewings, released_episodes, viewing_state
+from catalog.viewing import released_episodes, status_fields, viewing_state
 
 from .catalog_progress import catalog_progress, user_progress
 from .movie_detail import episode_still, prioritized_cards, translated_values
@@ -145,27 +145,20 @@ def dashboard_card(media, kind, settings, language, *, wide, watch_progress):
     }
 
 
-def resume_ids(user, partial, completed, show_watched):
-    watched_candidates = set()
-    if not show_watched:
-        # Jellyfin может хранить число просмотров вместе с позицией незавершённого воспроизведения.
-        # Jellyfin can report a play count alongside an unfinished playback position.
-        imported = jellyfin_viewings(user, partial.keys() - completed.keys())
-        watched_candidates = (partial.keys() & completed.keys()) | {
-            pk for pk, (count, _) in imported.items() if count
-        }
+def resume_items(user, partial, show_watched):
     resumed = defaultdict(list)
+    statuses = {}
     for item_id in sorted(partial, key=lambda pk: (bool(partial[pk][1]), partial[pk][1], pk), reverse=True):
         kind = partial[item_id][0]
         if len(resumed[kind]) >= RAIL_LIMIT:
             continue
-        if item_id in watched_candidates:
-            media = MODELS[kind](pk=item_id)
-            status, rewatch = viewing_state(user, media, summary=False, include_rewatch=True)
-            if status == ViewingStatus.COMPLETE and rewatch != ViewingStatus.REWATCHING:
-                continue
+        media = MODELS[kind](pk=item_id)
+        status, rewatch = viewing_state(user, media, summary=False, include_rewatch=True)
+        if not show_watched and status == ViewingStatus.COMPLETE and rewatch != ViewingStatus.REWATCHING:
+            continue
         resumed[kind].append(item_id)
-    return resumed
+        statuses[item_id] = status_fields(status, rewatch)
+    return resumed, statuses
 
 
 @login_required(login_url="client_login")
@@ -174,7 +167,7 @@ def dashboard(request):
     settings = SiteSettings.get_solo()
     language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
     partial, completed, season_activity = user_progress(request.user)
-    resumed = resume_ids(request.user, partial, completed, settings.show_watched_in_continue_watching)
+    resumed, resume_statuses = resume_items(request.user, partial, settings.show_watched_in_continue_watching)
     next_ids = next_episode_ids(partial, completed, season_activity, settings.tv_provider_priority)
     movies, shows, seasons, episodes = MediaKind.MOVIE, MediaKind.TV_SHOW, MediaKind.SEASON, MediaKind.EPISODE
     groups = [
@@ -203,12 +196,16 @@ def dashboard(request):
         shelves = []
         for key, label, kind, ids, wide in rails:
             by_id = items.get(kind, {})
+            statuses = resume_statuses if key in {"resume-movies", "resume-episodes"} else {}
             shelves.append({
                 "key": key, "title": label, "wide": wide,
                 "cards": [
-                    dashboard_card(
-                        by_id[pk], kind, settings, language, wide=wide, watch_progress=progress.get(pk),
-                    )
+                    {
+                        **dashboard_card(
+                            by_id[pk], kind, settings, language, wide=wide, watch_progress=progress.get(pk),
+                        ),
+                        "viewing": statuses.get(pk),
+                    }
                     for pk in ids if pk in by_id
                 ],
             })

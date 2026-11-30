@@ -25,6 +25,11 @@
                     {% if card.subtitle or card.year %}
                       <p class="mt-1 truncate text-xs text-muted">{{ card.subtitle|default:card.year }}</p>
                     {% endif %}
+                    {% if card.viewing %}
+                      <p class="mt-1 text-xs text-mint">
+                        {{ card.viewing.status }}{% if card.viewing.rewatch_status %} · {{ card.viewing.rewatch_status }}{% endif %}
+                      </p>
+                    {% endif %}
                   </a>
                 </li>
               {% endfor %}
