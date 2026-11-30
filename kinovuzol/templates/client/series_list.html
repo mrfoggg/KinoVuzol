@@ -2,14 +2,14 @@
 
 {% include "client/series_filters.html" %}
 
-<div{% if catalog_letter_links %} class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:gap-4"{% endif %}>
+<div{% if catalog_letter_links %} class="grid grid-cols-[minmax(0,1fr)_max-content] items-start gap-2 sm:gap-4"{% endif %}>
   <div data-catalog-results class="min-w-0">
     {% include "client/catalog_results.html" %}
   </div>
   {% if catalog_letter_links %}
     <nav aria-label="{% translate 'Навигация по буквам' %}"
-         class="sticky top-4 grid h-[calc(100dvh-2rem)] rounded-lg border border-edge bg-panel p-1">
-      <ul class="grid min-h-0 grid-flow-col auto-cols-[minmax(1.5rem,max-content)] grid-rows-[repeat(auto-fit,minmax(1.125rem,1fr))]">
+         class="sticky top-4 w-max justify-self-end rounded-lg border border-edge bg-panel p-1">
+      <ul class="grid h-[calc(100dvh-2.5rem-2px)] grid-flow-col auto-cols-[1.5rem] grid-rows-[repeat(auto-fit,minmax(1.125rem,1fr))]">
         {% for link in catalog_letter_links %}
           <li><a href="{{ link.url }}" class="grid h-full place-items-center rounded px-0.5 text-xs text-mint hover:bg-edge">{{ link.letter }}</a></li>
         {% endfor %}
