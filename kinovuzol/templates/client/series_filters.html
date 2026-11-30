@@ -32,6 +32,12 @@
          class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
         {% translate "Роли" %}{% if person_filter.role %}<span aria-hidden="true"> ·</span>{% endif %}
       </a>
+      {% if show_country_filter %}
+        <a href="{% if filter_tab == "country" %}{% querystring filter='closed' %}{% else %}{% querystring filter='country' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "country" %}aria-current="true"{% endif %}
+           class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+          {% translate "Страна производства" %}{% if selected_country %}<span aria-hidden="true"> ·</span>{% endif %}
+        </a>
+      {% endif %}
       {% if production_filter %}
         <a href="{% if filter_tab == "production" %}{% querystring filter='closed' %}{% else %}{% querystring filter='production' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "production" %}aria-current="true"{% endif %}
            class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
@@ -80,6 +86,8 @@
       {% include "client/series_role_filter.html" %}
     {% elif filter_tab == "production" %}
       {% include "client/series_production_filter.html" %}
+    {% elif filter_tab == "country" %}
+      {% include "client/series_country_filter.html" %}
     {% elif filter_tab == "sorting" %}
       {% include "client/series_sorting.html" %}
     {% else %}

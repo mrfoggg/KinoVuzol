@@ -1,0 +1,20 @@
+{% load i18n %}
+<form method="get"{% if catalog_anchor %} action="{{ catalog_anchor }}"{% endif %} class="mt-3 flex flex-wrap items-end gap-3">
+  <input type="hidden" name="filter" value="country">
+  {% for key, values in preserved_country_query %}
+    {% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+  {% endfor %}
+  <div>
+    <label for="catalog-country">{% translate "Страна производства" %}</label>
+    <select id="catalog-country" name="country" class="mt-2 block w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink">
+      <option value="">{% translate "Все страны" %}</option>
+      {% for code, name in country_choices %}
+        <option value="{{ code }}"{% if code == selected_country %} selected{% endif %}>{{ name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Применить" %}</button>
+  {% if selected_country %}
+    <a class="py-2 text-muted hover:underline" href="{% querystring country=None catalog_page=None %}{{ catalog_anchor }}">{% translate "Сбросить фильтр" %}</a>
+  {% endif %}
+</form>

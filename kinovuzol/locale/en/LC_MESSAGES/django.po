@@ -2577,3 +2577,12 @@ msgstr "TMDB recommendations"
 
 msgid "К рекомендациям"
 msgstr "Back to recommendations"
+
+msgid "Страны производства"
+msgstr "Production countries"
+
+msgid "Страна производства"
+msgstr "Production country"
+
+msgid "Все страны"
+msgstr "All countries"

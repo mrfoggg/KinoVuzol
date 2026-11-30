@@ -18,6 +18,7 @@ from redis.exceptions import RedisError
 
 from catalog.models import JellyfinCard, Episode, IMDbRating, MediaListEntry, MetacriticRating, MetadataProvider, Movie, Season, SiteSettings, TVShow, UserRating, ViewingAttempt, ViewingStatus
 from catalog.imdb_seasons import season_imdb_averages
+from catalog.production_countries import country_names, normalize_country
 from catalog.tmdb_seasons import season_tmdb_ratings
 from catalog.rating_forms import display_rating, rating_limits
 from catalog.import_notifications import page_refresh_pending, track_import
@@ -166,6 +167,7 @@ def title_catalog(request, model, company_filter, person_filter, *, include_view
             "title": title or (imdb_card.localized_title(language) if imdb_card else str(series)),
             "imdb_ids": imdb_ids_for(series.item, cards),
             "production_statuses": {} if is_movie else {card.provider: card.status for card in cards},
+            "production_countries": {country for card in cards for country in card.production_countries},
             "title_aliases": tuple(title_aliases(cards)),
             "release_date": premiere,
             "year": premiere.year if premiere else (imdb_card.year if imdb_card else None) or (jellyfin_card.year if jellyfin_card else None),
@@ -445,6 +447,23 @@ def catalog_context(request, section, settings, catalog_page, load_rows, *, extr
     default_tab = "title" if is_saved_catalog else "status"
     if is_saved_catalog:
         filter_tabs.remove("status")
+    selected_country = None
+    if section in {"client_movies", "client_series"}:
+        filter_tabs.add("country")
+        selected_country = normalize_country(request.GET.get("country"))
+        countries = {country for row in rows for country in row.get("production_countries", ())}
+        if selected_country:
+            countries.add(selected_country)
+            rows = [row for row in rows if selected_country in row.get("production_countries", ())]
+        names = country_names(countries, request.LANGUAGE_CODE)
+        context.update(
+            show_country_filter=True,
+            selected_country=selected_country,
+            country_choices=sorted(names.items(), key=lambda item: item[1].casefold()),
+            preserved_country_query=[
+                (key, values) for key, values in request.GET.lists() if key not in {"filter", "country", "catalog_page"}
+            ],
+        )
     if section == "client_series":
         filter_tabs.add("production")
         production_filter = ProductionStatusFilter(request.GET)
@@ -465,7 +484,7 @@ def catalog_context(request, section, settings, catalog_page, load_rows, *, extr
         jellyfin_filter=jellyfin if jellyfin in {"yes", "no"} else None,
         filters_active=bool(
             hide_season_zero or selected or company_filter.selection or person_filter.selection or person_filter.role
-            or jellyfin in {"yes", "no"}
+            or jellyfin in {"yes", "no"} or selected_country
             or valid_title_filter or (has_rating_filter and valid_rating_filter)
             or (section == "client_series" and production_filter.provider)
         ),

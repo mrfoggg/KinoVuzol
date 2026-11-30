@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve, reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
-from django.utils.translation import gettext, gettext_lazy as _
+from django.utils.translation import get_language, gettext, gettext_lazy as _
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 from kombu.exceptions import OperationalError
@@ -26,6 +26,7 @@ from catalog.models import (
     Season, SeasonProviderMetadata, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow, UserRating,
 )
 from catalog.rating_forms import display_rating, rating_limits
+from catalog.production_countries import country_names
 from catalog.tasks import queue_all_media_updates, queue_linked_media_updates
 from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
@@ -50,7 +51,7 @@ COVER_ARTWORK_FIELDS = (*COVER_IMAGE_FIELDS, "landscape_images")
 PRIMARY_LANDSCAPE = "primary_landscape"
 LOGOS_BY_LANGUAGE = "logos_by_language"
 POSTERS_BY_LANGUAGE = "posters_by_language"
-BANNER_DETAIL_FIELDS = ("release_date", "year", "runtime", "genres", "original_title", "original_language")
+BANNER_DETAIL_FIELDS = ("release_date", "year", "runtime", "genres", "production_countries", "original_title", "original_language")
 
 
 FIELDS = {
@@ -67,6 +68,7 @@ FIELDS = {
     "budget": _("Бюджет"),
     "box_office": _("Кассовые сборы"),
     "genres": _("Жанры"),
+    "production_countries": _("Страны производства"),
     "companies": _("Компании"),
     "credits": _("Титры"),
 }
@@ -226,6 +228,7 @@ def card_values(card, language, *, is_series=False):
     values.update(
         original_title=card.original_title,
         original_language=card.original_language,
+        production_countries=list(country_names(card.production_countries, get_language() or language).values()),
         release_date=premiere,
         year=premiere.year if premiere else None,
         landscape_images=gallery_values(card.landscape_images, tmdb_size="w300", by_rating=True),
@@ -916,7 +919,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         for field, options in available.items()
     }
 
-    for field in field_labels if is_season or is_series or is_episode else (*COVER_TEXT_FIELDS, "logo_images"):
+    for field in field_labels if is_season or is_series or is_episode else (*COVER_TEXT_FIELDS, "logo_images", "production_countries"):
         if not defaults[field] and available[field]:
             defaults[field] = [next(iter(available[field]))]
 

@@ -15,6 +15,7 @@ from .company_import import tmdb_companies
 from .imdb_ids import normalize_imdb_id
 from .landscape_images import supports_image_language
 from .movie_finances import movie_amount
+from .production_countries import provider_countries
 from .provider_credentials import ProviderCredentialsError, get_provider_credentials
 
 
@@ -104,6 +105,9 @@ def get_tv_show(external_id, *, language, credit_data=None, company_data=None, i
             "imdb_id": normalize_imdb_id((payload.get("external_ids") or {}).get("imdb_id")),
             "original_title": payload.get("original_name") or "",
             "original_language": payload.get("original_language") or "",
+            "production_countries": provider_countries(
+                payload.get("production_countries"), country_key="iso_3166_1", origin=payload.get("origin_country"),
+            ),
             "first_air_date": date.fromisoformat(first_air_date) if first_air_date else None,
             "status": payload.get("status") or "",
             "last_air_date": date.fromisoformat(last_air_date) if last_air_date else None,
@@ -151,6 +155,9 @@ def get_movie(external_id, *, language, credit_data=None, company_data=None, inc
             "imdb_id": normalize_imdb_id(payload.get("imdb_id")),
             "original_title": payload.get("original_title") or "",
             "original_language": payload.get("original_language") or "",
+            "production_countries": provider_countries(
+                payload.get("production_countries"), country_key="iso_3166_1", origin=payload.get("origin_country"),
+            ),
             "release_date": date.fromisoformat(release_date) if release_date else None,
             "runtime": runtime,
             "budget": movie_amount(payload.get("budget")),

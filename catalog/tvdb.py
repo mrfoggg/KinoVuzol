@@ -12,6 +12,7 @@ from .company_import import tvdb_companies
 from .imdb_ids import normalize_imdb_id
 from .landscape_images import supports_image_language
 from .movie_finances import movie_amount
+from .production_countries import provider_countries
 from .provider_credentials import ProviderCredentialsError, get_provider_credentials
 
 
@@ -151,6 +152,9 @@ def get_movie(external_id, *, credit_data=None, company_data=None):
             "imdb_id": imdb_remote_id(payload),
             "original_title": title,
             "original_language": original_language,
+            "production_countries": provider_countries(
+                payload.get("production_countries"), country_key="country", origin=payload.get("originalCountry"),
+            ),
             "release_date": date.fromisoformat(released) if released else None,
             "runtime": runtime,
             "budget": movie_amount(payload.get("budget")),
@@ -206,6 +210,10 @@ def get_series(external_id, *, credit_data=None, company_data=None):
             "imdb_id": imdb_remote_id(payload),
             "original_title": title,
             "original_language": original_language,
+            "production_countries": provider_countries(
+                payload.get("production_countries"), country_key="country",
+                origin=payload.get("originalCountry") or payload.get("country"),
+            ),
             "first_air_date": date.fromisoformat(first_air_date) if first_air_date else None,
             "last_air_date": date.fromisoformat(last_air_date) if last_air_date else None,
             "status": SERIES_STATUS.get(status, ""),
