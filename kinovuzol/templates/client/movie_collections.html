@@ -1,0 +1,58 @@
+{% load i18n l10n %}
+{% url "client_movie_collections" as collections_url %}
+<div data-media-detail{% if collections_pending %} data-media-detail-refresh{% endif %}
+     data-media-detail-title="{{ section_title }} · KinoVuzol" class="space-y-6">
+  {% if can_refresh_collections %}
+    <form method="post" class="flex justify-end">
+      {% csrf_token %}
+      <button type="submit" name="action" value="scan_collections" data-page-refresh{% if collections_pending %} disabled aria-busy="true"{% endif %}
+              class="client-refresh-button rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+        <span data-refresh-idle-label>{% translate "Проверить фильмы на принадлежность к коллекциям" %}</span>
+        <span data-refresh-busy-label>{% translate "Обновление в процессе." %}</span>
+      </button>
+    </form>
+  {% endif %}
+  {% for collection in collections %}
+    <section aria-labelledby="collection-{{ collection.id }}" class="space-y-4">
+      <header class="flex items-center gap-3 border-b border-edge pb-3">
+        {% if collection.poster %}
+          <img src="{{ collection.poster }}" alt="" loading="lazy" decoding="async" class="aspect-[2/3] w-10 rounded object-cover">
+        {% endif %}
+        <h2 id="collection-{{ collection.id }}" class="break-words text-xl font-semibold text-mint">{{ collection.name }}</h2>
+      </header>
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
+        {% for movie in collection.movies %}
+          <li class="min-w-0">
+            {% if movie.movie_id %}
+              {% url "client_movie_detail" movie.movie_id as detail_url %}
+              <a href="{{ detail_url }}?from_collection={{ collections_url|urlencode }}" class="group block text-sm font-medium hover:text-mint">
+            {% endif %}
+            <div class="relative aspect-[2/3] overflow-hidden rounded-lg border border-edge bg-panel group-hover:border-mint">
+              {% if movie.poster %}
+                <img src="{{ movie.poster }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
+              {% else %}
+                {% include "client/movie_credit_placeholder.html" with icon="poster" thumbnail=True only %}
+              {% endif %}
+            </div>
+            <p class="mt-2 break-words text-sm font-medium">{{ movie.title }}</p>
+            {% if movie.movie_id %}</a>{% endif %}
+            {% if movie.date %}<p class="text-xs text-muted">{{ movie.date|slice:":4" }}</p>{% endif %}
+            {% if not movie.movie_id and can_add_collection_movie %}
+              <form method="post" class="mt-2">
+                {% csrf_token %}
+                <input type="hidden" name="collection_id" value="{{ collection.id|unlocalize }}">
+                <input type="hidden" name="movie_id" value="{{ movie.id }}">
+                <button type="submit" name="action" value="add_collection_movie"
+                        class="rounded-md border border-edge px-2 py-1 text-xs text-mint hover:border-mint">
+                  {% translate "Добавить в каталог" %}
+                </button>
+              </form>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% empty %}
+    <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">{% translate "Коллекций фильмов пока нет." %}</p>
+  {% endfor %}
+</div>

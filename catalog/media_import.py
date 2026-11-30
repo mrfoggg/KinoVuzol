@@ -1,4 +1,8 @@
+import logging
+
 from django.db import IntegrityError, transaction
+from kombu.exceptions import OperationalError
+from redis.exceptions import RedisError
 
 from kinovuzol.languages import TMDB_LANGUAGES
 
@@ -7,9 +11,20 @@ from .credit_import import save_provider_credits
 from .imdb_catalog import fill_local_imdb_card
 from .landscape_images import keep_image_preferences
 from .models import (
-    MediaItem, MediaKind, MetadataProvider, Movie, MovieProviderMetadata, TVShow, TVShowProviderMetadata,
+    MediaItem, MediaKind, MetadataProvider, Movie, MovieCollection, MovieProviderMetadata, TVShow, TVShowProviderMetadata,
 )
 from .tmdb import get_movie, get_tv_show
+
+
+def queue_missing_movie_collection(collection_id):
+    from .tasks import refresh_movie_collection
+
+    if MovieCollection.objects.filter(pk=collection_id).exists():
+        return
+    try:
+        refresh_movie_collection.delay(collection_id)
+    except (OperationalError, RedisError):
+        logging.getLogger(__name__).warning("Could not queue TMDB collection %s", collection_id)
 
 
 def import_tmdb_tv_show(external_id, *, language):
@@ -51,6 +66,8 @@ def _import_tmdb_media(model, card_model, relation, kind, fetch, external_id, la
                 card.translations.create(language=code, **translation_fields)
             save_company_credits(card, companies)
             fill_local_imdb_card(media, card.imdb_id)
+            if collection_id := card_fields.get("tmdb_collection_id"):
+                transaction.on_commit(lambda: queue_missing_movie_collection(collection_id))
     except IntegrityError:
         # При одновременном импорте уникальный индекс оставит одну карточку.
         # Транзакция откатит создание медиаобъекта второй попытки.
@@ -89,6 +106,8 @@ def _refresh_tmdb_media(card, fetch, language, include_credits):
         save_company_credits(card, companies)
         if include_credits:
             save_provider_credits(card, credits)
+        if collection_id := card_fields.get("tmdb_collection_id"):
+            transaction.on_commit(lambda: queue_missing_movie_collection(collection_id))
 
 
 def _fetch_with_companies(fetch, external_id, *, credits=None):

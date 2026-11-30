@@ -791,6 +791,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     return_to = catalog_return_url(request, "from_filmography", {"client_person_detail"}, "filmography-title")
     company_return_url = catalog_return_url(request, "from_company", {"client_company_detail"}, "company-works")
     calendar_return_url = catalog_return_url(request, "from_calendar", {"client_release_calendar"}, "")
+    collection_return_url = catalog_return_url(request, "from_collection", {"client_movie_collections"}, "")
     recommendations_kind = None if is_season or is_episode else "show" if is_series else "movie"
     recommendations_return_url = catalog_return_url(
         request, "from_recommendations", {"client_movie_detail", "client_series_detail"}, "tmdb-recommendations",
@@ -808,6 +809,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         detail_url = reverse(route, args=[media.pk], query={"from_season": "1"})
     if calendar_return_url:
         detail_url = reverse(route, args=[media.pk], query={"from_calendar": calendar_return_url})
+    if collection_return_url:
+        detail_url = reverse(route, args=[media.pk], query={"from_collection": collection_return_url})
     own_comment = MediaComment.objects.filter(user=request.user, item_id=media.pk).first()
     comment_submitted = request.method == "POST" and request.POST.get("action") == "save_media_comment"
     comment_form = MediaCommentForm(
@@ -1240,6 +1243,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "season_return_url": season_return_url,
         "company_return_url": company_return_url,
         "calendar_return_url": calendar_return_url,
+        "collection_return_url": collection_return_url,
         "recommendations_return_url": recommendations_return_url,
         "tmdb_recommendations": media_recommendations(request, media, recommendations_kind, language)
         if recommendations_kind else [],

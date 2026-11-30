@@ -12,6 +12,7 @@ from .client import ClientLoginView, home
 from .company_detail import company_detail
 from .dashboard import dashboard
 from .media_lists import media_lists, update_media_list
+from .movie_collections import movie_collections
 from .now_playing import now_playing
 from .ratings import resolve_rating_prompt, update_rating
 from .release_calendar import release_calendar
@@ -33,7 +34,7 @@ urlpatterns = [
     path("episodes/", home, name="client_episodes"),
     path("episodes/<uuid:episode_id>/", episode_detail, name="client_episode_detail"),
     path("movies/", home, name="client_movies"),
-    path("movies/collections/", home, name="client_movie_collections"),
+    path("movies/collections/", movie_collections, name="client_movie_collections"),
     path("movies/<uuid:movie_id>/", movie_detail, name="client_movie_detail"),
     path("companies/", home, name="client_companies"),
     path("companies/<uuid:company_id>/", company_detail, name="client_company_detail"),

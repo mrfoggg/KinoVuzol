@@ -199,7 +199,10 @@
       {% elif show_media_lists %}
         {% include "client/media_lists.html" %}
       {% elif section == "client_movie_collections" %}
-        <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">{% translate "Коллекций фильмов пока нет." %}</p>
+        {% for message in messages %}
+          <p role="status" class="mb-3 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">{{ message }}</p>
+        {% endfor %}
+        {% include "client/movie_collections.html" %}
       {% elif section == "client_settings" %}
         {% include "client/languages.html" %}
         {% include "client/comment_preferences.html" %}

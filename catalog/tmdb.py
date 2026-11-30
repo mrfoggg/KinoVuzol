@@ -153,6 +153,7 @@ def get_movie(external_id, *, language, credit_data=None, company_data=None, inc
         ):
             raise ValueError
         card_fields = {
+            "tmdb_collection_id": movie_collection_id(payload),
             "imdb_id": normalize_imdb_id(payload.get("imdb_id")),
             "original_title": payload.get("original_title") or "",
             "original_language": payload.get("original_language") or "",
@@ -172,6 +173,51 @@ def get_movie(external_id, *, language, credit_data=None, company_data=None, inc
         return card_fields, _translation_fields(payload, title)
     except (InvalidOperation, KeyError, TypeError, ValueError) as error:
         raise TMDBSearchError(_("TMDB вернул неполные данные фильма.")) from error
+
+
+def movie_collection_id(payload):
+    collection = payload.get("belongs_to_collection")
+    if collection is None:
+        return None
+    collection_id = collection.get("id") if isinstance(collection, dict) else None
+    if type(collection_id) is not int or collection_id <= 0:
+        raise TMDBSearchError(_("TMDB вернул неполные данные фильма."))
+    return collection_id
+
+
+def get_movie_collection_id(movie_id):
+    payload = _get_json(f"movie/{movie_id}", {"language": "en-US"})
+    if not isinstance(payload, dict) or payload.get("id") != movie_id:
+        raise TMDBSearchError(_("TMDB вернул неполные данные фильма."))
+    return movie_collection_id(payload)
+
+
+def get_movie_collection(collection_id, language):
+    payload = _get_json(f"collection/{collection_id}", {"language": TMDB_LANGUAGES[language]})
+    if (
+        not isinstance(payload, dict) or payload.get("id") != collection_id
+        or not isinstance(payload.get("name"), str) or not isinstance(payload.get("parts"), list)
+    ):
+        raise TMDBSearchError(_("TMDB вернул некорректные данные коллекции."))
+    parts = {}
+    for part in payload["parts"]:
+        if not isinstance(part, dict) or type(part.get("id")) is not int or part["id"] <= 0:
+            raise TMDBSearchError(_("TMDB вернул некорректные данные коллекции."))
+        title = next((
+            part[key] for key in ("title", "name", "original_title", "original_name")
+            if isinstance(part.get(key), str) and part[key].strip()
+        ), "")
+        release_date = part.get("release_date")
+        parts[str(part["id"])] = {
+            "title": title,
+            "poster": _image_url(part.get("poster_path")),
+            "date": release_date if isinstance(release_date, str) else "",
+        }
+    return {
+        "name": payload["name"],
+        "poster": _image_url(payload.get("poster_path")),
+        "parts": parts,
+    }
 
 
 def get_tvdb_id(external_id):

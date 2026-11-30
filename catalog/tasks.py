@@ -24,10 +24,10 @@ from .imdb_ids import normalize_imdb_id
 from .provider_credentials import get_provider_credentials
 from .provider_relink import RelinkError
 from .imdb_provider_link import IMDbMatchUnavailable, attach_provider_card, link_provider_by_imdb, linked_imdb_id
-from .models import CompanyProviderMetadata, JellyfinCard, MediaKind, Episode, Movie, Season, TVShow, EpisodeProviderMetadata, MetadataProvider, MovieProviderMetadata, PersonProviderMetadata, SeasonProviderMetadata, SiteSettings, TVShowProviderMetadata
+from .models import CompanyProviderMetadata, JellyfinCard, MediaKind, Episode, Movie, MovieCollection, Season, TVShow, EpisodeProviderMetadata, MetadataProvider, MovieProviderMetadata, PersonProviderMetadata, SeasonProviderMetadata, SiteSettings, TVShowProviderMetadata
 from .season_import import import_tmdb_seasons, import_tvdb_seasons, refresh_tmdb_season, refresh_tvdb_season
 from .omdb import OMDbAccessError, OMDbError, refresh_omdb_ratings
-from .tmdb import TMDBSearchError
+from .tmdb import TMDBSearchError, get_movie_collection, get_movie_collection_id
 from .tvdb import TVDBError, TVDBInvalidSeasonEpisodes
 from .tvdb_import import import_tvdb_movie, import_tvdb_series
 
@@ -45,7 +45,7 @@ def refresh_tvdb_filmography_titles(self, person_card_id, locale):
 def run_import(task, locale, operation, *args, **kwargs):
     with override(locale):
         try:
-            operation(*args, **kwargs)
+            return operation(*args, **kwargs)
         except DatabaseOperationalError as error:
             # PostgreSQL откатывает транзакцию при взаимной блокировке.
             # Повторяем импорт целиком после освобождения блокировок.
@@ -231,6 +231,48 @@ def refresh_release_calendar():
             break
         imports.append(result.as_tuple())
     return {"imports": imports, "stages": {}, "dispatch_failed": dispatch_failed}
+
+
+@shared_task(bind=True, max_retries=3)
+def refresh_movie_collection(self, collection_id, *, force=False):
+    if not force and MovieCollection.objects.filter(pk=collection_id).exists():
+        return
+    snapshots = {}
+    for language in TMDB_LANGUAGES:
+        snapshots[language] = run_import(self, language, get_movie_collection, collection_id, language)
+    MovieCollection.objects.update_or_create(pk=collection_id, defaults={"snapshots": snapshots})
+
+
+@shared_task(bind=True, max_retries=3)
+def scan_movie_collections(self):
+    cards = MovieProviderMetadata.objects.filter(provider=MetadataProvider.TMDB)
+    warnings = 0
+    for pk, external_id in cards.filter(tmdb_collection_id__isnull=True).values_list("pk", "external_id").iterator():
+        if not external_id.isascii() or not external_id.isdecimal() or not int(external_id):
+            continue
+        try:
+            collection_id = run_import(self, "en", get_movie_collection_id, int(external_id))
+        except TMDBSearchError as error:
+            if not isinstance(error.__cause__, HTTPError) or error.__cause__.code != 404:
+                raise
+            warnings += 1
+            logging.getLogger(__name__).warning("TMDB movie %s was not found during collection scan", external_id)
+            continue
+        if collection_id:
+            cards.filter(pk=pk, external_id=external_id, tmdb_collection_id__isnull=True).update(
+                tmdb_collection_id=collection_id,
+            )
+    collection_ids = cards.exclude(tmdb_collection_id=None).order_by().values_list("tmdb_collection_id", flat=True).distinct()
+    imports = []
+    dispatch_failed = False
+    for collection_id in collection_ids.iterator():
+        try:
+            result = refresh_movie_collection.delay(collection_id, force=True)
+        except (OperationalError, RedisError):
+            dispatch_failed = True
+            break
+        imports.append(result.as_tuple())
+    return {"imports": imports, "stages": {}, "dispatch_failed": dispatch_failed, "warnings": warnings}
 
 
 @shared_task(ignore_result=True)

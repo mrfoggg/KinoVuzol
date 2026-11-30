@@ -668,12 +668,18 @@ class EpisodeProviderTranslation(models.Model):
         return self.title or self.get_language_display()
 
 
+class MovieCollection(models.Model):
+    tmdb_id = models.PositiveBigIntegerField(primary_key=True)
+    snapshots = models.JSONField(default=dict)
+
+
 class MovieProviderMetadata(models.Model):
     movie = models.ForeignKey(
         Movie, on_delete=models.CASCADE, related_name="provider_cards", verbose_name=_("Фильм")
     )
     provider = models.CharField(_("Провайдер"), max_length=20, choices=MetadataProvider.choices)
     external_id = models.CharField(_("Внешний ID"), max_length=64)
+    tmdb_collection_id = models.PositiveBigIntegerField(null=True, editable=False)
     metadata_loaded = models.BooleanField(default=False, editable=False)
     calendar_checked_at = models.DateTimeField(null=True, editable=False)
     imdb_id = models.CharField(_("IMDb ID"), max_length=20, blank=True)

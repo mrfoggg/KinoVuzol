@@ -100,7 +100,7 @@ def expire_idle_calendar_tasks(task_statuses, started_at, now):
 def bulk_status(batch, task_statuses, *, allow_partial=False):
     failed = batch["dispatch_failed"]
     unfinished = False
-    warnings = 0
+    warnings = batch.get("warnings", 0)
     for child, status in task_statuses:
         if status not in states.READY_STATES:
             unfinished = True

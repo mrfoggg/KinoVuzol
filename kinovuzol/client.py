@@ -56,7 +56,6 @@ SECTIONS = {
     "client_seasons": _("Сезоны"),
     "client_episodes": _("Эпизоды"),
     "client_movies": _("Фильмы"),
-    "client_movie_collections": _("Коллекции"),
     **DIRECTORIES,
     "client_settings": _("Настройки"),
     "client_account": _("Кабинет"),

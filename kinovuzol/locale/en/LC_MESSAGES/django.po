@@ -2746,3 +2746,15 @@ msgstr "No movie collections yet."
 
 msgid "Пользовательские списки"
 msgstr "Custom lists"
+
+msgid "К коллекциям"
+msgstr "Back to collections"
+
+msgid "Проверить фильмы на принадлежность к коллекциям"
+msgstr "Check movies for collections"
+
+msgid "Добавить в каталог"
+msgstr "Add to catalog"
+
+msgid "TMDB вернул некорректные данные коллекции."
+msgstr "TMDB returned invalid collection data."
