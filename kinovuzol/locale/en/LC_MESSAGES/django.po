@@ -2652,3 +2652,6 @@ msgstr "Use TVmaze to refine episode airtimes"
 
 msgid "TMDB вернул некорректные данные."
 msgstr "TMDB returned invalid data."
+
+msgid "К календарю"
+msgstr "Back to calendar"

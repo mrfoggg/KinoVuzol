@@ -2,7 +2,9 @@
 
 <div data-movie-provider-toolbar class="relative mb-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    {% if season_return_url %}
+    {% if calendar_return_url %}
+      <a href="{{ calendar_return_url }}" class="text-mint hover:underline">{% translate "К календарю" %}</a>
+    {% elif season_return_url %}
       <a href="{{ season_return_url }}" class="text-mint hover:underline">{% translate "К сезону" %}</a>
     {% elif company_return_url %}
       <a href="{{ company_return_url }}" class="text-mint hover:underline">{% translate "К компании" %}</a>

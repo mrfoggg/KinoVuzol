@@ -23,7 +23,7 @@ from catalog.models import (
 from catalog.tasks import refresh_release_calendar
 
 from .client import visible_seasons
-from .dashboard import MODELS, dashboard_card, dashboard_items
+from .dashboard import MODELS, ROUTES, dashboard_card, dashboard_items
 
 
 SOURCES = (
@@ -48,6 +48,7 @@ def release_dates(queryset, cards, item_field, date_field, priority, start, end)
 
 def calendar_days(start, end, settings, language):
     days = defaultdict(list)
+    return_url = reverse("client_release_calendar", query={"month": start.isoformat()[:7]})
     for kind, cards, item_field, date_field in SOURCES:
         queryset = MODELS[kind].objects.all()
         if kind == MediaKind.SEASON:
@@ -59,6 +60,7 @@ def calendar_days(start, end, settings, language):
         for pk, media in dashboard_items(kind, dates).items():
             day = dates[pk]
             card = dashboard_card(media, kind, settings, language, wide=True, watch_progress=None)
+            card["url"] = reverse(ROUTES[kind], args=[pk], query={"from_calendar": return_url})
             air_at = None
             if (
                 kind == MediaKind.EPISODE and settings.calendar_use_tvmaze

@@ -789,6 +789,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     preference_key = {"user": request.user, owner: media}
     return_to = catalog_return_url(request, "from_filmography", {"client_person_detail"}, "filmography-title")
     company_return_url = catalog_return_url(request, "from_company", {"client_company_detail"}, "company-works")
+    calendar_return_url = catalog_return_url(request, "from_calendar", {"client_release_calendar"}, "")
     recommendations_kind = None if is_season or is_episode else "show" if is_series else "movie"
     recommendations_return_url = catalog_return_url(
         request, "from_recommendations", {"client_movie_detail", "client_series_detail"}, "tmdb-recommendations",
@@ -804,6 +805,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     if is_episode and request.GET.get("from_season") == "1":
         season_return_url = reverse("client_season_detail", args=[media.season_id])
         detail_url = reverse(route, args=[media.pk], query={"from_season": "1"})
+    if calendar_return_url:
+        detail_url = reverse(route, args=[media.pk], query={"from_calendar": calendar_return_url})
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
@@ -1191,6 +1194,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "filmography_return_url": return_to,
         "season_return_url": season_return_url,
         "company_return_url": company_return_url,
+        "calendar_return_url": calendar_return_url,
         "recommendations_return_url": recommendations_return_url,
         "tmdb_recommendations": media_recommendations(request, media, recommendations_kind, language)
         if recommendations_kind else [],
