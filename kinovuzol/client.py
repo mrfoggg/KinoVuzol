@@ -167,7 +167,9 @@ def title_catalog(request, model, company_filter, person_filter, *, include_view
             "title": title or (imdb_card.localized_title(language) if imdb_card else str(series)),
             "imdb_ids": imdb_ids_for(series.item, cards),
             "production_statuses": {} if is_movie else {card.provider: card.status for card in cards},
-            "production_countries": {country for card in cards for country in card.production_countries},
+            "countries": {
+                country for card in cards for country in (*card.production_countries, *(card.origin_countries or ()))
+            },
             "title_aliases": tuple(title_aliases(cards)),
             "release_date": premiere,
             "year": premiere.year if premiere else (imdb_card.year if imdb_card else None) or (jellyfin_card.year if jellyfin_card else None),
@@ -451,10 +453,10 @@ def catalog_context(request, section, settings, catalog_page, load_rows, *, extr
     if section in {"client_movies", "client_series"}:
         filter_tabs.add("country")
         selected_country = normalize_country(request.GET.get("country"))
-        countries = {country for row in rows for country in row.get("production_countries", ())}
+        countries = {country for row in rows for country in row.get("countries", ())}
         if selected_country:
             countries.add(selected_country)
-            rows = [row for row in rows if selected_country in row.get("production_countries", ())]
+            rows = [row for row in rows if selected_country in row.get("countries", ())]
         names = country_names(countries, request.LANGUAGE_CODE)
         context.update(
             show_country_filter=True,

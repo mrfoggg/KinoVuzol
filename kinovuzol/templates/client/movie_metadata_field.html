@@ -11,7 +11,7 @@
           <p class="text-xs font-medium text-mint">{{ option.label }}</p>
           {% if field.name == "budget" or field.name == "box_office" %}
             <p class="tabular-nums">{{ option.value|floatformat:"0g" }} USD</p>
-          {% elif field.name == "genres" or field.name == "production_countries" %}
+          {% elif field.name == "genres" or field.name == "production_countries" or field.name == "origin_countries" %}
             <p>{{ option.value|join:", " }}</p>
           {% elif field.name == "companies" %}
             <ul class="divide-y divide-edge">

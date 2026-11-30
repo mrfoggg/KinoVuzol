@@ -2581,8 +2581,8 @@ msgstr "Back to recommendations"
 msgid "Страны производства"
 msgstr "Production countries"
 
-msgid "Страна производства"
-msgstr "Production country"
+msgid "Страны происхождения"
+msgstr "Countries of origin"
 
 msgid "Все страны"
 msgstr "All countries"

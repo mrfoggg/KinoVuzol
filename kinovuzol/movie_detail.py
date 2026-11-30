@@ -51,7 +51,7 @@ COVER_ARTWORK_FIELDS = (*COVER_IMAGE_FIELDS, "landscape_images")
 PRIMARY_LANDSCAPE = "primary_landscape"
 LOGOS_BY_LANGUAGE = "logos_by_language"
 POSTERS_BY_LANGUAGE = "posters_by_language"
-BANNER_DETAIL_FIELDS = ("release_date", "year", "runtime", "genres", "production_countries", "original_title", "original_language")
+BANNER_DETAIL_FIELDS = ("release_date", "year", "runtime", "genres", "production_countries", "origin_countries", "original_title", "original_language")
 
 
 FIELDS = {
@@ -69,6 +69,7 @@ FIELDS = {
     "box_office": _("Кассовые сборы"),
     "genres": _("Жанры"),
     "production_countries": _("Страны производства"),
+    "origin_countries": _("Страны происхождения"),
     "companies": _("Компании"),
     "credits": _("Титры"),
 }
@@ -225,10 +226,13 @@ def card_values(card, language, *, is_series=False):
         size = "original" if is_series else "w342"
         values["poster"] = f"https://image.tmdb.org/t/p/{size}{quote(poster_path)}"
     premiere = card.first_air_date if is_series else card.release_date
+    display_language = get_language() or language
     values.update(
         original_title=card.original_title,
         original_language=card.original_language,
-        production_countries=list(country_names(card.production_countries, get_language() or language).values()),
+        production_countries=list(country_names(card.production_countries, display_language).values())
+        if card.origin_countries is not None else [],
+        origin_countries=list(country_names(card.origin_countries or (), display_language).values()),
         release_date=premiere,
         year=premiere.year if premiere else None,
         landscape_images=gallery_values(card.landscape_images, tmdb_size="w300", by_rating=True),
@@ -919,7 +923,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         for field, options in available.items()
     }
 
-    for field in field_labels if is_season or is_series or is_episode else (*COVER_TEXT_FIELDS, "logo_images", "production_countries"):
+    fallback_fields = (*COVER_TEXT_FIELDS, "logo_images", "production_countries", "origin_countries")
+    for field in field_labels if is_season or is_series or is_episode else fallback_fields:
         if not defaults[field] and available[field]:
             defaults[field] = [next(iter(available[field]))]
 

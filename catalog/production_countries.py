@@ -16,13 +16,14 @@ def normalize_country(value):
     return None
 
 
-def provider_countries(production, *, country_key, origin):
+def provider_countries(production, *, country_key):
     codes = [
         entry.get(country_key) for entry in production if isinstance(entry, dict)
     ] if isinstance(production, list) else []
-    countries = list(dict.fromkeys(filter(None, map(normalize_country, codes))))
-    if countries:
-        return countries
+    return list(dict.fromkeys(filter(None, map(normalize_country, codes))))
+
+
+def origin_countries(origin):
     if not isinstance(origin, list):
         origin = [origin]
     return list(dict.fromkeys(filter(None, map(normalize_country, origin))))

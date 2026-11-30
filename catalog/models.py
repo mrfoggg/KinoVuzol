@@ -437,6 +437,9 @@ class TVShowProviderMetadata(models.Model):
     original_title = models.TextField(_("Оригинальное название"), blank=True)
     original_language = models.CharField(_("Язык оригинала"), max_length=16, blank=True)
     production_countries = models.JSONField(_("Страны производства"), default=list, blank=True, editable=False)
+    # NULL отмечает старые карточки, где список мог содержать страны происхождения.
+    # NULL marks older cards whose list could contain countries of origin.
+    origin_countries = models.JSONField(_("Страны происхождения"), null=True, blank=True, editable=False)
     poster_url = models.URLField(_("Постер"), max_length=500, blank=True)
     poster_images = models.JSONField(_("Варианты постера"), default=list, blank=True, editable=False)
     landscape_images = models.JSONField(_("Горизонтальные изображения"), default=list, blank=True)
@@ -621,6 +624,9 @@ class MovieProviderMetadata(models.Model):
     original_title = models.TextField(_("Оригинальное название"), blank=True)
     original_language = models.CharField(_("Язык оригинала"), max_length=16, blank=True)
     production_countries = models.JSONField(_("Страны производства"), default=list, blank=True, editable=False)
+    # NULL отмечает старые карточки, где список мог содержать страны происхождения.
+    # NULL marks older cards whose list could contain countries of origin.
+    origin_countries = models.JSONField(_("Страны происхождения"), null=True, blank=True, editable=False)
     release_date = models.DateField(_("Дата премьеры"), null=True, blank=True)
     poster_url = models.URLField(_("Постер"), max_length=500, blank=True)
     landscape_images = models.JSONField(_("Горизонтальные изображения"), default=list, blank=True)
