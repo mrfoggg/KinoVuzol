@@ -159,25 +159,27 @@ def refresh_movie_card(self, card_id, language, include_credits=False):
 
 @shared_task(bind=True, max_retries=3)
 def refresh_calendar_title(self, kind, card_id):
-    from .calendar_updates import refresh_calendar_airtimes
+    from .calendar_updates import refresh_calendar_airtimes, series_release_dates
 
     checked_at = timezone.now()
     if kind == "movie":
         card = MovieProviderMetadata.objects.select_related("movie").filter(pk=card_id).first()
         if card is None:
             return
+        previous_date = card.release_date
         if card.provider == MetadataProvider.TMDB:
             run_import(self, "en", refresh_tmdb_movie, card, language="en")
         else:
             run_import(self, "en", import_tvdb_movie, int(card.external_id), movie=card.movie)
-        updated = MovieProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id).update(
-            calendar_checked_at=checked_at,
-        )
-        return {"updated": updated}
+        matching_card = MovieProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id)
+        updated = matching_card.update(calendar_checked_at=checked_at)
+        current_date = matching_card.values_list("release_date", flat=True).first()
+        return {"updated": updated, "release_changed": bool(updated and previous_date != current_date)}
 
     card = TVShowProviderMetadata.objects.select_related("show").filter(pk=card_id).first()
     if card is None:
         return
+    previous_dates = series_release_dates(card)
     if card.provider == MetadataProvider.TMDB:
         run_import(self, "en", refresh_tmdb_tv_show, card, language="en")
         run_import(self, "en", import_tmdb_seasons, card, language="en")
@@ -193,12 +195,17 @@ def refresh_calendar_title(self, kind, card_id):
         else:
             run_import(self, "en", import_tvdb_episodes, season, card)
     settings = SiteSettings.get_solo()
-    warnings = refresh_calendar_airtimes(card.show, settings.tv_provider_priority) if settings.calendar_use_tvmaze else 0
+    warnings, airtimes_changed = (
+        refresh_calendar_airtimes(card.show, settings.tv_provider_priority) if settings.calendar_use_tvmaze else (0, False)
+    )
     if not warnings:
         TVShowProviderMetadata.objects.filter(pk=card.pk, external_id=card.external_id).update(
             calendar_checked_at=checked_at,
         )
-    return {"updated": 1, "warnings": warnings}
+    return {
+        "updated": 1, "warnings": warnings,
+        "release_changed": airtimes_changed or previous_dates != series_release_dates(card),
+    }
 
 
 @shared_task

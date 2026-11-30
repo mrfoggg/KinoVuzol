@@ -175,6 +175,7 @@ def import_notifications(request):
             item = {**item, "queued_notified": True}
         warnings = 0
         updated = 0
+        releases_changed = False
         timed_out = 0
         stages = []
         waiting_for_tasks = False
@@ -200,11 +201,13 @@ def import_notifications(request):
                 )
                 waiting_for_tasks = status not in states.READY_STATES
                 if item.get("calendar") and not waiting_for_tasks:
-                    updated = sum(
-                        child.result.get("updated", 0)
+                    results = [
+                        child.result
                         for child, child_status in task_statuses
                         if child_status == states.SUCCESS and isinstance(child.result, dict)
-                    )
+                    ]
+                    updated = sum(data.get("updated", 0) for data in results)
+                    releases_changed = any(data.get("release_changed", data.get("updated", 0)) for data in results)
                     warnings += int(batch["dispatch_failed"])
                     if warnings and not updated:
                         status = states.FAILURE
@@ -222,10 +225,10 @@ def import_notifications(request):
                 message = _("Не удалось обновить календарь. Подробности в журнале Celery.")
             elif warnings:
                 message = _("Календарь обновлён с предупреждениями. Обновлено карточек провайдеров: %(updated)s. Предупреждений: %(count)s.")
-            elif updated:
+            elif releases_changed:
                 message = _("Календарь обновлён. Обновлено карточек провайдеров: %(updated)s.")
             else:
-                message = _("Календарь проверен. Карточек для обновления нет.")
+                message = _("Календарь проверен. Изменений в расписании релизов нет.")
         elif status == states.SUCCESS and warnings:
             message = _("Импорт завершён с предупреждениями: %(provider)s — %(title)s. Предупреждений: %(count)s. Подробности в журнале Celery.")
         elif status == states.SUCCESS:

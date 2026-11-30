@@ -13,7 +13,10 @@ from django.utils.dateparse import parse_date, parse_datetime
 
 from . import tmdb, tvdb
 from .imdb_ids import normalize_imdb_id
-from .models import Episode, MetadataProvider, MovieProviderMetadata, TVShowProviderMetadata
+from .models import (
+    Episode, EpisodeProviderMetadata, MetadataProvider, MovieProviderMetadata,
+    SeasonProviderMetadata, TVShowProviderMetadata,
+)
 from .viewing import episode_air_date
 
 
@@ -112,6 +115,18 @@ def tvmaze_airtimes(rows):
     return {key: times[0] for key, times in matches.items() if len(times) == 1}
 
 
+def series_release_dates(card):
+    return (
+        TVShowProviderMetadata.objects.filter(pk=card.pk).values_list("first_air_date", flat=True).first(),
+        dict(SeasonProviderMetadata.objects.filter(
+            season__show_id=card.show_id, provider=card.provider, air_date__isnull=False,
+        ).values_list("season_id", "air_date")),
+        dict(EpisodeProviderMetadata.objects.filter(
+            episode__season__show_id=card.show_id, provider=card.provider, air_date__isnull=False,
+        ).values_list("episode_id", "air_date")),
+    )
+
+
 def refresh_calendar_airtimes(show, priority):
     episodes = list(Episode.objects.filter(season__show=show).select_related("season").prefetch_related("provider_cards"))
     rank = {provider: index for index, provider in enumerate(priority)}
@@ -121,7 +136,7 @@ def refresh_calendar_airtimes(show, priority):
         if (day := episode_air_date(episode, rank)) and day >= today - timedelta(days=1)
     ]
     if not upcoming:
-        return 0
+        return 0, False
     try:
         show_id = tvmaze_show_id(show.provider_cards.all())
         rows = tvmaze_json(f"shows/{show_id}/episodes?specials=1") if show_id is not None else None
@@ -129,7 +144,7 @@ def refresh_calendar_airtimes(show, priority):
             raise ValueError("Invalid TVmaze episode list")
     except (URLError, TimeoutError, ValueError):
         logger.exception("TVmaze schedule lookup failed for series %s", show.pk)
-        return 1
+        return 1, False
 
     times = tvmaze_airtimes(rows or [])
     changed = []
@@ -140,4 +155,4 @@ def refresh_calendar_airtimes(show, priority):
             episode.calendar_air_at, episode.calendar_air_date = moment, confirmed_day
             changed.append(episode)
     Episode.objects.bulk_update(changed, ["calendar_air_at", "calendar_air_date"], batch_size=200)
-    return 0
+    return 0, bool(changed)

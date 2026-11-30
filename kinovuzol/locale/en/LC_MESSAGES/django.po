@@ -2680,3 +2680,6 @@ msgstr "Calendar refresh timed out. Provider records updated: %(updated)s. Tasks
 #, python-format
 msgid "Ручное обновление станет доступно к %(time)s"
 msgstr "Manual refresh will be available by %(time)s"
+
+msgid "Календарь проверен. Изменений в расписании релизов нет."
+msgstr "Calendar checked. No changes to the release schedule."
