@@ -38,7 +38,7 @@ from integrations.models import jellyfin_item_url
 
 from .catalog_progress import catalog_progress
 from .image_urls import preview_image
-from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries
+from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries, visible_seasons
 from .media_lists import list_controls
 from .languages import LANGUAGES
 from .media_recommendations import media_recommendations, open_recommendation
@@ -323,7 +323,9 @@ def series_background_for_season(show, user, provider_order):
 
 def season_navigation(show, user, settings, language, *, current=None, current_viewing=None):
     provider_order = settings.tv_provider_priority
-    seasons = show.seasons.order_by("number").prefetch_related("provider_cards__translations", "episodes__provider_cards")
+    seasons = visible_seasons(show.seasons.all(), settings).order_by("number").prefetch_related(
+        "provider_cards__translations", "episodes__provider_cards",
+    )
     season_ids = [season.pk for season in seasons]
     personal = UserRating.objects.filter(user=user)
     own_ratings = dict(personal.filter(item_id__in=season_ids).values_list("item_id", "value"))

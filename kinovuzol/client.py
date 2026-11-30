@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.views import LoginView
 from django.core.paginator import Paginator
-from django.db.models import Exists, OuterRef, Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -17,6 +17,7 @@ from redis.exceptions import RedisError
 
 
 from catalog.models import JellyfinCard, Episode, IMDbRating, MediaListEntry, MetacriticRating, MetadataProvider, Movie, Season, SiteSettings, TVShow, UserRating, ViewingAttempt, ViewingStatus
+from catalog.models import SeasonProviderTranslation
 from catalog.imdb_seasons import season_imdb_averages
 from catalog.production_countries import country_names, normalize_country
 from catalog.tmdb_seasons import season_tmdb_ratings
@@ -252,12 +253,21 @@ def catalog_season_name(season, cards, language, label):
     return ""
 
 
+def visible_seasons(seasons, settings):
+    if not settings.hide_untitled_season_zero:
+        return seasons
+    titles = SeasonProviderTranslation.objects.filter(
+        card__season_id=OuterRef("pk"), title__regex=r"\S",
+    )
+    return seasons.filter(~Q(number=0) | Exists(titles))
+
+
 def seasons_catalog(request, company_filter, person_filter, *, include_viewing, item_ids=None, settings=None):
     settings = settings or SiteSettings.get_solo()
     language = (settings.default_metadata_language or request.LANGUAGE_CODE).split("-", 1)[0]
     priority = {provider: index for index, provider in enumerate(settings.tv_provider_priority)}
     ratings = UserRating.objects.filter(user=request.user, item_id=OuterRef("pk"))
-    seasons = Season.objects.all()
+    seasons = visible_seasons(Season.objects.all(), settings)
     if item_ids is not None:
         seasons = seasons.filter(pk__in=item_ids)
     seasons = company_filter.apply(person_filter.apply(seasons), media_field="show_id")

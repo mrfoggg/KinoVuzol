@@ -2610,3 +2610,9 @@ msgstr "When a movie or episode is manually marked as watched in KinoVuzol, also
 
 msgid "Не удалось отправить статус «Просмотрено» в Jellyfin."
 msgstr "Could not send the watched status to Jellyfin."
+
+msgid "Скрывать сезоны № 0 без названия"
+msgstr "Hide untitled season 0 entries"
+
+msgid "Скрывает сезон № 0 из каталога сезонов и списка сезонов сериала, если ни у одного провайдера нет названия ни на одном языке."
+msgstr "Hides season 0 from the season catalog and the series season list when no provider has a title in any language."

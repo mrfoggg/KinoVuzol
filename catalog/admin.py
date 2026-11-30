@@ -2467,7 +2467,7 @@ class SiteSettingsAdmin(SingletonModelAdmin, ModelAdmin):
         (None, {"fields": (
             "default_interface_language", "default_metadata_language", "rating_scale",
             "movie_provider_priority", "tv_provider_priority", "auto_refresh_person",
-            "show_watched_in_continue_watching",
+            "show_watched_in_continue_watching", "hide_untitled_season_zero",
         )}),
         (gettext_lazy("Баннеры"), {"fields": (
             "banner_dimming_enabled", "banner_dimming_start", "banner_dimming_strength",
