@@ -1,9 +1,9 @@
 <dd class="mt-1">
   <a href="{{ group.url }}" class="font-medium text-mint hover:underline">{{ group.name }}</a>
   {% if group.members %}
-    <ul class="mt-2 flex flex-wrap gap-3">
+    <ul class="mt-2 flex gap-3 overflow-x-auto p-1" tabindex="0" aria-label="{{ group.name }}">
       {% for member in group.members %}
-        <li class="w-20 min-w-0">
+        <li class="w-20 shrink-0">
           {% if member.detail_url %}
             <a href="{{ member.detail_url }}" class="group block hover:text-mint">
           {% endif %}
