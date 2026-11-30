@@ -1,0 +1,29 @@
+{% load i18n %}
+<dialog id="media-comment-dialog" aria-labelledby="media-comment-dialog-title"{% if comment_form.errors %} data-comment-invalid{% endif %}
+        class="fixed inset-0 m-auto max-h-[90dvh] w-full max-w-[min(28rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
+  <h2 id="media-comment-dialog-title" class="mb-3 text-lg font-semibold">
+    {% if own_comment %}{% translate "Редактировать комментарий" %}{% else %}{% translate "Добавить комментарий" %}{% endif %}
+  </h2>
+  <form method="post" class="space-y-3">
+    {% csrf_token %}
+    <div>
+      {{ comment_form.text.label_tag }}
+      {{ comment_form.text }}
+      {{ comment_form.text.errors }}
+    </div>
+    <fieldset aria-describedby="media-comment-visibility-help" class="space-y-1">
+      <legend class="text-sm font-semibold">{{ comment_form.visibility.label }}</legend>
+      <p class="text-sm text-muted" id="media-comment-visibility-help">{{ comment_form.visibility.help_text }}</p>
+      <div class="flex flex-wrap gap-3">
+        {% for choice in comment_form.visibility %}{{ choice }}{% endfor %}
+      </div>
+      {{ comment_form.visibility.errors }}
+    </fieldset>
+    <div class="flex flex-wrap justify-end gap-2">
+      <button type="button" data-comment-close commandfor="media-comment-dialog" command="close"
+              class="rounded-lg border border-edge px-3 py-2 hover:border-mint">{% translate "Отмена" %}</button>
+      <button type="submit" name="action" value="save_media_comment"
+              class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas hover:bg-mint-hover">{% translate "Сохранить" %}</button>
+    </div>
+  </form>
+</dialog>

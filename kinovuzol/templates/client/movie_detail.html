@@ -43,7 +43,7 @@
     </p>
   {% endif %}
 </form>
-<form id="media-comment-form" method="post">{% csrf_token %}</form>
+{% include "client/media_comment_dialog.html" %}
 
 {% if not season_detail and not movie_credits_field %}
   {% include "client/public_media_comments.html" %}

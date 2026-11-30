@@ -9,14 +9,14 @@ class MediaCommentForm(forms.Form):
         label=_("Ваш комментарий"),
         max_length=MediaComment._meta.get_field("text").max_length,
         widget=forms.Textarea(attrs={
-            "form": "media-comment-form", "rows": 4,
+            "rows": 4, "autofocus": True,
             "class": "w-full rounded-lg border border-edge bg-canvas p-2 text-ink",
         }),
     )
     visibility = forms.ChoiceField(
         label=_("Видимость комментария"),
         choices=(("private", _("Приватный комментарий")), ("public", _("Публичный комментарий"))),
-        widget=forms.RadioSelect(attrs={"form": "media-comment-form"}),
+        widget=forms.RadioSelect,
         help_text=_("Приватный комментарий виден только вам. Публичный могут увидеть другие пользователи KinoVuzol."),
     )
 
