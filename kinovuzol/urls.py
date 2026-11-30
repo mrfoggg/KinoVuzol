@@ -33,6 +33,7 @@ urlpatterns = [
     path("episodes/", home, name="client_episodes"),
     path("episodes/<uuid:episode_id>/", episode_detail, name="client_episode_detail"),
     path("movies/", home, name="client_movies"),
+    path("movies/collections/", home, name="client_movie_collections"),
     path("movies/<uuid:movie_id>/", movie_detail, name="client_movie_detail"),
     path("companies/", home, name="client_companies"),
     path("companies/<uuid:company_id>/", company_detail, name="client_company_detail"),

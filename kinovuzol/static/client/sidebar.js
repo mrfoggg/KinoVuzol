@@ -4,10 +4,9 @@
   if (!toggle) return;
 
   const storageKey = "jellytrack.sidebar.collapsed";
-  const popover = document.querySelector("[data-sidebar-popover]");
-  const popoverToggle = layout.querySelector("[data-sidebar-popover-toggle]");
-
-  if (popover && popoverToggle) {
+  for (const popoverToggle of layout.querySelectorAll("[data-sidebar-popover-toggle]")) {
+    const popover = popoverToggle.popoverTargetElement;
+    if (!popover) continue;
     function placePopover() {
       if (!popover.matches(":popover-open")) return;
       const button = popoverToggle.getBoundingClientRect();

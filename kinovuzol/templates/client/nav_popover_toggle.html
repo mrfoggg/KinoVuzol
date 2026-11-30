@@ -1,0 +1,15 @@
+<button type="button" popovertarget="{{ target }}" data-sidebar-popover-toggle
+        aria-label="{{ label }}" title="{{ label }}"
+        {% if route == "client_series" %}
+          {% if section == "client_series" or section == "client_seasons" or section == "client_episodes" or series_detail or season_detail or episode_detail %}data-section-active{% endif %}
+        {% elif section == "client_movies" or section == "client_movie_collections" or movie_detail and not series_detail and not season_detail and not episode_detail %}
+          data-section-active
+        {% endif %}
+        class="client-link cursor-pointer text-start">
+  {% include "client/nav_icon.html" with route=route only %}
+  <span data-nav-label>{{ label }}</span>
+  <svg viewBox="0 0 16 16" class="ms-auto size-4 shrink-0" data-nav-label fill="none" stroke="currentColor"
+       stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m4 6 4 4 4-4"/>
+  </svg>
+</button>

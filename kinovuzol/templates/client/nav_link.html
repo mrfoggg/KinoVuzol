@@ -1,35 +1,4 @@
 <a class="client-link" href="{% url route %}" title="{{ label }}"{% if route == section or route == "client_lists" and section == "client_list_detail" %} aria-current="page"{% endif %}>
-  <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6"
-       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    {% if route == "client_series" %}
-      <rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8"/>
-    {% elif route == "client_seasons" %}
-      <path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/>
-    {% elif route == "client_episodes" %}
-      <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z"/>
-    {% elif route == "client_movies" %}
-      <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>
-    {% elif route == "client_companies" %}
-      <path d="M3 21h18M6 21V4h12v17M9 8h1m4 0h1M9 12h1m4 0h1M10 21v-5h4v5"/>
-    {% elif route == "client_people" %}
-      <circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 5a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/>
-    {% elif route == "client_roles" %}
-      <path d="M4 7h11l5 5-5 5H4V7Z"/><circle cx="8" cy="12" r="1"/>
-    {% elif route == "client_watchlist" %}
-      <path d="M8 6h12M8 12h12M8 18h12m-17-6 2 1v-2l-2 1Z"/>
-    {% elif route == "client_history" %}
-      <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
-    {% elif route == "client_release_calendar" %}
-      <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18M8 14h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1"/>
-    {% elif route == "client_favorites" %}
-      <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/>
-    {% elif route == "client_lists" %}
-      <path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/>
-    {% elif route == "client_settings" %}
-      <path d="M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-5 2v4"/>
-    {% elif route == "client_account" %}
-      <circle cx="12" cy="8" r="3"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/>
-    {% endif %}
-  </svg>
+  {% include "client/nav_icon.html" with route=route only %}
   <span data-nav-label>{{ label }}</span>
 </a>

@@ -5,7 +5,7 @@
 
 {% block vendor_assets %}
   <link rel="stylesheet" href="{% static 'client/now_playing.css' %}?v=2">
-  <script src="{% static 'client/sidebar.js' %}?v=2" defer></script>
+  <script src="{% static 'client/sidebar.js' %}?v=3" defer></script>
   <link rel="stylesheet" href="{% static 'client/personal_rating.css' %}">
   <script src="{% static 'client/personal_rating.js' %}?v=3" defer></script>
   <script src="{% static 'client/now_playing.js' %}?v=10" defer></script>
@@ -46,11 +46,18 @@
   {% translate "Сериалы" as series_label %}
   {% translate "Сезоны" as seasons_label %}
   {% translate "Эпизоды" as episodes_label %}
-  <div id="client-series-navigation" popover data-sidebar-popover aria-label="{{ series_label }}"
+  <div id="client-series-navigation" popover aria-label="{{ series_label }}"
        class="fixed inset-auto m-0 w-44 max-w-[calc(100vw-1rem)] rounded-xl border border-edge bg-panel p-1 text-ink shadow-xl">
     {% include "client/nav_link.html" with route="client_series" label=series_label %}
     {% include "client/nav_link.html" with route="client_seasons" label=seasons_label %}
     {% include "client/nav_link.html" with route="client_episodes" label=episodes_label %}
+  </div>
+  {% translate "Фильмы" as movies_label %}
+  {% translate "Коллекции" as collections_label %}
+  <div id="client-movie-navigation" popover aria-label="{{ movies_label }}"
+       class="fixed inset-auto m-0 w-44 max-w-[calc(100vw-1rem)] rounded-xl border border-edge bg-panel p-1 text-ink shadow-xl">
+    {% include "client/nav_link.html" with route="client_movies" label=movies_label %}
+    {% include "client/nav_link.html" with route="client_movie_collections" label=collections_label %}
   </div>
   <div data-client-layout class="md:grid md:min-h-dvh md:grid-cols-[15rem_minmax(0,1fr)] md:data-[nav-collapsed]:grid-cols-[4.5rem_minmax(0,1fr)]">
     <aside id="client-sidebar" class="border-b border-edge bg-panel px-4 py-4 md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:border-r md:border-b-0 md:py-6">
@@ -72,7 +79,6 @@
             </svg>
           </button>
         </div>
-        {% translate "Фильмы" as movies_label %}
         {% translate "Компании" as companies_label %}
         {% translate "Люди" as people_label %}
         {% translate "Роли" as roles_label %}
@@ -84,21 +90,8 @@
         {% translate "Настройки" as settings_label %}
         {% translate "Кабинет" as account_label %}
         <div class="flex flex-wrap gap-1 md:flex-col">
-          <button type="button" popovertarget="client-series-navigation" data-sidebar-popover-toggle
-                  aria-label="{{ series_label }}" title="{{ series_label }}"
-                  {% if section == "client_series" or section == "client_seasons" or section == "client_episodes" or series_detail or season_detail or episode_detail %}data-section-active{% endif %}
-                  class="client-link cursor-pointer text-start">
-            <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.6"
-                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8"/>
-            </svg>
-            <span data-nav-label>{{ series_label }}</span>
-            <svg viewBox="0 0 16 16" class="ms-auto size-4 shrink-0" data-nav-label fill="none" stroke="currentColor"
-                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="m4 6 4 4 4-4"/>
-            </svg>
-          </button>
-          {% include "client/nav_link.html" with route="client_movies" label=movies_label %}
+          {% include "client/nav_popover_toggle.html" with route="client_series" label=series_label target="client-series-navigation" %}
+          {% include "client/nav_popover_toggle.html" with route="client_movies" label=movies_label target="client-movie-navigation" %}
           {% include "client/nav_link.html" with route="client_companies" label=companies_label %}
           {% include "client/nav_link.html" with route="client_people" label=people_label %}
           {% include "client/nav_link.html" with route="client_roles" label=roles_label %}
@@ -196,6 +189,8 @@
         {% include "client/directory.html" %}
       {% elif show_media_lists %}
         {% include "client/media_lists.html" %}
+      {% elif section == "client_movie_collections" %}
+        <p class="rounded-lg border border-edge bg-panel px-4 py-3 text-sm text-muted">{% translate "Коллекций фильмов пока нет." %}</p>
       {% elif section == "client_settings" %}
         {% include "client/languages.html" %}
         {% include "client/comment_preferences.html" %}

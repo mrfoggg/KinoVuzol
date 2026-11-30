@@ -2737,3 +2737,9 @@ msgstr "Browse by year"
 
 msgid "Без года"
 msgstr "Year unknown"
+
+msgid "Коллекции"
+msgstr "Collections"
+
+msgid "Коллекций фильмов пока нет."
+msgstr "No movie collections yet."
