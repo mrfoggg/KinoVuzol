@@ -106,7 +106,7 @@ def release_calendar(request):
     settings = SiteSettings.get_solo()
     language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
     days = calendar_days(start, end, settings, language)
-    release_days = {day for day, _cards in days}
+    releases_by_day = dict(days)
     weeks = Calendar().monthdatescalendar(start.year, start.month)
     context = {
         "section": "client_release_calendar",
@@ -120,7 +120,7 @@ def release_calendar(request):
         "calendar_days": days,
         "calendar_weekdays": weeks[0],
         "calendar_weeks": [
-            [(day, day.month == start.month, day in release_days) for day in week] for week in weeks
+            [(day, day.month == start.month, releases_by_day.get(day, ())) for day in week] for week in weeks
         ],
     }
     template = "client/release_calendar.html" if request.headers.get("X-Media-Detail-Fragment") == "1" else "client/home.html"

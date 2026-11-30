@@ -18,33 +18,52 @@
       </button>
     </form>
   </div>
-  <table class="w-full table-fixed text-center text-sm">
-    <caption class="sr-only">{{ calendar_month }}</caption>
-    <thead>
-      <tr>
-        {% for day in calendar_weekdays %}<th scope="col" class="py-2 font-medium text-muted">{{ day|date:"D" }}</th>{% endfor %}
-      </tr>
-    </thead>
-    <tbody>
-      {% for week in calendar_weeks %}
-        <tr>
-          {% for day, in_month, has_releases in week %}
-            <td class="border border-edge py-2">
-              {% if in_month %}
-                {% if has_releases %}
-                  <a href="#release-{{ day|date:'Y-m-d' }}" aria-label="{{ day|date:'l, j E' }}"
-                     {% if day == calendar_today %}aria-current="date"{% endif %}
-                     class="block font-semibold text-mint hover:underline">{{ day.day }}</a>
-                {% else %}
-                  <time datetime="{{ day|date:'Y-m-d' }}"{% if day == calendar_today %} aria-current="date" class="font-semibold text-mint"{% endif %}>{{ day.day }}</time>
-                {% endif %}
-              {% endif %}
-            </td>
-          {% endfor %}
+  <div role="region" aria-label="{{ calendar_month }}" tabindex="0" class="overflow-x-auto">
+    <table class="w-full min-w-[42rem] table-fixed text-sm">
+      <caption class="sr-only">{{ calendar_month }}</caption>
+      <thead>
+        <tr class="text-center">
+          {% for day in calendar_weekdays %}<th scope="col" class="py-2 font-medium text-muted">{{ day|date:"D" }}</th>{% endfor %}
         </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {% for week in calendar_weeks %}
+          <tr>
+            {% for day, in_month, cards in week %}
+              <td class="border border-edge p-2 align-top">
+                {% if in_month %}
+                  {% if cards %}
+                    <a href="#release-{{ day|date:'Y-m-d' }}" aria-label="{{ day|date:'l, j E' }}"
+                       {% if day == calendar_today %}aria-current="date"{% endif %}
+                       class="font-semibold text-mint hover:underline">{{ day.day }}</a>
+                    <ul class="mt-2 space-y-1">
+                      {% for card in cards %}
+                        <li>
+                          <a href="{{ card.url }}" class="block rounded-md bg-panel px-2 py-1 text-xs hover:text-mint">
+                            <span class="block break-words font-medium">{{ card.title }}</span>
+                            {% if card.subtitle %}<span class="block break-words text-muted">{{ card.subtitle }}</span>{% endif %}
+                            {% if card.air_at %}
+                              {% timezone "Europe/Kyiv" %}
+                                <time datetime="{{ card.air_at|date:'c' }}" class="block text-mint">
+                                  {% if card.air_at.date != day %}{{ card.air_at|date:"j E, " }}{% endif %}{{ card.air_at|date:"H:i" }}
+                                </time>
+                              {% endtimezone %}
+                            {% endif %}
+                          </a>
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  {% else %}
+                    <time datetime="{{ day|date:'Y-m-d' }}"{% if day == calendar_today %} aria-current="date" class="font-semibold text-mint"{% endif %}>{{ day.day }}</time>
+                  {% endif %}
+                {% endif %}
+              </td>
+            {% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% for day, cards in calendar_days %}
     <section aria-labelledby="release-{{ day|date:'Y-m-d' }}" class="space-y-3">
       <h3 id="release-{{ day|date:'Y-m-d' }}" class="text-base font-semibold">
