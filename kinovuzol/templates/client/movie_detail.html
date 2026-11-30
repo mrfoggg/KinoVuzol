@@ -6,7 +6,7 @@
 
 {% include "client/movie_provider_toolbar.html" %}
 
-<form id="movie-providers-form" method="post" data-movie-providers class="space-y-4">
+<form id="movie-providers-form" method="post" action="{{ request.get_full_path }}" data-movie-providers class="space-y-4">
   {% csrf_token %}
   <input type="hidden" name="save_refresh_preview" value="0" data-save-refresh-preview>
   {% include "client/movie_cover.html" %}

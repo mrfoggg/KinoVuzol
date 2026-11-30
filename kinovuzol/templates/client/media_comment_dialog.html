@@ -4,7 +4,7 @@
   <h2 id="media-comment-dialog-title" class="mb-3 text-lg font-semibold">
     {% if own_comment %}{% translate "Редактировать комментарий" %}{% else %}{% translate "Добавить комментарий" %}{% endif %}
   </h2>
-  <form method="post" class="space-y-3">
+  <form method="post" action="{{ request.get_full_path }}" data-media-comment-form class="space-y-3">
     {% csrf_token %}
     <div>
       {{ comment_form.text.label_tag }}

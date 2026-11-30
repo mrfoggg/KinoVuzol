@@ -17,7 +17,10 @@
   }
 
   document.addEventListener("submit", (event) => {
-    if (!event.target.matches("[data-movie-providers]") || event.submitter?.value !== "refresh") return;
+    const action = event.submitter?.value;
+    const refresh = action === "refresh" && event.target.matches("[data-movie-providers]");
+    const comment = action === "save_media_comment" && event.target.matches("[data-media-comment-form]");
+    if (!refresh && !comment) return;
     try {
       sessionStorage.setItem(refreshScrollKey, String(window.scrollY));
     } catch {

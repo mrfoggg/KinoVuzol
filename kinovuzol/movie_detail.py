@@ -825,7 +825,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
                 "is_public": comment_form.cleaned_data["visibility"] == "public",
             },
         )
-        return redirect(f"{detail_url}#media-comment")
+        return redirect(detail_url)
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
