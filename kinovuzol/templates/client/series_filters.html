@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n l10n %}
 <section class="mb-5 rounded-xl border border-edge bg-panel text-sm">
   <div class="flex flex-wrap items-center gap-2 border-edge p-2{% if filter_tab != "closed" %} border-b{% endif %}">
     <nav class="flex flex-wrap gap-1" aria-label="{% translate 'Фильтры' %}">
@@ -10,6 +10,12 @@
         <a href="{% if filter_tab == "status" %}{% querystring filter='closed' %}{% else %}{% querystring filter='status' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "status" %}aria-current="true"{% endif %}
            class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
           {% translate "Статус просмотра" %}{% if selected_statuses %} · {{ selected_statuses|length }}{% endif %}
+        </a>
+      {% endif %}
+      {% if is_watchlist %}
+        <a href="{% if filter_tab == "priority" %}{% querystring filter='closed' %}{% else %}{% querystring filter='priority' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "priority" %}aria-current="true"{% endif %}
+           class="rounded-t-lg px-3 py-2 text-muted hover:text-ink aria-[current=true]:bg-mint/10 aria-[current=true]:text-mint">
+          {% translate "Приоритет плана" %}{% if selected_priority %}<span aria-hidden="true"> ·</span>{% endif %}
         </a>
       {% endif %}
       <a href="{% if filter_tab == "rating" %}{% querystring filter='closed' %}{% else %}{% querystring filter='rating' %}{% endif %}{{ catalog_anchor }}" {% if filter_tab == "rating" %}aria-current="true"{% endif %}
@@ -91,6 +97,16 @@
   <div class="px-3 pb-3">
     {% if filter_tab == "title" %}
       {% include "client/series_title_filter.html" %}
+    {% elif filter_tab == "priority" %}
+      <div class="flex flex-wrap items-center gap-2 pt-3">
+        {% for value, label in priority_choices %}
+          <a href="{% querystring priority=value|unlocalize catalog_page=None %}{{ catalog_anchor }}" {% if selected_priority == value %}aria-current="true"{% endif %}
+             class="rounded-lg border border-edge px-3 py-2 text-muted hover:text-ink aria-[current=true]:border-mint aria-[current=true]:text-mint">{{ label }}</a>
+        {% endfor %}
+        {% if selected_priority %}
+          <a href="{% querystring priority=None catalog_page=None %}{{ catalog_anchor }}" class="px-2 text-muted hover:underline">{% translate "Сбросить фильтр" %}</a>
+        {% endif %}
+      </div>
     {% elif filter_tab == "rating" %}
       {% include "client/series_rating_filter.html" %}
     {% elif filter_tab == "jellyfin" %}

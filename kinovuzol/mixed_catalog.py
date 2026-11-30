@@ -87,7 +87,7 @@ def render_saved_catalog(request, entries, *, section, title, extra_fields=(), *
         section=section,
         section_title=title,
         is_mixed_catalog=True,
-        filters_active=context["filters_active"] or bool(kind),
+        filters_active=context["filters_active"] or bool(kind or extra_context.get("selected_priority")),
         **type_context,
         **extra_context,
     )

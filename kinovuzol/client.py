@@ -506,6 +506,8 @@ def catalog_context(
     filter_tab = request.GET.get("filter")
     jellyfin = request.GET.get("jellyfin")
     filter_tabs = {"title", "status", "jellyfin", "rating", "company", "people", "roles", "sorting", "closed"}
+    if section == "client_watchlist":
+        filter_tabs.add("priority")
     default_tab = "title" if is_saved_catalog else "status"
     if is_saved_catalog:
         filter_tabs.remove("status")

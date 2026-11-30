@@ -23,8 +23,12 @@ def watchlist(request):
         if not plans.filter(pk=int(plan_id)).update(priority=priority):
             raise Http404
         return redirect(reverse("client_watchlist", query=request.GET))
+    selected_priority = parse_viewing_priority(request.GET.get("priority"))
+    if selected_priority is not None:
+        plans = plans.filter(priority=selected_priority)
     return render_saved_catalog(
         request, plans.order_by("pk"),
         section="client_watchlist", title=_("Посмотреть"), is_watchlist=True,
         extra_fields=("pk", "priority"), priority_choices=ViewingPriority.choices,
+        selected_priority=selected_priority,
     )
