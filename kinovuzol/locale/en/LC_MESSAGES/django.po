@@ -2683,3 +2683,33 @@ msgstr "Manual refresh will be available by %(time)s"
 
 msgid "Календарь проверен. Изменений в расписании релизов нет."
 msgstr "Calendar checked. No changes to the release schedule."
+
+msgid "Ваш комментарий"
+msgstr "Your comment"
+
+msgid "Видимость комментария"
+msgstr "Comment visibility"
+
+msgid "Приватный комментарий"
+msgstr "Private comment"
+
+msgid "Публичный комментарий"
+msgstr "Public comment"
+
+msgid "Приватный комментарий виден только вам. Публичный могут увидеть другие пользователи KinoVuzol."
+msgstr "Only you can see a private comment. Other KinoVuzol users can see a public comment."
+
+msgid "Редактировать комментарий"
+msgstr "Edit comment"
+
+msgid "Добавить комментарий"
+msgstr "Add a comment"
+
+msgid "Публичные комментарии"
+msgstr "Public comments"
+
+msgid "Комментарии"
+msgstr "Comments"
+
+msgid "Показывать публичные комментарии других пользователей под титрами"
+msgstr "Show other users’ public comments below the credits"

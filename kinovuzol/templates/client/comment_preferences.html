@@ -1,0 +1,14 @@
+{% load i18n %}
+<section id="comment-preferences" class="my-5 space-y-2">
+  <h2 class="text-lg font-semibold">{% translate "Комментарии" %}</h2>
+  <form method="post" class="flex flex-wrap items-center gap-3">
+    {% csrf_token %}
+    <label class="flex items-center gap-2 text-sm">
+      <input type="checkbox" name="show_public_comments" value="1"{% if show_public_comments %} checked{% endif %}>
+      {% translate "Показывать публичные комментарии других пользователей под титрами" %}
+    </label>
+    <button name="action" value="save_comment_preferences" class="rounded-lg border border-edge px-3 py-2 text-sm hover:border-mint">
+      {% translate "Сохранить" %}
+    </button>
+  </form>
+</section>

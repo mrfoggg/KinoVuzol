@@ -31,6 +31,7 @@
           {% if movie_credits_field %}
             {% include "client/movie_credits.html" with field=movie_credits_field credits_return_path=request.path only %}
           {% endif %}
+          {% include "client/public_media_comments.html" %}
         </div>
       {% endif %}
     </div>
@@ -42,6 +43,11 @@
     </p>
   {% endif %}
 </form>
+<form id="media-comment-form" method="post">{% csrf_token %}</form>
+
+{% if not season_detail and not movie_credits_field %}
+  {% include "client/public_media_comments.html" %}
+{% endif %}
 
 {% if tmdb_recommendations %}
   {% include "client/media_recommendations.html" %}

@@ -180,6 +180,7 @@
         {% include "client/media_lists.html" %}
       {% elif section == "client_settings" %}
         {% include "client/languages.html" %}
+        {% include "client/comment_preferences.html" %}
         {% include "client/trakt_import.html" %}
       {% elif section == "client_account" %}
         <p class="mb-4 text-muted">{{ request.user.get_username }}</p>

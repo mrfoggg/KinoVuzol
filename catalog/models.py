@@ -303,6 +303,24 @@ class Movie(models.Model):
         return media_title(self)
 
 
+class MediaComment(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(MediaItem, on_delete=models.CASCADE, related_name="comments")
+    text = models.TextField(max_length=5000)
+    is_public = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["item", "user"], name="catalog_one_media_comment_per_user"),
+        ]
+
+
+class CommentPreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    show_public_comments = models.BooleanField(default=False)
+
+
 class MovieProviderPreference(models.Model):
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE)
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)

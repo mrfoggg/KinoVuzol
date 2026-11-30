@@ -241,6 +241,7 @@
           {% include "client/movie_cover_menu.html" with field=movie_cover_text.overview name="overview" only %}
         </div>
       {% endif %}
+      {% include "client/media_comment.html" %}
       {% if series_detail and season_navigation or season_detail and season_navigation|length > 1 %}
         {% include "client/season_navigation.html" with seasons=season_navigation only %}
       {% endif %}

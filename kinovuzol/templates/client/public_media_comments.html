@@ -1,0 +1,14 @@
+{% load i18n %}
+{% if public_comments %}
+  <section aria-labelledby="public-media-comments-title" class="mt-5 space-y-3">
+    <h2 id="public-media-comments-title" class="text-lg font-semibold">{% translate "Публичные комментарии" %}</h2>
+    <ul class="space-y-2">
+      {% for comment in public_comments %}
+        <li class="rounded-lg border border-edge bg-panel px-3 py-2">
+          <p class="break-words text-sm font-semibold">{{ comment.user.get_username }}</p>
+          <p class="mt-1 whitespace-pre-wrap break-words text-sm">{{ comment.text }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}

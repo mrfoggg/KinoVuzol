@@ -17,7 +17,7 @@ from redis.exceptions import RedisError
 
 
 from catalog.models import JellyfinCard, Episode, IMDbRating, MediaListEntry, MetacriticRating, MetadataProvider, Movie, Season, SiteSettings, TVShow, UserRating, ViewingAttempt, ViewingStatus
-from catalog.models import SeasonProviderTranslation
+from catalog.models import CommentPreference, SeasonProviderTranslation
 from catalog.imdb_seasons import season_imdb_averages
 from catalog.production_countries import country_names, normalize_country
 from catalog.tmdb_seasons import season_tmdb_ratings
@@ -29,6 +29,7 @@ from catalog.tvdb import artwork_url
 from catalog.viewing import jellyfin_viewings, live_playback_items, partial_playback_items, series_viewing_summaries, status_fields, viewing_decisions, viewing_plans, viewing_state, viewing_statuses
 
 from .catalog_progress import add_catalog_progress
+from .comments import show_public_comments
 from .directory import DIRECTORIES, directory_context, directory_merge_action, merge_directory_rows
 from .provider_search import add_person_search_result, add_search_result, provider_search_context
 from .series_filters import CompanyFilter, PersonFilter, ProductionStatusFilter, SeriesRatingFilter, TitleYearFilter
@@ -573,7 +574,14 @@ def home(request):
     }
     if section == "client_settings":
         context["page_refresh_pending"] = page_refresh_pending(request)
+        context["show_public_comments"] = show_public_comments(request.user)
     if section == "client_settings" and request.method == "POST":
+        if request.POST.get("action") == "save_comment_preferences":
+            CommentPreference.objects.update_or_create(
+                user=request.user,
+                defaults={"show_public_comments": request.POST.get("show_public_comments") == "1"},
+            )
+            return redirect(f"{reverse('client_settings')}#comment-preferences")
         if context["page_refresh_pending"]:
             return redirect("client_settings")
         targets = {}

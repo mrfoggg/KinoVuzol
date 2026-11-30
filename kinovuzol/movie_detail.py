@@ -22,7 +22,7 @@ from catalog.imdb_seasons import season_imdb_averages
 from catalog.tmdb_seasons import season_tmdb_ratings
 from catalog.import_notifications import is_full_detail_get, page_refresh_pending, track_import
 from catalog.models import (
-    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MetadataProvider, Movie, MovieProviderPreference,
+    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MediaComment, MetadataProvider, Movie, MovieProviderPreference,
     Season, SeasonProviderMetadata, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow, UserRating,
 )
 from catalog.rating_forms import display_rating, rating_limits
@@ -37,6 +37,7 @@ from catalog.viewing import (
 from integrations.models import jellyfin_item_url
 
 from .catalog_progress import catalog_progress
+from .comments import MediaCommentForm, public_comments
 from .image_urls import preview_image
 from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries, visible_seasons
 from .media_lists import list_controls
@@ -807,6 +808,24 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         detail_url = reverse(route, args=[media.pk], query={"from_season": "1"})
     if calendar_return_url:
         detail_url = reverse(route, args=[media.pk], query={"from_calendar": calendar_return_url})
+    own_comment = MediaComment.objects.filter(user=request.user, item_id=media.pk).first()
+    comment_submitted = request.method == "POST" and request.POST.get("action") == "save_media_comment"
+    comment_form = MediaCommentForm(
+        request.POST if comment_submitted else None,
+        initial={
+            "text": own_comment.text if own_comment else "",
+            "visibility": "public" if own_comment and own_comment.is_public else "private",
+        },
+    )
+    if comment_submitted and comment_form.is_valid():
+        MediaComment.objects.update_or_create(
+            user=request.user, item_id=media.pk,
+            defaults={
+                "text": comment_form.cleaned_data["text"],
+                "is_public": comment_form.cleaned_data["visibility"] == "public",
+            },
+        )
+        return redirect(f"{detail_url}#media-comment")
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
@@ -888,7 +907,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     if manual_refresh:
         return redirect(detail_url)
 
-    if request.method == "POST" and not invalid_torrent:
+    if request.method == "POST" and not invalid_torrent and not comment_submitted:
         submitted_language = request.POST.get("poster_metadata_language") if has_poster_gallery else None
         if not submitted_language and request.POST.get("present_logo_images") == "1":
             submitted_language = request.POST.get("logo_metadata_language")
@@ -955,7 +974,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     } if has_poster_gallery else {}
 
     preferences = preference_model.objects.filter(**preference_key)
-    if request.method == "POST" and not invalid_torrent:
+    if request.method == "POST" and not invalid_torrent and not comment_submitted:
         with transaction.atomic():
             # Блокируем карточку фильма, чтобы сохранения из двух вкладок не затёрли настройки другого языка.
             # Lock the movie so saves from two tabs cannot overwrite another language's choices.
@@ -1191,6 +1210,9 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "season_navigation": seasons,
         "season_local_episodes": local_episodes,
         "movie_detail": True,
+        "own_comment": own_comment,
+        "comment_form": comment_form,
+        "public_comments": public_comments(request.user, media.pk),
         "filmography_return_url": return_to,
         "season_return_url": season_return_url,
         "company_return_url": company_return_url,
@@ -1255,7 +1277,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "default_provider_label": sources[default_provider][0] if default_provider else "",
         "has_provider_preferences": bool(saved_overrides.keys() - {"rating", "vote_count"}),
     })
-    if invalid_torrent:
+    if invalid_torrent or comment_submitted:
         response.status_code = 400
     patch_vary_headers(response, ("X-Media-Detail-Fragment",))
     return response
