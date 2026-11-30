@@ -15,9 +15,10 @@
     <form method="post">
       {% csrf_token %}
       <button type="submit" data-page-refresh{% if calendar_pending %} disabled aria-busy="true"{% endif %}
-              class="client-refresh-button rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+              class="client-refresh-button inline-flex items-center gap-2 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+        {% include "client/refresh_icon.html" %}
         <span data-refresh-idle-label>{% translate "Обновить календарь" %}</span>
-        <span data-refresh-busy-label>{{ calendar_refresh_label }}</span>
+        <span data-refresh-busy-label>{% if calendar_refresh_label %}{{ calendar_refresh_label }}{% else %}{% translate "Обновление в процессе." %}{% endif %}</span>
       </button>
     </form>
   </div>
