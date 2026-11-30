@@ -389,13 +389,38 @@ def episodes_catalog(request, company_filter, person_filter, *, include_viewing,
     return rows
 
 
+def catalog_letter(value):
+    return next((character.upper() for character in value if character.isalnum()), "#")
+
+
 def add_catalog_letters(rows, field):
     previous_letter = None
     for row in rows:
-        letter = next((character.upper() for character in row[field] if character.isalnum()), "#")
+        letter = catalog_letter(row[field])
         if letter != previous_letter:
             row["catalog_letter"] = letter
         previous_letter = letter
+
+
+def catalog_letter_navigation(request, page):
+    first_positions = {}
+    for index, row in enumerate(page.paginator.object_list):
+        first_positions.setdefault(catalog_letter(row["title"]), index)
+
+    links = []
+    for letter, index in first_positions.items():
+        row = page.paginator.object_list[index]
+        anchor = "catalog-letter-" + "-".join(f"{ord(character):x}" for character in letter)
+        page_number = index // page.paginator.per_page + 1
+        if page_number == page.number:
+            row["catalog_letter_id"] = anchor
+            url = f"#{anchor}"
+        else:
+            query = request.GET.copy()
+            query["catalog_page"] = page_number
+            url = f"?{query.urlencode()}#{anchor}"
+        links.append({"letter": letter, "url": url})
+    return links
 
 
 def catalog_page_links(request, page, parameter, *, anchor=""):
@@ -570,6 +595,8 @@ def catalog_context(
             row["viewing"] = summaries.get(row["item_id"])
     if any(header["field"] == "title" and header["priority"] == 1 for header in headers):
         add_catalog_letters(page_rows, "title")
+        if remember_sort:
+            context["catalog_letter_links"] = catalog_letter_navigation(request, page)
     add_catalog_progress(request.user, page_rows, settings)
     context["series_list"] = page_rows
     context.update(catalog_page_links(request, page, "catalog_page", anchor=anchor))

@@ -3,7 +3,8 @@
 <ul data-catalog-items class="{% if series_view == 'list' %}divide-y divide-edge rounded-xl border border-edge bg-panel{% else %}grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] sm:gap-x-6{% endif %}">
   {% for series in series_list %}
     {% if series.catalog_letter %}
-      <li data-catalog-letter="{{ series.catalog_letter }}" class="col-span-full border-b border-edge px-3 py-2">
+      <li data-catalog-letter="{{ series.catalog_letter }}"{% if series.catalog_letter_id %} id="{{ series.catalog_letter_id }}"{% endif %}
+          class="col-span-full scroll-mt-4 border-b border-edge px-3 py-2">
         <h3 class="text-lg font-semibold text-mint">{{ series.catalog_letter }}</h3>
       </li>
     {% endif %}

@@ -2,6 +2,18 @@
 
 {% include "client/series_filters.html" %}
 
-<div data-catalog-results>
-  {% include "client/catalog_results.html" %}
+<div{% if catalog_letter_links %} class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:gap-4"{% endif %}>
+  <div data-catalog-results class="min-w-0">
+    {% include "client/catalog_results.html" %}
+  </div>
+  {% if catalog_letter_links %}
+    <nav aria-label="{% translate 'Навигация по буквам' %}"
+         class="sticky top-4 max-h-[75dvh] overflow-y-auto rounded-lg border border-edge bg-panel p-1">
+      <ul class="grid">
+        {% for link in catalog_letter_links %}
+          <li><a href="{{ link.url }}" class="grid size-8 place-items-center rounded text-sm text-mint hover:bg-edge">{{ link.letter }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  {% endif %}
 </div>

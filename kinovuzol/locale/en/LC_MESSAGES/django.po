@@ -2728,3 +2728,6 @@ msgstr "Your saved sort order is active"
 
 msgid "Добавлено"
 msgstr "Added"
+
+msgid "Навигация по буквам"
+msgstr "Browse by letter"
