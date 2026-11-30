@@ -5,7 +5,8 @@
     <form method="post" class="flex justify-end">
       {% csrf_token %}
       <button type="submit" name="action" value="refresh_franchises" data-page-refresh{% if franchises_pending %} disabled aria-busy="true"{% endif %}
-              class="client-refresh-button rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+              class="client-refresh-button inline-flex items-center gap-2 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+        {% include "client/refresh_icon.html" %}
         <span data-refresh-idle-label>{% translate "Обновить франшизы" %}</span>
         <span data-refresh-busy-label>{% translate "Обновление в процессе." %}</span>
       </button>
