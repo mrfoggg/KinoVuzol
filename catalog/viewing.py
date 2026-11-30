@@ -487,6 +487,17 @@ def reset_viewing_history(user, media):
         pk: viewing_state(user, entry, summary=False, include_rewatch=True)
         for pk, entry in affected.items()
     }
+    settings = SiteSettings.get_solo()
+    if settings.jellyfin_sync_unwatched:
+        from integrations.jellyfin_import import JellyfinImportError
+        from integrations.jellyfin_viewing import mark_jellyfin_unwatched
+
+        # Сохраняем локальную историю при ошибке Jellyfin, чтобы сброс можно было повторить.
+        # Keep local history on Jellyfin errors so the reset can be retried.
+        try:
+            mark_jellyfin_unwatched(settings, user, item_ids)
+        except JellyfinImportError as error:
+            raise ViewingActionUnavailable(_("Не удалось отправить статус «Не просмотрено» в Jellyfin.")) from error
     for model in (ViewingAttempt, JellyfinViewingSummary, ViewingPlan, ViewingDecision):
         model.objects.filter(user=user, item_id__in=item_ids).delete()
     record_viewing_status_changes(user, affected.values(), previous)

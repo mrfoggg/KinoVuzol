@@ -810,6 +810,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             reset_viewing_history(request.user, media)
         except ViewingPlaybackActive:
             messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
+        except ViewingActionUnavailable as error:
+            messages.warning(request, str(error))
         return redirect(detail_url)
     if request.method == "POST" and request.POST.get("action") == "update_viewing":
         operation = request.POST.get("viewing_operation")

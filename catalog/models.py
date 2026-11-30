@@ -154,6 +154,11 @@ class SiteSettings(SingletonModel):
         validators=[validate_jellyfin_key_env],
         help_text=_("Введите имя переменной окружения, в которой хранится API-ключ Jellyfin."),
     )
+    jellyfin_sync_unwatched = models.BooleanField(
+        _("Отправлять статус «Не просмотрено» в Jellyfin"),
+        help_text=_("При сбросе истории в KinoVuzol также сбрасывает отметку просмотра и прогресс в связанных профилях Jellyfin."),
+        default=False,
+    )
 
     class Meta:
         verbose_name = _("Настройки KinoVuzol")

@@ -2592,3 +2592,12 @@ msgstr "Show watched items in Continue Watching"
 
 msgid "Показывает фильмы и эпизоды с начатым прогрессом и статусом «Просмотрено», даже если статус пересмотра отличается от «Пересматриваю»."
 msgstr "Shows watched movies and episodes with playback progress even if they are not marked as rewatching."
+
+msgid "Отправлять статус «Не просмотрено» в Jellyfin"
+msgstr "Send unwatched status to Jellyfin"
+
+msgid "При сбросе истории в KinoVuzol также сбрасывает отметку просмотра и прогресс в связанных профилях Jellyfin."
+msgstr "When viewing history is reset in KinoVuzol, also clear the watched status and playback progress in linked Jellyfin profiles."
+
+msgid "Не удалось отправить статус «Не просмотрено» в Jellyfin."
+msgstr "Could not send the unwatched status to Jellyfin."

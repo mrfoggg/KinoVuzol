@@ -6,13 +6,35 @@ from django.db import transaction
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 
-from catalog.models import JellyfinCard, JellyfinViewingSummary, MediaKind, SiteSettings, ViewingPlan, ViewingRatingPrompt, ViewingStatus
+from catalog.models import (
+    JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaKind, SiteSettings,
+    ViewingPlan, ViewingRatingPrompt, ViewingStatus,
+)
 from catalog.viewing import complete_jellyfin_attempt, record_viewing_status_changes, viewing_state
 
 from .jellyfin_import import JellyfinImportError, jellyfin_items, jellyfin_json, jellyfin_library_item, link_jellyfin_child, save_jellyfin_item
 
 
 CONTENT_TYPES = {"Movie": MediaKind.MOVIE, "Episode": MediaKind.EPISODE}
+
+
+def mark_jellyfin_unwatched(settings, user, item_ids):
+    linked_profiles = set(JellyfinWebhookConnection.objects.filter(user=user).values_list("profile_id", flat=True))
+    imported_profiles = {}
+    for item_id, profile_id in JellyfinViewingSummary.objects.filter(
+        user=user, item_id__in=item_ids,
+    ).values_list("item_id", "profile_id"):
+        imported_profiles.setdefault(item_id, set()).add(profile_id)
+
+    cards = JellyfinCard.objects.filter(
+        item_id__in=item_ids, item__kind__in=CONTENT_TYPES.values(),
+    ).order_by("pk").values_list("item_id", "pk")
+    for item_id, external_id in cards:
+        for profile_id in sorted(linked_profiles | imported_profiles.get(item_id, set())):
+            jellyfin_json(
+                settings, f"UserPlayedItems/{external_id.hex}",
+                query={"userId": profile_id.hex}, method="DELETE", timeout=5,
+            )
 
 
 def jellyfin_profiles(settings):

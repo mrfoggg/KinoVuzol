@@ -46,9 +46,9 @@ def jellyfin_json(settings, path, *, query=None, opener=None, timeout=20, method
     if query:
         url += "?" + urlencode(query)
     authorization = f'MediaBrowser Token="{key}"'
-    if method == "POST":
-        # Для команд воспроизведения Jellyfin создаёт сеанс отправителя по данным клиента.
-        # Jellyfin uses the client metadata to create the sender session for playback commands.
+    if method in {"POST", "DELETE"}:
+        # Для команд от имени пользователя Jellyfin создаёт сеанс по данным клиента.
+        # Jellyfin uses the client metadata to create a session for commands on behalf of a user.
         authorization += ', Client="JellyTrack", Device="JellyTrack", DeviceId="jellytrack", Version="1.0"'
     request = Request(url, method=method, headers={
         "Authorization": authorization, "Accept": "application/json",
