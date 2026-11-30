@@ -33,7 +33,7 @@ from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
     PLAN_OPERATIONS, parse_viewing_priority,
     CLIENT_VIEWING_OPERATIONS, CONTAINER_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive, episode_air_date, episode_viewing_history,
-    reset_viewing_history, update_viewing, viewing_state,
+    released_episodes, reset_viewing_history, update_viewing, viewing_state,
 )
 from integrations.models import jellyfin_item_url
 
@@ -481,7 +481,8 @@ def season_episodes(season, user, settings, language):
         "provider_cards__translations", "item__jellyfin_cards",
     ).select_related("item__trakt_card", "item__imdb_card"))
     item_ids = [episode.pk for episode in episodes]
-    personal = dict(UserRating.objects.filter(user=user, item_id__in=item_ids).values_list("item_id", "value"))
+    released_ids = {episode.pk for episode in released_episodes(episodes, settings.tv_provider_priority)}
+    personal = dict(UserRating.objects.filter(user=user, item_id__in=released_ids).values_list("item_id", "value"))
     maximum, places = rating_limits(settings.rating_scale)
     cards_by_episode = {
         episode.pk: prioritized_cards(episode.provider_cards.all(), settings.tv_provider_priority)
@@ -501,7 +502,7 @@ def season_episodes(season, user, settings, language):
             "number_label": number_label,
             "item_id": episode.pk,
             "personal_rating": display_rating(personal.get(episode.pk), settings.rating_scale),
-            "rating_maximum": maximum,
+            "rating_maximum": maximum if episode.pk in released_ids else None,
             "rating_step": "0.1" if places else "1",
             "imdb_rating": next((
                 imdb_ratings[imdb_id].average_rating for imdb_id in imdb_ids[episode.pk] if imdb_id in imdb_ratings
@@ -1252,7 +1253,10 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         source_links = screen_source_links(media, imdb_ids, is_series=is_series)
         show_title = ""
         fallback_title = _("Сериал") if is_series else _("Фильм")
-    personal_rating = media_personal_rating(request.user, media, settings.rating_scale)
+    personal_rating = (
+        media_personal_rating(request.user, media, settings.rating_scale)
+        if not is_episode or released_episodes([media], settings.tv_provider_priority) else None
+    )
     viewing = viewing_state(request.user, media)
     episode_history = episode_viewing_history(request.user, media) if is_season or is_series else []
     seasons = []

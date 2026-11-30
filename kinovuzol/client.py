@@ -350,12 +350,14 @@ def episodes_catalog(request, company_filter, person_filter, *, include_viewing,
     ).order_by("pk").prefetch_related("provider_cards__translations", "season__show__provider_cards__translations"))
     summaries = individual_viewing_summaries(request.user, [episode.pk for episode in episodes]) if include_viewing else {}
     maximum, rating_places = rating_limits(settings.rating_scale)
+    today = timezone.localdate(timezone=ZoneInfo("Europe/Kyiv"))
     rows = []
     for episode in episodes:
         cards = sorted(episode.provider_cards.all(), key=lambda card: (
             priority.get(card.provider, len(priority)), card.provider,
         ))
         premiere = next((card.air_date for card in cards if card.air_date), None)
+        released = premiere is None or premiere <= today
         still = next((card.still_path for card in cards
                       if card.provider == MetadataProvider.TMDB and card.still_path.startswith("/")), "")
         title = next((
@@ -380,8 +382,8 @@ def episodes_catalog(request, company_filter, person_filter, *, include_viewing,
                  and (url := artwork_url(card.still_path))), "",
             ),
             "providers": [{"code": card.provider, "label": card.get_provider_display(), "rating": None} for card in cards],
-            "personal_rating": display_rating(episode.personal_rating, settings.rating_scale),
-            "rating_maximum": maximum,
+            "personal_rating": display_rating(episode.personal_rating, settings.rating_scale) if released else None,
+            "rating_maximum": maximum if released else None,
             "rating_step": "0.1" if rating_places else "1",
             "viewing": summaries.get(episode.pk),
             "item_id": episode.pk,
