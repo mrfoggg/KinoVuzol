@@ -3,13 +3,19 @@
 <div data-media-detail{% if collections_pending %} data-media-detail-refresh{% endif %}
      data-media-detail-title="{{ section_title }} · KinoVuzol" class="space-y-6">
   {% if can_refresh_collections %}
-    <form method="post" class="flex justify-end">
+    <form method="post" class="flex flex-wrap justify-end gap-2">
       {% csrf_token %}
       <button type="submit" name="action" value="scan_collections" data-page-refresh{% if collections_pending %} disabled aria-busy="true"{% endif %}
               class="client-refresh-button rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
         <span data-refresh-idle-label>{% translate "Проверить фильмы на принадлежность к коллекциям" %}</span>
         <span data-refresh-busy-label>{% translate "Обновление в процессе." %}</span>
       </button>
+      {% if collections %}
+        <button type="submit" name="action" value="refresh_collections" data-page-refresh{% if collections_pending %} disabled aria-busy="true"{% endif %}
+                class="client-refresh-button rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+          {% translate "Обновить состав коллекций" %}
+        </button>
+      {% endif %}
     </form>
   {% endif %}
   {% for collection in collections %}

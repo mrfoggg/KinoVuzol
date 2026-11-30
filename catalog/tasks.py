@@ -263,9 +263,20 @@ def scan_movie_collections(self):
                 tmdb_collection_id=collection_id,
             )
     collection_ids = cards.exclude(tmdb_collection_id=None).order_by().values_list("tmdb_collection_id", flat=True).distinct()
+    return dispatch_collection_updates(collection_ids.iterator(), warnings=warnings)
+
+
+@shared_task
+def refresh_existing_movie_collections():
+    linked = MovieProviderMetadata.objects.filter(provider=MetadataProvider.TMDB).values("tmdb_collection_id")
+    collection_ids = MovieCollection.objects.filter(pk__in=linked).values_list("pk", flat=True)
+    return dispatch_collection_updates(collection_ids.iterator())
+
+
+def dispatch_collection_updates(collection_ids, *, warnings=0):
     imports = []
     dispatch_failed = False
-    for collection_id in collection_ids.iterator():
+    for collection_id in collection_ids:
         try:
             result = refresh_movie_collection.delay(collection_id, force=True)
         except (OperationalError, RedisError):

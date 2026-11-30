@@ -12,7 +12,7 @@ from redis.exceptions import RedisError
 
 from catalog.import_notifications import page_refresh_pending, track_import
 from catalog.models import FilmographyWork, MetadataProvider, MovieCollection, MovieProviderMetadata, SiteSettings
-from catalog.tasks import scan_movie_collections
+from catalog.tasks import refresh_existing_movie_collections, scan_movie_collections
 
 from .filmography_open import can_import_filmography_work, open_local_work
 
@@ -74,11 +74,15 @@ def movie_collections(request):
                 external_id=external_id, title=part["title"], language=language,
                 return_parameter="from_collection", return_url=url,
             )
-        if action != "scan_collections" or not can_refresh:
+        task = {
+            "scan_collections": scan_movie_collections,
+            "refresh_collections": refresh_existing_movie_collections,
+        }.get(action)
+        if task is None or not can_refresh:
             raise PermissionDenied
         if not pending:
             try:
-                result = scan_movie_collections.delay()
+                result = task.delay()
             except (OperationalError, RedisError):
                 messages.error(request, _("Очередь импорта недоступна. Проверьте подключение к Redis."))
             else:

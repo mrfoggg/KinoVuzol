@@ -2758,3 +2758,6 @@ msgstr "Add to catalog"
 
 msgid "TMDB вернул некорректные данные коллекции."
 msgstr "TMDB returned invalid collection data."
+
+msgid "Обновить состав коллекций"
+msgstr "Refresh collection contents"
