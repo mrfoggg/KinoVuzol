@@ -64,6 +64,9 @@
       {% include "client/languages.html" %}
     </div>
   </div>
+  {% if saved_artwork_unavailable %}
+    <p class="mt-2 text-end text-sm text-muted">{% translate "Выбранное изображение сейчас недоступно. Настройка сохранена." %}</p>
+  {% endif %}
   <p aria-live="polite" aria-atomic="true" class="text-end text-sm">
     {% translate "Свернуть уведомление" as collapse_status %}
     {% translate "Развернуть уведомление" as expand_status %}

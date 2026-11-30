@@ -2713,3 +2713,6 @@ msgstr "Comments"
 
 msgid "Показывать публичные комментарии других пользователей под титрами"
 msgstr "Show other users’ public comments below the credits"
+
+msgid "Выбранное изображение сейчас недоступно. Настройка сохранена."
+msgstr "The selected image is currently unavailable. Your preference is saved."

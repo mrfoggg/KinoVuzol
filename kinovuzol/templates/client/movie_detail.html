@@ -8,6 +8,7 @@
 
 <form id="movie-providers-form" method="post" data-movie-providers class="space-y-4">
   {% csrf_token %}
+  <input type="hidden" name="save_refresh_preview" value="0" data-save-refresh-preview>
   {% include "client/movie_cover.html" %}
   {% if list_item_id %}
     <div data-now-playing-media="{{ list_item_id }}" hidden></div>

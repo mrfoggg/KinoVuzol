@@ -893,18 +893,15 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         initial_providers = (
             uninitialized_media_providers(media, owner) if is_full_detail_get(request) else []
         )
-        if manual_refresh or initial_providers:
+        if initial_providers:
             try:
-                if manual_refresh:
-                    result = queue_all_media_updates.delay(owner, [str(media.pk)], language)
-                else:
-                    result = queue_linked_media_updates.delay(owner, str(media.pk), initial_providers, language)
+                result = queue_linked_media_updates.delay(owner, str(media.pk), initial_providers, language)
             except (OperationalError, RedisError):
                 messages.error(request, gettext("Очередь импорта недоступна. Проверьте подключение к Redis."))
             else:
                 track_import(request, result, gettext("Все провайдеры"), media, bulk=True, staged=True, refresh_path=request.path)
                 pending = True
-    if manual_refresh:
+    if manual_refresh and pending:
         return redirect(detail_url)
 
     if request.method == "POST" and not invalid_torrent and not comment_submitted:
@@ -975,6 +972,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
 
     preferences = preference_model.objects.filter(**preference_key)
     if request.method == "POST" and not invalid_torrent and not comment_submitted:
+        action = request.POST.get("action")
+        save_preferences = action == "save" or (manual_refresh and request.POST.get("save_refresh_preview") == "1")
         with transaction.atomic():
             # Блокируем карточку фильма, чтобы сохранения из двух вкладок не затёрли настройки другого языка.
             # Lock the movie so saves from two tabs cannot overwrite another language's choices.
@@ -984,7 +983,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             logos_by_language = logo_preferences_by_language(saved_fields)
             posters_by_language = saved_fields.get(POSTERS_BY_LANGUAGE, {}).copy()
             overrides = {}
-            if request.POST.get("action") == "save":
+            if save_preferences:
                 updated_logos = {}
                 for field, options in available.items():
                     if request.POST.get(f"present_{field}") != "1":
@@ -999,13 +998,21 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
                         else:
                             overrides[field] = selected
                 primary_landscape = request.POST.get(PRIMARY_LANDSCAPE)
-                if primary_landscape in landscape_urls:
+                if primary_landscape and (
+                    primary_landscape in landscape_urls or primary_landscape == saved_fields.get(PRIMARY_LANDSCAPE)
+                ):
                     overrides[PRIMARY_LANDSCAPE] = primary_landscape
+                elif PRIMARY_LANDSCAPE not in request.POST and saved_fields.get(PRIMARY_LANDSCAPE):
+                    overrides[PRIMARY_LANDSCAPE] = saved_fields[PRIMARY_LANDSCAPE]
                 if request.POST.get("present_logo_images") == "1" and logos:
+                    previous_logos = logos_by_language.get(language, {}).get("primary", {})
                     primary_logos = {
-                        code: url for code, images in logos.items()
-                        if (url := request.POST.get(f"primary_logo_{code}")) in images
+                        code: url for code, url in previous_logos.items() if code not in logos
                     }
+                    for code, images in logos.items():
+                        url = request.POST.get(f"primary_logo_{code}")
+                        if url and (url in images or url == previous_logos.get(code)):
+                            primary_logos[code] = url
                     if primary_logos:
                         updated_logos["primary"] = primary_logos
                     if updated_logos:
@@ -1015,11 +1022,14 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
                 if logos_by_language:
                     overrides[LOGOS_BY_LANGUAGE] = logos_by_language
                 if has_poster_gallery and request.POST.get("present_poster") == "1":
+                    previous_posters = posters_by_language.get(language, {})
                     primary_posters = {
-                        code: url for code, images in posters.items()
-                        if (url := request.POST.get(f"primary_poster_{code}")) in images
-                        and url != next(iter(images))
+                        code: url for code, url in previous_posters.items() if code not in posters
                     }
+                    for code, images in posters.items():
+                        url = request.POST.get(f"primary_poster_{code}")
+                        if url and (url == previous_posters.get(code) or (url in images and url != next(iter(images)))):
+                            primary_posters[code] = url
                     if primary_posters:
                         posters_by_language[language] = primary_posters
                     else:
@@ -1028,8 +1038,15 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
                     overrides[POSTERS_BY_LANGUAGE] = posters_by_language
             if overrides:
                 preference_model.objects.update_or_create(**preference_key, defaults={"providers_by_field": overrides})
-            elif request.POST.get("action") in {"save", "reset"}:
+            elif save_preferences or action == "reset":
                 preferences.delete()
+        if manual_refresh:
+            try:
+                result = queue_all_media_updates.delay(owner, [str(media.pk)], language)
+            except (OperationalError, RedisError):
+                messages.error(request, gettext("Очередь импорта недоступна. Проверьте подключение к Redis."))
+            else:
+                track_import(request, result, gettext("Все провайдеры"), media, bulk=True, staged=True, refresh_path=request.path)
         return redirect(detail_url)
 
     saved = preferences.first()
@@ -1042,8 +1059,11 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         if isinstance(saved_logos, dict) and (url := saved_logos.get(code)) in images
     }
     primary_landscape = saved_overrides.get(PRIMARY_LANDSCAPE, "")
-    if primary_landscape not in landscape_urls:
-        primary_landscape = ""
+    saved_artwork_unavailable = (
+        bool(primary_landscape and primary_landscape not in landscape_urls)
+        or any(url not in logos.get(code, ()) for code, url in saved_logos.items())
+        or any(url not in posters.get(code, ()) for code, url in saved_posters.items())
+    )
     fields = []
     cover = {}
     active_landscapes = []
@@ -1090,9 +1110,12 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
                     if chosen_url not in images:
                         chosen_url = default_url
                     cover_url = images[chosen_url]["thumbnail"]
-                    primary_poster = chosen_url if chosen_url != default_url else ""
+                    primary_poster = saved_posters.get(code, "")
                     poster_choices = [
-                        {**image, "value": "" if url == default_url else url, "selected": url == chosen_url}
+                        {
+                            **image, "value": "" if url == default_url and url != primary_poster else url,
+                            "selected": url == chosen_url,
+                        }
                         for url, image in images.items()
                     ]
                 else:
@@ -1112,7 +1135,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             field_options.append({
                 "code": code, "label": label, "value": value, "selected": code in selected,
                 "default": code in defaults[field], "cover_url": cover_url,
-                "primary_logo": primary_logos.get(code, "") if field == "logo_images" else "",
+                "primary_logo": saved_logos.get(code, "") if field == "logo_images" else "",
                 "poster_choices": poster_choices,
                 "primary_poster": primary_poster,
             })
@@ -1271,6 +1294,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "cover_landscape_providers": [(code, sources[code][0]) for code in landscapes],
         "cover_landscape_provider": background_provider,
         "primary_landscape": primary_landscape,
+        "saved_artwork_unavailable": saved_artwork_unavailable,
         "movie_cover_text": cover_text,
         "movie_providers": [(code, label) for code, (label, _) in sources.items()
                             if any(code in options for options in available.values())],

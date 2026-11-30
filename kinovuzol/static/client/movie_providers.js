@@ -57,6 +57,7 @@
       const saveButton = providerToolbar.querySelector("[data-save-providers]");
       const savedMode = providerToolbar.querySelector("[data-saved-mode]");
       const previewMode = providerToolbar.querySelector("[data-preview-mode]");
+      const saveRefreshPreview = providerForm.querySelector("[data-save-refresh-preview]");
 
       const backgrounds = setupMovieBackgrounds(providerForm, updateProviderPreview);
       const logos = setupMovieLogos(providerForm, updateProviderPreview);
@@ -114,6 +115,7 @@
         }
         changed = backgrounds?.sync() || changed;
         changed = logos?.sync() || changed;
+        saveRefreshPreview.value = changed ? "1" : "0";
         saveButton.hidden = !changed;
         savedMode.hidden = changed;
         previewMode.hidden = !changed;
@@ -170,6 +172,12 @@
           updateProviderPreview();
         }
       });
+      providerForm.addEventListener("submit", (event) => {
+        if (!["refresh", "save"].includes(event.submitter?.value)) return;
+        backgrounds?.commitPreview();
+        logos?.commitPreview();
+        updateProviderPreview();
+      });
       for (const frame of posterFrames) {
         frame.addEventListener("image-pin", () => {
           const code = frame.dataset.posterProvider;
@@ -198,6 +206,7 @@
       }));
       let provider;
       let index = 0;
+      let previewed = false;
 
       function currentPrimary() {
         return primaryInputs.find(({ input }) => input.dataset.primaryLogo === provider)?.input;
@@ -222,11 +231,13 @@
         arrow.addEventListener("click", () => {
           const count = images[provider].length;
           index = (index + Number(arrow.dataset.logoStep) + count) % count;
-          renderLogo();
+          previewed = true;
+          updatePreferences();
         });
       }
 
       pin.addEventListener("click", () => {
+        previewed = false;
         currentPrimary().value = images[provider][index];
         updatePreferences();
       });
@@ -236,15 +247,21 @@
           const selected = choices.find((choice) => choice.checked)?.value;
           if (provider !== selected) {
             provider = selected;
+            previewed = false;
             index = provider ? Math.max(0, images[provider].indexOf(currentPrimary()?.value)) : 0;
           }
           renderLogo();
-          return primaryInputs.some(({ input, initial }) => input.value !== initial);
+          return previewed || primaryInputs.some(({ input, initial }) => input.value !== initial);
+        },
+        commitPreview() {
+          if (previewed && currentPrimary()) currentPrimary().value = images[provider][index];
+          previewed = false;
         },
         reset() {
           for (const { input } of primaryInputs) input.value = "";
           provider = undefined;
           index = 0;
+          previewed = false;
         },
       };
     }
@@ -269,6 +286,7 @@
       const backgroundFrames = Array.from(document.querySelectorAll("[data-background-frame-provider]"));
       let lastSelection;
       let index = 0;
+      let previewed = false;
 
       function renderBackground() {
         const gallery = images[activeProvider.value] || [];
@@ -299,18 +317,21 @@
           updatePreferences();
         }
         index = 0;
-        renderBackground();
+        previewed = Boolean(activeProvider.value);
+        updatePreferences();
       });
 
       for (const arrow of arrows) {
         arrow.addEventListener("click", () => {
           const count = images[activeProvider.value].length;
           index = (index + Number(arrow.dataset.backgroundStep) + count) % count;
-          renderBackground();
+          previewed = true;
+          updatePreferences();
         });
       }
 
       function pinBackground(code, url) {
+        previewed = false;
         primary.value = url;
         choices.find((choice) => choice.value === code).checked = true;
         lastSelection = undefined;
@@ -334,6 +355,7 @@
           const pinnedProvider = selected.find((code) => images[code].some((image) => image.url === primary.value));
           if (selection !== lastSelection) {
             lastSelection = selection;
+            previewed = false;
             const code = pinnedProvider || selected[0] || "";
             activeProvider = providers.find((option) => option.value === code);
             activeProvider.checked = true;
@@ -348,11 +370,16 @@
             }
           }
           renderBackground();
-          return primary.value !== savedPrimary;
+          return previewed || primary.value !== savedPrimary;
+        },
+        commitPreview() {
+          const image = images[activeProvider.value]?.[index];
+          if (previewed && image) pinBackground(activeProvider.value, image.url);
         },
         reset() {
           primary.value = "";
           lastSelection = undefined;
+          previewed = false;
         },
       };
     }
