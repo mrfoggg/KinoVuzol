@@ -2586,3 +2586,9 @@ msgstr "Countries of origin"
 
 msgid "Все страны"
 msgstr "All countries"
+
+msgid "Показывать просмотренное в секции «Продолжить просмотр»"
+msgstr "Show watched items in Continue Watching"
+
+msgid "Показывает фильмы и эпизоды с начатым прогрессом и статусом «Просмотрено», даже если статус пересмотра отличается от «Пересматриваю»."
+msgstr "Shows watched movies and episodes with playback progress even if they are not marked as rewatching."

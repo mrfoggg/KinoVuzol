@@ -9,10 +9,10 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_safe
 
 from catalog.models import (
-    Episode, JellyfinCard, MediaItem, MediaKind, Movie, Season, SiteSettings, TVShow,
+    Episode, JellyfinCard, MediaItem, MediaKind, Movie, Season, SiteSettings, TVShow, ViewingStatus,
 )
 from catalog.tvdb import artwork_url
-from catalog.viewing import released_episodes
+from catalog.viewing import jellyfin_viewings, released_episodes, viewing_state
 
 from .catalog_progress import catalog_progress, user_progress
 from .movie_detail import episode_still, prioritized_cards, translated_values
@@ -145,24 +145,45 @@ def dashboard_card(media, kind, settings, language, *, wide, watch_progress):
     }
 
 
+def resume_ids(user, partial, completed, show_watched):
+    watched_candidates = set()
+    if not show_watched:
+        # Jellyfin может хранить число просмотров вместе с позицией незавершённого воспроизведения.
+        # Jellyfin can report a play count alongside an unfinished playback position.
+        imported = jellyfin_viewings(user, partial.keys() - completed.keys())
+        watched_candidates = (partial.keys() & completed.keys()) | {
+            pk for pk, (count, _) in imported.items() if count
+        }
+    resumed = defaultdict(list)
+    for item_id in sorted(partial, key=lambda pk: (bool(partial[pk][1]), partial[pk][1], pk), reverse=True):
+        kind = partial[item_id][0]
+        if len(resumed[kind]) >= RAIL_LIMIT:
+            continue
+        if item_id in watched_candidates:
+            media = MODELS[kind](pk=item_id)
+            status, rewatch = viewing_state(user, media, summary=False, include_rewatch=True)
+            if status == ViewingStatus.COMPLETE and rewatch != ViewingStatus.REWATCHING:
+                continue
+        resumed[kind].append(item_id)
+    return resumed
+
+
 @login_required(login_url="client_login")
 @require_safe
 def dashboard(request):
     settings = SiteSettings.get_solo()
     language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
     partial, completed, season_activity = user_progress(request.user)
-    resumed = defaultdict(list)
-    for item_id in sorted(partial, key=lambda pk: (bool(partial[pk][1]), partial[pk][1], pk), reverse=True):
-        resumed[partial[item_id][0]].append(item_id)
+    resumed = resume_ids(request.user, partial, completed, settings.show_watched_in_continue_watching)
     next_ids = next_episode_ids(partial, completed, season_activity, settings.tv_provider_priority)
     movies, shows, seasons, episodes = MediaKind.MOVIE, MediaKind.TV_SHOW, MediaKind.SEASON, MediaKind.EPISODE
     groups = [
         (_("Фильмы"), [
-            ("resume-movies", _("Продолжить просмотр"), movies, resumed[movies][:RAIL_LIMIT], True),
+            ("resume-movies", _("Продолжить просмотр"), movies, resumed[movies], True),
             ("recent-movies", _("Недавно добавленные фильмы"), movies, recent_ids(movies), False),
         ]),
         (_("Сериалы"), [
-            ("resume-episodes", _("Продолжить просмотр"), episodes, resumed[episodes][:RAIL_LIMIT], True),
+            ("resume-episodes", _("Продолжить просмотр"), episodes, resumed[episodes], True),
             ("next-episode", _("Следующий эпизод"), episodes, next_ids, True),
             ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_ids(episodes), True),
             ("recent-seasons", _("Недавно добавленные сезоны"), seasons, recent_ids(seasons), False),
