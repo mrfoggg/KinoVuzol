@@ -3,7 +3,7 @@
   {% if own_comment %}
     <p data-media-comment-text class="max-h-48 overflow-y-auto whitespace-pre-line break-words leading-relaxed text-amber-200">{{ own_comment.text }}</p>
   {% endif %}
-  <div class="flex items-start gap-2">
+  <div data-media-comment-controls class="flex items-start gap-2">
     {% if own_comment %}
       {% if own_comment.is_public %}
         {% translate "Публичный комментарий" as visibility_label %}

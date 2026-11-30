@@ -17,6 +17,11 @@
 }
 
 @layer components {
+  [data-media-comment-text] {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-mint) 55%, var(--color-edge)) transparent;
+  }
+
   .client-field input {
     @apply mt-2 w-full rounded-xl border border-edge bg-canvas px-4 py-3 text-ink;
   }

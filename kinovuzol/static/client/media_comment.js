@@ -12,6 +12,7 @@
     if (!text) return;
     const cover = text.closest(".movie-cover");
     const controls = cover.querySelector("[data-media-list-controls]");
+    const commentControls = cover.querySelector("[data-media-comment-controls]");
     const overview = cover.querySelector('[data-cover-text="overview"]');
 
     resizePreview = () => {
@@ -19,10 +20,15 @@
       // The available height depends on the control position and how the overview wraps.
       let maxHeight = "";
       if (controls && getComputedStyle(controls.parentElement).float !== "none") {
-        const available = controls.getBoundingClientRect().bottom - text.getBoundingClientRect().top;
-        maxHeight = `${Math.max(0, Math.floor(available))}px`;
+        const listRow = controls.getBoundingClientRect();
+        const commentRow = commentControls.getBoundingClientRect();
+        const preview = text.getBoundingClientRect();
+        const gap = commentRow.top - preview.bottom;
+        const available = listRow.top + (listRow.height - commentRow.height) / 2 - preview.top - gap;
+        if (available >= 0) maxHeight = `${Math.floor(available)}px`;
       }
       if (text.style.maxHeight !== maxHeight) text.style.maxHeight = maxHeight;
+      if (text.style.height !== maxHeight) text.style.height = maxHeight;
       if (text.clientHeight && text.scrollHeight > text.clientHeight) {
         text.tabIndex = 0;
       } else {
@@ -30,7 +36,7 @@
       }
     };
     previewObserver = new ResizeObserver(resizePreview);
-    for (const element of [cover, text, controls?.parentElement, overview]) {
+    for (const element of [cover, text, commentControls, controls, controls?.parentElement, overview]) {
       if (element) previewObserver.observe(element);
     }
     window.addEventListener("resize", resizePreview);
