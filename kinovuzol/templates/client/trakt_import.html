@@ -9,6 +9,6 @@
     {% csrf_token %}
     <label for="trakt-file">{% translate "Файл экспорта Trakt" %}</label>
     <input id="trakt-file" type="file" name="trakt_file" accept=".zip,.json" required>
-    <button type="submit" data-page-refresh{% if page_refresh_pending %} disabled{% endif %} class="rounded-lg bg-mint px-3 py-2 font-medium text-canvas disabled:opacity-50">{% translate "Импортировать" %}</button>
+    <button type="submit" data-page-refresh{% if page_refresh_pending %} disabled aria-busy="true"{% endif %} class="client-refresh-button rounded-lg bg-mint px-3 py-2 font-medium text-canvas">{% translate "Импортировать" %}</button>
   </form>
 </section>

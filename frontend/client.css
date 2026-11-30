@@ -28,6 +28,45 @@
   .client-link[aria-current="page"] {
     @apply bg-mint/10 text-mint;
   }
+
+  .client-refresh-button:enabled {
+    @apply cursor-pointer;
+  }
+
+  .client-refresh-button:enabled:is(:hover, :focus-visible) {
+    @apply border-mint brightness-110;
+  }
+
+  .client-refresh-button:enabled:active {
+    @apply border-mint brightness-90 shadow-inner;
+  }
+
+  .client-refresh-button:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  .client-refresh-button[aria-busy="true"] {
+    @apply cursor-progress;
+  }
+
+  .client-refresh-button [data-refresh-busy-label],
+  .client-refresh-button[aria-busy="true"] [data-refresh-idle-label] {
+    display: none;
+  }
+
+  .client-refresh-button[aria-busy="true"] [data-refresh-busy-label] {
+    display: inline;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .client-refresh-button:enabled:active {
+      transform: scale(0.96);
+    }
+
+    .client-refresh-button[aria-busy="true"] svg {
+      @apply animate-spin;
+    }
+  }
 }
 
 form[data-role-options] .select2-container {

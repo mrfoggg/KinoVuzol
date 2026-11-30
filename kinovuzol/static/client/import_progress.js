@@ -148,8 +148,10 @@
     const data = await response.json();
     const relatedPaths = detail?.dataset.relatedRefreshPaths?.split(" ") ?? [];
     detailPending = [window.location.pathname, ...relatedPaths].some((path) => data.refresh_paths.includes(path));
-    const refreshButton = document.querySelector("[data-page-refresh]");
-    if (refreshButton) refreshButton.disabled = detailPending;
+    for (const refreshButton of document.querySelectorAll("[data-page-refresh]")) {
+      refreshButton.disabled = detailPending;
+      refreshButton.setAttribute("aria-busy", String(detailPending));
+    }
     for (const task of data.queued ?? []) {
       show(task, `${task.id}:queued`, task.message);
     }

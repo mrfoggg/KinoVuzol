@@ -26,8 +26,8 @@
   <form method="post" class="absolute top-2 right-2">
     {% csrf_token %}
     {% translate "Обновить данные компании" as refresh_label %}
-    <button type="submit" aria-label="{{ refresh_label }}" title="{{ refresh_label }}"{% if company_refresh_unavailable %} disabled aria-describedby="company-refresh-reason"{% else %} data-page-refresh{% if page_refresh_pending %} disabled{% endif %}{% endif %}
-            class="grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-mint enabled:hover:border-mint disabled:opacity-50">
+    <button type="submit" aria-label="{{ refresh_label }}" title="{{ refresh_label }}"{% if company_refresh_unavailable %} disabled aria-describedby="company-refresh-reason"{% else %} data-page-refresh{% if page_refresh_pending %} disabled aria-busy="true"{% endif %}{% endif %}
+            class="client-refresh-button grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-mint">
       <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.75"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M20 8a8 8 0 0 0-13-2L4 9m0 0h5M4 9V4m0 12a8 8 0 0 0 13 2l3-3m0 0h-5m5 0v5"/>
