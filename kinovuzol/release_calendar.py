@@ -122,6 +122,9 @@ def release_calendar(request):
     language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
     days = calendar_days(start, end, settings, language)
     releases_by_day = dict(days)
+    next_release_day = None if today in releases_by_day else next(
+        (day for day, _cards in days if day > today), None,
+    )
     weeks = Calendar().monthdatescalendar(start.year, start.month)
     context = {
         "section": "client_release_calendar",
@@ -129,6 +132,8 @@ def release_calendar(request):
         "show_release_calendar": True,
         "calendar_pending": pending,
         "calendar_today": today,
+        "calendar_is_current_month": start == initial_month,
+        "calendar_next_release_day": next_release_day,
         "calendar_month": date_format(start, "F Y"),
         "calendar_previous": previous.isoformat()[:7],
         "calendar_next": end.isoformat()[:7],

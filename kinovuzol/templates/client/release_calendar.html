@@ -9,6 +9,8 @@
       <a href="?month={{ calendar_next }}" aria-label="{% translate 'Следующий месяц' %}"
          class="grid size-10 place-items-center rounded-lg border border-edge hover:border-mint hover:text-mint">›</a>
       <a href="{% url 'client_release_calendar' %}" class="px-2 text-sm text-mint hover:underline">{% translate "Текущий месяц" %}</a>
+      <a href="{% if not calendar_is_current_month %}{% url 'client_release_calendar' %}{% endif %}#calendar-today"
+         class="rounded-lg border border-edge px-3 py-2 text-sm hover:border-mint hover:text-mint">{% translate "Сегодня" %}</a>
     </nav>
     <form method="post">
       {% csrf_token %}
@@ -30,7 +32,8 @@
         {% for week in calendar_weeks %}
           <tr>
             {% for day, in_month, cards in week %}
-              <td class="border border-edge p-2 align-top">
+              <td{% if in_month and day == calendar_today %} id="calendar-today" tabindex="-1"{% endif %}
+                  class="border border-edge p-2 align-top{% if in_month %}{% if day == calendar_today %} bg-mint/20{% elif day > calendar_today %} bg-mint/10{% endif %}{% endif %}">
                 {% if in_month %}
                   {% if cards %}
                     <a href="#release-{{ day|date:'Y-m-d' }}" aria-label="{{ day|date:'l, j E' }}"
@@ -75,12 +78,12 @@
   </div>
   {% for day, cards in calendar_days %}
     <section aria-labelledby="release-{{ day|date:'Y-m-d' }}" class="space-y-3">
-      <h3 id="release-{{ day|date:'Y-m-d' }}" class="text-base font-semibold">
+      <h3 id="release-{{ day|date:'Y-m-d' }}" class="text-base font-semibold{% if day == calendar_today %} border-b-4 border-mint pb-2{% elif day == calendar_next_release_day %} border-b border-mint pb-2{% endif %}">
         <time datetime="{{ day|date:'Y-m-d' }}"{% if day == calendar_today %} aria-current="date" class="text-mint"{% endif %}>{{ day|date:"l, j E" }}</time>
       </h3>
       <ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {% for card in cards %}
-          <li class="flex min-w-0 items-center gap-3 rounded-xl border {% if card.is_season %}border-mint{% else %}border-edge{% endif %} bg-panel p-2">
+          <li class="flex min-w-0 items-center gap-3 rounded-xl border {% if card.is_season %}border-mint{% else %}border-edge{% endif %} {% if day == calendar_today %}bg-mint/20{% elif day > calendar_today %}bg-mint/10{% else %}bg-panel{% endif %} p-2">
             <a href="{{ card.url }}" class="group flex min-w-0 flex-1 items-center gap-3 hover:text-mint">
               <div class="grid aspect-video w-24 shrink-0 place-items-center overflow-hidden rounded-lg bg-canvas">
                 {% if card.image %}

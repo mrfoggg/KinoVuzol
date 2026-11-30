@@ -2669,3 +2669,6 @@ msgstr "Calendar refreshed. Provider records updated: %(updated)s."
 
 msgid "Календарь проверен. Карточек для обновления нет."
 msgstr "Calendar checked. No records needed an update."
+
+msgid "Сегодня"
+msgstr "Today"
