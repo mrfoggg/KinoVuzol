@@ -116,11 +116,13 @@
       for (const biography of updated.querySelectorAll("[data-person-biography]")) {
         biography.open = openBiographies.has(biography.dataset.personBiography);
       }
+      const scrollTop = window.scrollY;
       detail.replaceWith(updated);
       detail = updated;
       previousDetailMarkup = markup;
       document.title = updated.dataset.mediaDetailTitle;
       document.dispatchEvent(new Event("media-detail-rendered"));
+      window.scrollTo({ top: scrollTop, behavior: "instant" });
     }
     if (!detailPending) detail = null;
   }

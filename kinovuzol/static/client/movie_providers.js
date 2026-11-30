@@ -1,5 +1,30 @@
 (() => {
   let bindings;
+  const refreshScrollKey = `kino:refresh-scroll:${location.pathname}${location.search}`;
+
+  try {
+    const savedPosition = sessionStorage.getItem(refreshScrollKey);
+    if (savedPosition !== null) {
+      sessionStorage.removeItem(refreshScrollKey);
+      const top = Number(savedPosition);
+      if (Number.isFinite(top) && top >= 0) {
+        requestAnimationFrame(() => window.scrollTo({ top, behavior: "instant" }));
+      }
+    }
+  } catch {
+    // Страница работает и с отключённым хранилищем браузера.
+    // The page still works when browser storage is disabled.
+  }
+
+  document.addEventListener("submit", (event) => {
+    if (!event.target.matches("[data-movie-providers]") || event.submitter?.value !== "refresh") return;
+    try {
+      sessionStorage.setItem(refreshScrollKey, String(window.scrollY));
+    } catch {
+      // Пропускаем сохранение, если браузер блокирует хранилище.
+      // Skip saving the scroll position if the browser blocks storage.
+    }
+  });
 
   function setup() {
     bindings?.abort();
