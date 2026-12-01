@@ -116,7 +116,7 @@ def _fetch_with_companies(fetch, external_id, *, credits=None):
     def fetch_language(external_id, *, language):
         if language == "en":
             return fetch(
-                external_id, language=language, company_data=companies, credit_data=credits, include_images=True,
+                external_id, language=language, company_data=companies, credit_data=credits, include_images=True, include_videos=True,
             )
         return fetch(external_id, language=language)
 
@@ -124,7 +124,10 @@ def _fetch_with_companies(fetch, external_id, *, credits=None):
     # Wait for all responses before writing so a failed request cannot leave a partial card.
     updates = {code: fetch_language(external_id, language=code) for code in TMDB_LANGUAGES}
     english_fields, _ = updates["en"]
-    images = {field: english_fields[field] for field in ("landscape_images", "logo_images")}
+    media_fields = {
+        field: english_fields[field]
+        for field in ("landscape_images", "logo_images", "video_records") if field in english_fields
+    }
     for fields, _ in updates.values():
-        fields.update(images)
+        fields.update(media_fields)
     return updates, companies

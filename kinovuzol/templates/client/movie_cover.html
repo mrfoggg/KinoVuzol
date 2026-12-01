@@ -117,7 +117,7 @@
     </div>
   {% endif %}
 
-  <div class="grid{% if episode_detail %} gap-5 px-5 pt-5 md:gap-8 md:px-8 lg:grid-cols-[minmax(0,38%)_minmax(0,1fr)]{% elif season_detail %} lg:min-h-[27rem] lg:grid-cols-[auto_minmax(0,1fr)] xl:min-h-[30rem]{% else %} has-[[data-movie-cover=poster]:not([hidden])]:lg:min-h-[27rem] has-[[data-movie-cover=poster]:not([hidden])]:lg:grid-cols-[auto_minmax(0,1fr)] has-[[data-movie-cover=poster]:not([hidden])]:xl:min-h-[30rem]{% endif %}">
+  <div class="grid{% if episode_detail %} gap-5 px-5 pt-5 md:gap-8 md:px-8 lg:grid-cols-[minmax(0,38%)_minmax(0,1fr)]{% elif season_detail or media_videos %} lg:min-h-[27rem] lg:grid-cols-[auto_minmax(0,1fr)] xl:min-h-[30rem]{% else %} has-[[data-movie-cover=poster]:not([hidden])]:lg:min-h-[27rem] has-[[data-movie-cover=poster]:not([hidden])]:lg:grid-cols-[auto_minmax(0,1fr)] has-[[data-movie-cover=poster]:not([hidden])]:xl:min-h-[30rem]{% endif %}">
     <div class="min-w-0{% if episode_detail %} lg:w-full lg:max-w-xl lg:self-start{% elif season_detail %} mx-5 mt-5 self-start lg:my-5 lg:me-0 lg:self-center{% else %} mx-5 mt-5 self-start has-[[data-movie-cover=poster][hidden]]:md:mx-8 has-[[data-movie-cover=poster]:not([hidden])]:lg:my-5 has-[[data-movie-cover=poster]:not([hidden])]:lg:me-0 has-[[data-movie-cover=poster]:not([hidden])]:lg:self-center{% endif %}{% if not episode_detail or not movie_banner_fields %} has-[div:only-child>button[hidden]:only-child]:hidden{% endif %}">
       <div data-cover-menu-frame="poster" class="relative has-[button[hidden]:only-child]:hidden{% if season_detail or series_detail %} has-[[data-cover-menu-toggle][aria-expanded=true]]:z-20{% endif %}">
         <button type="button" data-movie-cover="poster" data-image-name="{{ section_title }}"
@@ -184,6 +184,8 @@
       {% endif %}
       {% if episode_detail %}
         {% include "client/episode_gallery.html" %}
+      {% elif media_videos %}
+        {% include "client/video_gallery.html" with videos=media_videos only %}
       {% endif %}
     </div>
     <div class="movie-cover-content relative min-w-0{% if episode_detail %} pb-5{% else %} p-5 md:p-8{% endif %}">

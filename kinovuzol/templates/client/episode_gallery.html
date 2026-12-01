@@ -1,7 +1,10 @@
 {% load i18n %}
-{% if episode_gallery_paths %}
-  <section data-image-gallery data-episode-gallery aria-label="{% translate 'Кадры эпизода' %}"{% if not compact %} class="mt-4"{% endif %}>
+{% if episode_gallery_paths or episode_videos or episode_gallery_load %}
+  <section data-image-gallery data-episode-gallery aria-label="{% if episode_videos %}{% translate 'Ролики и кадры эпизода' %}{% else %}{% translate 'Кадры эпизода' %}{% endif %}"{% if not compact %} class="mt-4"{% endif %}>
+    {% if episode_gallery_load %}<span data-episode-gallery-load hidden></span>{% endif %}
+    {% if episode_gallery_paths or episode_videos %}
     <ul data-episode-gallery-rail class="flex snap-x gap-2 overflow-x-auto p-1">
+      {% include "client/video_gallery_items.html" with videos=episode_videos compact=compact only %}
       {% for path in episode_gallery_paths %}
         <li class="{% if compact %}w-20{% else %}w-28{% endif %} shrink-0 snap-start">
           <button type="button" data-image-preview data-image-src="https://image.tmdb.org/t/p/original{{ path }}"
@@ -15,7 +18,6 @@
         </li>
       {% endfor %}
     </ul>
+    {% endif %}
   </section>
-{% elif episode_gallery_load %}
-  <span data-episode-gallery-load hidden></span>
 {% endif %}

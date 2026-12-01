@@ -7,7 +7,7 @@ from .credit_import import save_provider_credits
 from .imdb_ids import check_imdb_link
 from .models import Episode, EpisodeProviderMetadata, MediaItem, MediaKind, Season, SeasonProviderMetadata, TVShowProviderMetadata
 from . import tvdb
-from .tmdb import TMDBSearchError, get_episode_images, get_tv_episodes
+from .tmdb import TMDBSearchError, get_episode_images, get_media_videos, get_tv_episodes
 
 
 def import_tmdb_episodes(season_card, show_card, *, language, include_credits=False):
@@ -97,15 +97,33 @@ def save_episodes(season_card, show_card, season_number, episodes, provider_erro
 
 
 def refresh_episode_gallery(card, show_card, *, only_missing=False):
-    stored = card.gallery_still_paths
-    if only_missing and stored is not None:
-        return stored
+    if only_missing and card.gallery_still_paths is not None:
+        return card.gallery_still_paths
 
     episode = card.episode
-    season = episode.season
     paths = get_episode_images(
-        int(show_card.external_id), season.number, episode.number, episode_id=int(card.external_id),
+        int(show_card.external_id), episode.season.number, episode.number, episode_id=int(card.external_id),
     )
+    return save_episode_gallery_data(card, show_card, "gallery_still_paths", paths)
+
+
+def load_episode_videos(card, show_card):
+    if card.video_records is not None:
+        return card.video_records
+
+    episode = card.episode
+    show_id = int(show_card.external_id)
+    records = get_media_videos(
+        f"tv/{show_id}/season/{episode.season.number}/episode/{episode.number}", int(card.external_id),
+        original_language=show_card.original_language,
+    )
+    return save_episode_gallery_data(card, show_card, "video_records", records)
+
+
+def save_episode_gallery_data(card, show_card, field, value):
+    stored = getattr(card, field)
+    episode = card.episode
+    season = episode.season
     linked = EpisodeProviderMetadata.objects.filter(
         pk=card.pk, external_id=card.external_id, episode__number=episode.number,
         episode__season_id=season.pk, episode__season__number=season.number,
@@ -114,12 +132,10 @@ def refresh_episode_gallery(card, show_card, *, only_missing=False):
     )
     # Параллельное обновление могло уже записать более свежий список.
     # A concurrent refresh may already have saved a newer list.
-    unchanged = linked.filter(gallery_still_paths__isnull=True) if stored is None else linked.filter(
-        gallery_still_paths=stored,
-    )
-    if unchanged.update(gallery_still_paths=paths):
-        return paths
-    return linked.values_list("gallery_still_paths", flat=True).first()
+    lookup = {f"{field}__isnull": True} if stored is None else {field: stored}
+    if linked.filter(**lookup).update(**{field: value}):
+        return value
+    return linked.values_list(field, flat=True).first()
 
 
 def refresh_episode(episode, provider, external_id=None, *, auto_link=False, include_credits=False, expected_imdb_id=None, expected_card_id=None):
@@ -144,7 +160,8 @@ def refresh_episode(episode, provider, external_id=None, *, auto_link=False, inc
         snapshots = {
             code: tmdb.get_episode(
                 int(show_card.external_id), season.number, episode.number,
-                language=code, include_images=code == "en",
+                language=code, include_images=code == "en", include_videos=code == "en",
+                original_language=show_card.original_language,
             )
             for code in TMDB_LANGUAGES
         }

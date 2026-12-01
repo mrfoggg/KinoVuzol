@@ -51,6 +51,7 @@
   async function loadGallery() {
     const placeholder = document.querySelector("[data-episode-gallery-load]");
     if (!placeholder) return;
+    const gallerySection = placeholder.closest("[data-episode-gallery]");
     const form = placeholder.closest("form");
 
     // Фрагмент страницы может обновиться, пока запрос к TMDB ещё выполняется.
@@ -70,12 +71,13 @@
 
     const gallery = await request;
     if (!placeholder.isConnected) return;
-    if (gallery) placeholder.replaceWith(gallery.cloneNode(true));
-    else placeholder.remove();
+    if (gallery) gallerySection.replaceWith(gallery.cloneNode(true));
+    else if (gallerySection.querySelector("[data-episode-gallery-rail]")) placeholder.remove();
+    else gallerySection.remove();
   }
 
   document.addEventListener("error", (event) => {
-    if (event.target instanceof HTMLImageElement && event.target.closest("[data-episode-gallery]")) {
+    if (event.target instanceof HTMLImageElement && event.target.closest("[data-episode-gallery-rail]")) {
       event.target.hidden = true;
     }
   }, true);

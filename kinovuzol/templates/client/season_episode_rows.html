@@ -46,9 +46,9 @@
           {% if episode.overview %}<p class="mt-2 break-words text-sm">{{ episode.overview }}</p>{% endif %}
         </div>
         <div class="flex min-w-0 flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-end sm:gap-4 border-t border-edge/50 pt-2">
-          {% if episode.gallery_still_paths %}
+          {% if episode.gallery_still_paths or episode.videos %}
             <div class="min-w-0 flex-1">
-              {% include "client/episode_gallery.html" with episode_gallery_paths=episode.gallery_still_paths compact=True only %}
+              {% include "client/episode_gallery.html" with episode_gallery_paths=episode.gallery_still_paths episode_videos=episode.videos compact=True only %}
             </div>
           {% endif %}
           <div class="ms-auto text-end sm:max-w-[45%] sm:shrink-0">

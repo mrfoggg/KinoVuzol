@@ -1,0 +1,18 @@
+{% load i18n %}
+{% for video in videos %}
+  <li class="{% if compact %}w-20{% else %}w-28{% endif %} shrink-0 snap-start">
+    <button type="button" data-video-play data-video-embed="{{ video.embed }}" data-video-url="{{ video.url }}"
+            data-video-title="{{ video.title }}" aria-haspopup="dialog" aria-controls="media-video-dialog"
+            aria-label="{% blocktranslate with title=video.title %}Воспроизвести «{{ title }}»{% endblocktranslate %}" title="{{ video.title }}"
+            class="relative grid aspect-video w-full cursor-pointer place-items-center overflow-hidden rounded-md border border-edge bg-canvas hover:border-mint">
+      {% if video.thumbnail %}
+        <img src="{{ video.thumbnail }}" alt="" loading="lazy" decoding="async" draggable="false"
+             class="absolute inset-0 h-full w-full object-cover">
+      {% endif %}
+      <span aria-hidden="true" class="relative grid size-6 place-items-center rounded-full bg-black/75 text-xs text-white">▶</span>
+      <span class="absolute inset-x-0 bottom-0 truncate bg-black/80 px-1 text-center text-[10px] text-white">
+        {{ video.type }}{% if video.language %} · {{ video.language }}{% endif %}
+      </span>
+    </button>
+  </li>
+{% endfor %}

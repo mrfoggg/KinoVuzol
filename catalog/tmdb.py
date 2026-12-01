@@ -86,11 +86,71 @@ def _search(media_type, query, page, *, language, year=None):
     }
 
 
-def get_tv_show(external_id, *, language, credit_data=None, company_data=None, include_images=False):
+def video_language_params(original_language=""):
+    languages = list(TMDB_LANGUAGES)
+    if original_language and re.fullmatch(r"[a-z]{2}", original_language) and original_language not in languages:
+        languages.append(original_language)
+    return {"include_video_language": ",".join(languages)}
+
+
+def video_records(payload, external_id):
+    if not isinstance(payload, dict) or payload.get("id", external_id) != external_id:
+        return None
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return None
+
+    records = {}
+    for item in results:
+        if not isinstance(item, dict):
+            continue
+        site, key = item.get("site"), item.get("key")
+        if not isinstance(key, str) or not (
+            (site == "YouTube" and re.fullmatch(r"[A-Za-z0-9_-]{11}", key))
+            or (site == "Vimeo" and re.fullmatch(r"[0-9]{1,20}", key))
+        ):
+            continue
+        language = item.get("iso_639_1")
+        records.setdefault((site, key), {
+            "site": site,
+            "key": key,
+            "name": item["name"][:500] if isinstance(item.get("name"), str) else "",
+            "type": item["type"][:40] if isinstance(item.get("type"), str) else "",
+            "language": language if isinstance(language, str) and re.fullmatch(r"[a-z]{2}", language) else "",
+            "official": item.get("official") is True,
+        })
+    return list(records.values())
+
+
+def get_media_videos(path, external_id, *, original_language=""):
+    params = {"language": "en-US", **video_language_params(original_language)}
+    records = video_records(_get_json(f"{path}/videos", params), external_id)
+    if records is None:
+        raise TMDBSearchError(_("TMDB вернул некорректные данные роликов."))
+    return records
+
+
+def appended_video_fields(payload, path, external_id):
+    records = video_records(payload.get("videos"), external_id)
+    if records is None:
+        return {}
+    original_language = payload.get("original_language")
+    if isinstance(original_language, str) and re.fullmatch(r"[a-z]{2}", original_language) and original_language not in TMDB_LANGUAGES:
+        # Язык оригинала становится известен после первого запроса деталей.
+        # The original language is known after the initial details request.
+        records = get_media_videos(path, external_id, original_language=original_language)
+    return {"video_records": records}
+
+
+def get_tv_show(external_id, *, language, credit_data=None, company_data=None, include_images=False, include_videos=False):
     params = {"language": TMDB_LANGUAGES[language], "append_to_response": "external_ids"}
     if credit_data is not None:
         params["append_to_response"] += ",aggregate_credits"
-    payload = _get_json(f"tv/{external_id}", params)
+    if include_videos:
+        params["append_to_response"] += ",videos"
+        params.update(video_language_params())
+    path = f"tv/{external_id}"
+    payload = _get_json(path, params)
     if credit_data is not None:
         credit_data.extend(parse_credits(payload.get("aggregate_credits")))
     try:
@@ -126,16 +186,22 @@ def get_tv_show(external_id, *, language, credit_data=None, company_data=None, i
             raise ValueError
         if include_images:
             card_fields.update(_media_image_fields(f"tv/{external_id}", payload, include_posters=True))
+        if include_videos:
+            card_fields.update(appended_video_fields(payload, path, external_id))
         return card_fields, _translation_fields(payload, title)
     except (InvalidOperation, KeyError, TypeError, ValueError) as error:
         raise TMDBSearchError(_("TMDB вернул неполные данные сериала.")) from error
 
 
-def get_movie(external_id, *, language, credit_data=None, company_data=None, include_images=False):
+def get_movie(external_id, *, language, credit_data=None, company_data=None, include_images=False, include_videos=False):
     params = {"language": TMDB_LANGUAGES[language]}
     if credit_data is not None:
         params["append_to_response"] = "credits"
-    payload = _get_json(f"movie/{external_id}", params)
+    if include_videos:
+        params["append_to_response"] = "credits,videos" if credit_data is not None else "videos"
+        params.update(video_language_params())
+    path = f"movie/{external_id}"
+    payload = _get_json(path, params)
     if credit_data is not None:
         credit_data.extend(parse_credits(payload.get("credits")))
     try:
@@ -170,6 +236,8 @@ def get_movie(external_id, *, language, credit_data=None, company_data=None, inc
         }
         if include_images:
             card_fields.update(_media_image_fields(f"movie/{external_id}", payload))
+        if include_videos:
+            card_fields.update(appended_video_fields(payload, path, external_id))
         return card_fields, _translation_fields(payload, title)
     except (InvalidOperation, KeyError, TypeError, ValueError) as error:
         raise TMDBSearchError(_("TMDB вернул неполные данные фильма.")) from error
@@ -492,11 +560,16 @@ def get_episode_images(show_id, season_number, number, *, episode_id):
     return episode_still_paths(images, episode_id)
 
 
-def get_episode(show_id, season_number, number, *, language, include_images=False):
+def get_episode(
+    show_id, season_number, number, *, language, include_images=False, include_videos=False, original_language="",
+):
     params = {"language": TMDB_LANGUAGES[language], "append_to_response": "external_ids"}
     if include_images:
         params["append_to_response"] += ",images"
         params["include_image_language"] = ",".join([*TMDB_LANGUAGES, "null"])
+    if include_videos:
+        params["append_to_response"] += ",videos"
+        params.update(video_language_params(original_language))
     payload = _get_json(f"tv/{show_id}/season/{season_number}/episode/{number}", params)
     try:
         external_id = payload["id"]
@@ -522,6 +595,8 @@ def get_episode(show_id, season_number, number, *, language, include_images=Fals
                 # Метаданные можно сохранить, даже если подзапрос галереи не удался.
                 # Metadata can still be saved if the gallery subrequest failed.
                 pass
+        if include_videos and (records := video_records(payload.get("videos"), external_id)) is not None:
+            fields["video_records"] = records
         return external_id, fields, {"title": payload.get("name") or "", "overview": payload.get("overview") or ""}
     except (InvalidOperation, KeyError, TypeError, ValueError) as error:
         raise TMDBSearchError(_("TMDB вернул некорректные данные эпизодов.")) from error

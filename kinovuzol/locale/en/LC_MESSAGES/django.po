@@ -2792,3 +2792,43 @@ msgstr "Enlarge still %(number)s"
 
 msgid "Обновить кадры всех эпизодов сезона"
 msgstr "Refresh stills for all episodes in the season"
+
+msgid "Трейлер"
+msgstr "Trailer"
+
+msgid "Тизер"
+msgstr "Teaser"
+
+msgid "Фрагмент"
+msgstr "Clip"
+
+msgid "За кадром"
+msgstr "Behind the scenes"
+
+msgid "Короткометражный материал"
+msgstr "Featurette"
+
+msgid "Неудачные дубли"
+msgstr "Bloopers"
+
+msgid "Вступительные титры"
+msgstr "Opening credits"
+
+msgid "Ролик"
+msgstr "Video"
+
+msgid "Ролики"
+msgstr "Videos"
+
+msgid "Ролики и кадры эпизода"
+msgstr "Episode videos and stills"
+
+msgid "Открыть на видеоплатформе"
+msgstr "Open on the video platform"
+
+#, python-format
+msgid "Воспроизвести «%(title)s»"
+msgstr "Play “%(title)s”"
+
+msgid "TMDB вернул некорректные данные роликов."
+msgstr "TMDB returned invalid video data."

@@ -17,7 +17,7 @@ from django.views.decorators.http import require_http_methods
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
-from catalog.episode_import import refresh_episode_gallery
+from catalog.episode_import import load_episode_videos, refresh_episode_gallery
 from catalog.franchises import franchise_local_items
 from catalog.imdb_ids import normalize_imdb_id
 from catalog.imdb_seasons import season_imdb_averages
@@ -49,6 +49,7 @@ from .filmography_open import IMPORTABLE_WORKS
 from .movie_collections import collection_groups
 from .languages import LANGUAGES
 from .media_recommendations import media_recommendations, open_recommendation
+from .media_videos import gallery_videos
 from .torrent_links import TorrentLinkForm
 
 
@@ -479,7 +480,7 @@ def episode_source_links(episode, imdb_ids):
     return links
 
 
-def season_episodes(season, user, settings, language):
+def season_episodes(season, user, settings, language, *, video_language):
     episodes = list(Episode.objects.filter(season=season).order_by("number").prefetch_related(
         "provider_cards__translations", "item__jellyfin_cards",
     ).select_related("item__trakt_card", "item__imdb_card"))
@@ -497,10 +498,13 @@ def season_episodes(season, user, settings, language):
     progress = catalog_progress(user, item_ids, settings)
     by_provider = {}
     local_rows = []
+    show_card = tmdb_provider_card(season.show)
+    original_language = show_card.original_language if show_card else ""
     for episode in episodes:
         jellyfin_card = min(episode.item.jellyfin_cards.all(), key=lambda card: card.pk, default=None)
         number_label = str(episode)
         trakt = getattr(episode.item, "trakt_card", None)
+        tmdb_card = next((card for card in cards_by_episode[episode.pk] if card.provider == MetadataProvider.TMDB), None)
         shared = {
             "number_label": number_label,
             "item_id": episode.pk,
@@ -510,14 +514,9 @@ def season_episodes(season, user, settings, language):
             "imdb_rating": next((
                 imdb_ratings[imdb_id].average_rating for imdb_id in imdb_ids[episode.pk] if imdb_id in imdb_ratings
             ), None),
-            "tmdb_rating": next((
-                card.vote_average for card in cards_by_episode[episode.pk]
-                if card.provider == MetadataProvider.TMDB and card.vote_average
-            ), None),
-            "gallery_still_paths": next((
-                card.gallery_still_paths for card in cards_by_episode[episode.pk]
-                if card.provider == MetadataProvider.TMDB
-            ), None),
+            "tmdb_rating": (tmdb_card.vote_average or None) if tmdb_card else None,
+            "gallery_still_paths": tmdb_card.gallery_still_paths if tmdb_card else None,
+            "videos": gallery_videos(tmdb_card.video_records, video_language, original_language) if tmdb_card else [],
             "detail_url": reverse("client_episode_detail", args=[episode.pk], query={"from_season": "1"}),
             "viewing": summaries[episode.pk],
             "watch_progress": progress.get(episode.pk),
@@ -689,22 +688,28 @@ def episode_detail(request, episode_id):
     return render_media_detail(request, episode, is_episode=True)
 
 
-def episode_gallery_source(episode):
-    card = next((card for card in episode.provider_cards.all() if card.provider == MetadataProvider.TMDB), None)
-    show_card = next((card for card in episode.season.show.provider_cards.all()
-                      if card.provider == MetadataProvider.TMDB), None)
-    return card, show_card
+def tmdb_provider_card(media):
+    return next((card for card in media.provider_cards.all() if card.provider == MetadataProvider.TMDB), None)
 
 
 def load_episode_gallery(request, episode):
-    card, show_card = episode_gallery_source(episode)
+    card, show_card = tmdb_provider_card(episode), tmdb_provider_card(episode.season.show)
     if not card or not show_card:
         raise Http404
     try:
         paths = refresh_episode_gallery(card, show_card, only_missing=True)
     except (ValueError, TMDBSearchError):
+        paths = card.gallery_still_paths
+    try:
+        records = load_episode_videos(card, show_card)
+    except (ValueError, TMDBSearchError):
+        records = card.video_records
+    if paths is None and records is None:
         return HttpResponse(status=503)
-    return render(request, "client/episode_gallery.html", {"episode_gallery_paths": paths})
+    return render(request, "client/episode_gallery.html", {
+        "episode_gallery_paths": paths,
+        "episode_videos": gallery_videos(records, request.LANGUAGE_CODE, show_card.original_language),
+    })
 
 
 def media_detail_url(route, media_id, filmography_url=""):
@@ -1010,7 +1015,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     local_episodes = []
     if is_season:
         sources, imdb_ids = season_sources(media, settings, language), ()
-        episode_groups, local_episodes = season_episodes(media, request.user, settings, language)
+        episode_groups, local_episodes = season_episodes(media, request.user, settings, language, video_language=request.LANGUAGE_CODE)
         for code, episodes in episode_groups.items():
             _label, values = sources.setdefault(code, (MetadataProvider(code).label, {}))
             values["episodes"] = episodes
@@ -1313,8 +1318,13 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     is_fragment = (
         request.method == "GET" and request.headers.get("X-Media-Detail-Fragment") == "1"
     )
-    gallery_card, gallery_show = episode_gallery_source(media) if is_episode else (None, None)
-    gallery_paths = gallery_card.gallery_still_paths if gallery_card else None
+    tmdb_card = tmdb_provider_card(media)
+    video_owner = media.season.show if is_episode else media.show if is_season else media
+    original_card = tmdb_provider_card(video_owner) if video_owner is not media else tmdb_card
+    media_videos = gallery_videos(
+        tmdb_card.video_records, request.LANGUAGE_CODE, original_card.original_language if original_card else "",
+    ) if tmdb_card else []
+    gallery_paths = tmdb_card.gallery_still_paths if is_episode and tmdb_card else None
     torrent_links = list(media.item.torrent_links.all())
     template = "client/movie_detail.html" if is_fragment else "client/home.html"
     response = render(request, template, {
@@ -1326,7 +1336,12 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "series_detail": is_series,
         "episode_detail": is_episode,
         "episode_gallery_paths": gallery_paths,
-        "episode_gallery_load": bool(gallery_card and gallery_show and gallery_paths is None and not pending),
+        "episode_gallery_load": bool(
+            is_episode and tmdb_card and original_card and not pending
+            and (gallery_paths is None or tmdb_card.video_records is None)
+        ),
+        "episode_videos": media_videos if is_episode else [],
+        "media_videos": media_videos if not is_episode else [],
         "episode_number_label": str(media) if is_episode and heading else "",
         "episode_breadcrumbs": [
             {"label": str(media.season.show), "url": reverse("client_series_detail", args=[media.season.show_id])},

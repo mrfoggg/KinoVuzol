@@ -20,9 +20,8 @@
     <script src="{% static 'client/movie_providers.js' %}?v=6" defer></script>
     <script src="{% static 'client/media_comment.js' %}?v=4" defer></script>
     <script src="{% static 'client/movie_background_gallery.js' %}?v=2" defer></script>
-    {% if episode_detail or season_detail %}
-      <script src="{% static 'client/episode_gallery.js' %}?v=3" defer></script>
-    {% endif %}
+    <script src="{% static 'client/episode_gallery.js' %}?v=4" defer></script>
+    <script src="{% static 'client/video_gallery.js' %}" defer></script>
     <script src="{% static 'client/movie_credit_scroll.js' %}?v=3" defer></script>
     <script src="{% static 'client/movie_viewing_history.js' %}?v=4" defer></script>
   {% endif %}
@@ -225,6 +224,9 @@
       {% endif %}
       {% if movie_detail or person_detail or company_detail or is_movies or is_seasons or is_mixed_catalog %}
         {% include "client/image_preview_dialog.html" %}
+      {% endif %}
+      {% if movie_detail %}
+        {% include "client/video_gallery_dialog.html" %}
       {% endif %}
     </main>
   </div>

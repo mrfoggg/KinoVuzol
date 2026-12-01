@@ -513,6 +513,8 @@ class TVShowProviderMetadata(models.Model):
     )
     vote_count = models.PositiveIntegerField(_("Голоса TMDB"), null=True, blank=True)
 
+    video_records = models.JSONField(null=True, editable=False)
+
     class Meta:
         verbose_name = _("Карточка провайдера")
         verbose_name_plural = _("Карточки провайдеров")
@@ -575,6 +577,8 @@ class SeasonProviderMetadata(models.Model):
     landscape_images = models.JSONField(_("Горизонтальные изображения"), default=list, blank=True)
     excluded_landscape_urls = models.JSONField(default=list, blank=True, editable=False)
 
+    video_records = models.JSONField(null=True, editable=False)
+
     class Meta:
         verbose_name = _("Карточка провайдера")
         verbose_name_plural = _("Карточки провайдеров")
@@ -633,6 +637,8 @@ class EpisodeProviderMetadata(models.Model):
     # NULL — галерею ещё не запрашивали, пустой список — TMDB не вернул кадров.
     # NULL means the gallery has not been requested, an empty list means TMDB returned no stills.
     gallery_still_paths = models.JSONField(null=True, editable=False)
+
+    video_records = models.JSONField(null=True, editable=False)
 
     class Meta:
         verbose_name = _("Карточка провайдера")
@@ -714,6 +720,8 @@ class MovieProviderMetadata(models.Model):
         _("Рейтинг TMDB из 10"), max_digits=4, decimal_places=2, null=True, blank=True
     )
     vote_count = models.PositiveIntegerField(_("Голоса TMDB"), null=True, blank=True)
+
+    video_records = models.JSONField(null=True, editable=False)
 
     class Meta:
         verbose_name = _("Карточка провайдера")

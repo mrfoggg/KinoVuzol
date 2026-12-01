@@ -7,7 +7,7 @@ from kinovuzol.languages import TMDB_LANGUAGES
 
 from .landscape_images import keep_image_preferences
 from .models import MediaItem, MediaKind, MetadataProvider, Season, SeasonProviderMetadata, TVShow, TVShowProviderMetadata
-from .tmdb import TMDBSearchError, get_season_posters, get_tv_seasons
+from .tmdb import TMDBSearchError, get_media_videos, get_season_posters, get_tv_seasons
 from .tvdb import TVDBError, get_aired_season, get_aired_seasons
 
 
@@ -16,6 +16,16 @@ logger = logging.getLogger(__name__)
 
 class TVDBSeasonMatchError(TVDBError):
     pass
+
+
+def tmdb_season_assets(show_card, external_id, number):
+    show_id = int(show_card.external_id)
+    return {
+        "poster_images": get_season_posters(show_id, number),
+        "video_records": get_media_videos(
+            f"tv/{show_id}/season/{number}", external_id, original_language=show_card.original_language,
+        ),
+    }
 
 
 def import_tmdb_seasons(show_card, *, language, number=None):
@@ -34,7 +44,7 @@ def import_tmdb_seasons(show_card, *, language, number=None):
     seasons = {
         external_id: (
             season_number,
-            {**fields, "poster_images": get_season_posters(int(show_card.external_id), season_number)},
+            {**fields, **tmdb_season_assets(show_card, external_id, season_number)},
             {code: snapshot[external_id][2] for code, snapshot in snapshots.items()},
         )
         for external_id, (season_number, fields, _translation) in primary.items()
@@ -73,7 +83,7 @@ def refresh_tmdb_season(card, show_card, *, language):
         raise TMDBSearchError(conflict_message)
     fields = {
         **entries[language][1],
-        "poster_images": get_season_posters(int(show_card.external_id), number),
+        **tmdb_season_assets(show_card, external_id, number),
     }
     translations = {code: entry[2] for code, entry in entries.items()}
     _refresh_season(card, show_card, number, fields, translations, TMDBSearchError, conflict_message)
