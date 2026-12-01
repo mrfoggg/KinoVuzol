@@ -5,7 +5,7 @@
     <option value="abandon">{% translate "Бросил смотреть" %}</option>
   {% endif %}
   {% if viewing.can_mark_watched %}
-    <option value="complete">{% if viewing.mark_caught_up %}{% translate "Просмотрены все доступные эпизоды" %}{% else %}{% translate "Просмотрено" %}{% endif %}</option>
+    <option value="complete">{% translate "Просмотрено" %}</option>
   {% endif %}
 {% else %}
   {% if viewing.can_rewatch %}
@@ -21,9 +21,9 @@
     {% if viewing.can_abandon and viewing.status_code != "abandoned" %}
       <option value="abandon">{% translate "Бросил смотреть" %}</option>
     {% endif %}
-    {% if viewing.can_mark_watched %}
-      <option value="complete">{% if viewing.mark_caught_up %}{% translate "Просмотрены все доступные эпизоды" %}{% else %}{% translate "Просмотрено" %}{% endif %}</option>
-    {% endif %}
+  {% endif %}
+  {% if viewing.can_mark_watched %}
+    <option value="complete">{% translate "Просмотрено" %}</option>
   {% endif %}
   {% if viewing.cancelled %}
     <option value="resume">{% if viewing.cancelled.is_rewatch or viewing.rewatch_status_code == "rew_cancel" %}{% translate "Пересматриваю" %}{% else %}{% translate "В процессе" %}{% endif %}</option>

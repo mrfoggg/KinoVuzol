@@ -2527,8 +2527,8 @@ msgstr "You can start a rewatch after the first viewing."
 msgid "Сейчас нельзя отметить просмотр вручную."
 msgstr "You cannot mark this as watched manually right now."
 
-msgid "Эта дата будет записана для всех доступных эпизодов, которые ещё не отмечены просмотренными."
-msgstr "This date will be recorded for every available episode that has not yet been marked as watched."
+msgid "Выбранная дата сохранится для этого просмотра, а также для сезонов и вышедших эпизодов, которые вы отмечаете просмотренными."
+msgstr "The selected date will be saved for this viewing and for any seasons and released episodes you are marking as watched."
 
 msgid "Изменить статус пересмотра"
 msgstr "Edit rewatch status"

@@ -5,6 +5,6 @@
     <input type="date" name="watched_on" max="{% timezone "Europe/Kyiv" %}{% now 'Y-m-d' %}{% endtimezone %}" class="{{ input_class }}">
   </label>
   {% if viewing.is_container %}
-    <p class="mt-1 text-xs">{% translate "Эта дата будет записана для всех доступных эпизодов, которые ещё не отмечены просмотренными." %}</p>
+    <p class="mt-1 text-xs">{% translate "Выбранная дата сохранится для этого просмотра, а также для сезонов и вышедших эпизодов, которые вы отмечаете просмотренными." %}</p>
   {% endif %}
 </div>

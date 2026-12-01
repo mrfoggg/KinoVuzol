@@ -1002,6 +1002,7 @@ class ViewingAttempt(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     item = models.ForeignKey(MediaItem, on_delete=models.CASCADE, related_name="viewing_attempts")
     trakt_history_id = models.PositiveBigIntegerField(null=True)
+    manually_completed = models.BooleanField(default=False)
     parent = models.ForeignKey("self", null=True, on_delete=models.SET_NULL, related_name="parts")
     result = models.CharField(max_length=12, choices=Result.choices, default=Result.ACTIVE)
     is_rewatch = models.BooleanField(_("Повторный просмотр"), null=True, default=None)
