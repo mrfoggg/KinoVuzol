@@ -325,6 +325,17 @@ form[data-role-options] .select2-container {
   }
 }
 
+[data-episode-gallery-rail] {
+  @apply cursor-grab select-none;
+  scrollbar-width: none;
+}
+
+[data-episode-gallery-dragging],
+[data-episode-gallery-dragging] button {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
 [data-credit-viewport] {
   @apply select-none;
 }
