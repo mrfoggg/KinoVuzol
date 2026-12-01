@@ -40,7 +40,7 @@ from integrations.models import jellyfin_item_url
 from .catalog_progress import catalog_progress
 from .comments import MediaCommentForm, public_comments
 from .image_urls import preview_image
-from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries, visible_seasons
+from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries, local_media_titles, visible_seasons
 from .media_lists import list_controls
 from .filmography_open import IMPORTABLE_WORKS
 from .movie_collections import collection_groups
@@ -807,12 +807,18 @@ def media_group_links(media, language, *, is_series):
             )
         ]
         local = franchise_local_items([member for franchise in franchises for member in franchise.members])
+        titles = {
+            kind: local_media_titles(model, (item_id for (member_kind, _), item_id in local.items()
+                                             if member_kind == kind), language)
+            for kind, model in (("movie", Movie), ("show", TVShow))
+        }
         for franchise in franchises:
             members = []
             for member in franchise.members:
                 item_id = local.get((member["kind"], member["id"]))
                 members.append({
                     **member,
+                    "title": titles[member["kind"]].get(item_id) or member["title"],
                     "detail_url": reverse(IMPORTABLE_WORKS[member["kind"]][2], args=[item_id]) if item_id else "",
                 })
             franchise_links.append({

@@ -17,7 +17,7 @@ from redis.exceptions import RedisError
 
 
 from catalog.models import JellyfinCard, Episode, IMDbRating, MediaListEntry, MetacriticRating, MetadataProvider, Movie, Season, SiteSettings, TVShow, UserRating, ViewingAttempt, ViewingStatus
-from catalog.models import CommentPreference, SeasonProviderTranslation
+from catalog.models import CommentPreference, SeasonProviderTranslation, media_title
 from catalog.imdb_seasons import season_imdb_averages
 from catalog.production_countries import country_names, normalize_country
 from catalog.tmdb_seasons import season_tmdb_ratings
@@ -393,6 +393,13 @@ def episodes_catalog(request, company_filter, person_filter, *, include_viewing,
 
 def catalog_letter(value):
     return next((character.upper() for character in value if character.isalnum()), "#")
+
+
+def local_media_titles(model, item_ids, language):
+    items = model.objects.filter(pk__in=set(item_ids)).select_related(
+        "item__imdb_card", "item__trakt_card",
+    ).prefetch_related("provider_cards__translations", "item__jellyfin_cards")
+    return {item.pk: media_title(item, language=language, fallback="") for item in items}
 
 
 def media_group_navigation(groups):

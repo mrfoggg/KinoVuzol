@@ -15,10 +15,10 @@ from redis.exceptions import RedisError
 
 from catalog.franchises import franchise_local_items
 from catalog.import_notifications import page_refresh_pending, track_import
-from catalog.models import CompanyCredit, MediaFranchise, MediaKind, MetadataProvider, SiteSettings
+from catalog.models import CompanyCredit, MediaFranchise, MediaKind, MetadataProvider, Movie, SiteSettings, TVShow
 from catalog.tasks import refresh_franchises
 
-from .client import media_group_navigation
+from .client import local_media_titles, media_group_navigation
 from .filmography_open import IMPORTABLE_WORKS, can_import_filmography_work, open_local_work
 
 
@@ -29,6 +29,11 @@ def franchise_groups(request):
     ])
     movie_ids = [item_id for (kind, _), item_id in local.items() if kind == "movie"]
     show_ids = [item_id for (kind, _), item_id in local.items() if kind == "show"]
+    language = (SiteSettings.get_solo().default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
+    titles = {
+        "movie": local_media_titles(Movie, movie_ids, language),
+        "show": local_media_titles(TVShow, show_ids, language),
+    }
     companies_by_work = defaultdict(dict)
     credits = CompanyCredit.objects.filter(
         Q(movie_card__movie_id__in=movie_ids) | Q(show_card__show_id__in=show_ids)
@@ -52,6 +57,7 @@ def franchise_groups(request):
             companies.update(companies_by_work.get((kind, item_id), {}))
             movies.append({
                 **member, "can_open": can_open[kind],
+                "title": titles[kind].get(item_id) or member["title"],
                 "kind_label": MediaKind.MOVIE.label if kind == "movie" else MediaKind.TV_SHOW.label,
                 "detail_url": reverse(IMPORTABLE_WORKS[kind][2], args=[item_id], query={"from_franchise": url}) if item_id else "",
             })

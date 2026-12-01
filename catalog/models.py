@@ -368,11 +368,11 @@ class SeriesProviderPreference(models.Model):
         ]
 
 
-def media_title(media):
+def media_title(media, *, language=None, fallback=None):
     if media._state.adding:
         return str(media._meta.verbose_name)
 
-    language = get_language()
+    language = language or get_language()
     original_title = ""
     fallback_title = ""
     for card in media.provider_cards.all():
@@ -389,7 +389,8 @@ def media_title(media):
         return imdb_card.localized_title(language)
     trakt = getattr(media.item, "trakt_card", None)
     jellyfin_card = next(iter(media.item.jellyfin_cards.all()), None)
-    return jellyfin_card.title if jellyfin_card else trakt.title if trakt else f"{media._meta.verbose_name} ({media.pk})"
+    title = (jellyfin_card.title if jellyfin_card else "") or (trakt.title if trakt else "")
+    return title or (fallback if fallback is not None else f"{media._meta.verbose_name} ({media.pk})")
 
 
 class Season(models.Model):

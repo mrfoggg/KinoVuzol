@@ -11,10 +11,10 @@ from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
 from catalog.import_notifications import page_refresh_pending, track_import
-from catalog.models import FilmographyWork, MetadataProvider, MovieCollection, MovieProviderMetadata, SiteSettings
+from catalog.models import FilmographyWork, MetadataProvider, Movie, MovieCollection, MovieProviderMetadata, SiteSettings
 from catalog.tasks import refresh_existing_movie_collections, scan_movie_collections
 
-from .client import media_group_navigation
+from .client import local_media_titles, media_group_navigation
 from .filmography_open import can_import_filmography_work, open_local_work
 
 
@@ -51,11 +51,13 @@ def collection_groups(language, *, collection_id=None):
             "parts": parts,
         })
     local_movies = dict(cards.filter(external_id__in=members).values_list("external_id", "movie_id"))
+    titles = local_media_titles(Movie, local_movies.values(), language)
     url = reverse("client_movie_collections")
     for group in groups:
         group["movies"] = [
             {
                 **part, "id": external_id,
+                "title": titles.get(local_movies.get(external_id)) or part["title"],
                 "detail_url": reverse("client_movie_detail", args=[local_movies[external_id]], query={"from_collection": url})
                 if external_id in local_movies else "",
             }
