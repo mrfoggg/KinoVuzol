@@ -11,7 +11,7 @@ from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
 from .company_refresh import refresh_company_provider
-from .episode_import import import_tmdb_episodes, import_tvdb_episodes, refresh_episode, refresh_episode_gallery
+from .episode_import import import_tmdb_episodes, import_tvdb_episodes, refresh_episode, refresh_episode_gallery, refresh_episode_videos
 from kinovuzol.languages import TMDB_LANGUAGES
 
 from .filmography import (
@@ -381,6 +381,7 @@ def refresh_tmdb_episode_gallery(self, card_id, language):
     ).first()
     if show_card:
         run_import(self, language, refresh_episode_gallery, card, show_card)
+        run_import(self, language, refresh_episode_videos, card, show_card)
 
 
 @shared_task

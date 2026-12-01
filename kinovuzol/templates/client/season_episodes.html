@@ -8,7 +8,7 @@
             class="text-sm font-medium text-mint">{{ option.label }}</span>
     {% endfor %}
     {% if can_refresh_galleries %}
-      {% translate "Обновить кадры всех эпизодов сезона" as refresh_gallery_label %}
+      {% translate "Обновить кадры и ролики всех эпизодов сезона" as refresh_gallery_label %}
       <button type="submit" name="action" value="refresh_episode_galleries" data-page-refresh
               {% if refresh_pending %}disabled aria-busy="true"{% endif %}
               aria-label="{{ refresh_gallery_label }}" title="{{ refresh_gallery_label }}"

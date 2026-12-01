@@ -107,8 +107,8 @@ def refresh_episode_gallery(card, show_card, *, only_missing=False):
     return save_episode_gallery_data(card, show_card, "gallery_still_paths", paths)
 
 
-def load_episode_videos(card, show_card):
-    if card.video_records is not None:
+def refresh_episode_videos(card, show_card, *, only_missing=False):
+    if only_missing and card.video_records is not None:
         return card.video_records
 
     episode = card.episode

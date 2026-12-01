@@ -17,7 +17,7 @@ from django.views.decorators.http import require_http_methods
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
-from catalog.episode_import import load_episode_videos, refresh_episode_gallery
+from catalog.episode_import import refresh_episode_gallery, refresh_episode_videos
 from catalog.franchises import franchise_local_items
 from catalog.imdb_ids import normalize_imdb_id
 from catalog.imdb_seasons import season_imdb_averages
@@ -701,7 +701,7 @@ def load_episode_gallery(request, episode):
     except (ValueError, TMDBSearchError):
         paths = card.gallery_still_paths
     try:
-        records = load_episode_videos(card, show_card)
+        records = refresh_episode_videos(card, show_card, only_missing=True)
     except (ValueError, TMDBSearchError):
         records = card.video_records
     if paths is None and records is None:
