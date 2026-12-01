@@ -21,6 +21,11 @@
            min="1" max="{{ recent_season_interval_max|unlocalize }}" aria-describedby="season-interval-help"
            value="{{ recent_episode_preference.season_interval_minutes|default_if_none:''|unlocalize }}"
            class="w-24 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+    <input type="hidden" name="hide_watched_episodes" value="0">
+    <label class="flex items-center gap-2 text-sm">
+      <input type="checkbox" name="hide_watched_episodes" value="1"{% if recent_episode_preference is None or recent_episode_preference.hide_watched_episodes %} checked{% endif %}>
+      {% translate "Скрывать просмотренные эпизоды" %}
+    </label>
     <button name="action" value="save_recent_episode_date" class="rounded-lg border border-edge px-3 py-2 text-sm hover:border-mint">
       {% translate "Сохранить" %}
     </button>

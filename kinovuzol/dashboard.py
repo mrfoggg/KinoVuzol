@@ -254,8 +254,10 @@ def dashboard(request):
         episodes_added_as_seasons(
             recent_season_ids, recent_date_source, settings.tv_provider_priority, interval_minutes=interval,
         )
-        if collapse else ()
+        if collapse else set()
     )
+    if preference is None or preference.hide_watched_episodes:
+        hidden_episode_ids.update(completed)
     recent_episode_ids = recent_ids_by_source(episodes, recent_date_source, exclude=hidden_episode_ids)
     groups = [
         (_("Фильмы"), [

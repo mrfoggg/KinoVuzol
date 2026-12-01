@@ -660,6 +660,7 @@ def home(request):
             choice = request.POST.get("recent_episode_date")
             collapse_choices = {"": None, "1": True, "0": False}
             collapse = request.POST.get("collapse_season_episodes", "")
+            hide_watched = request.POST.get("hide_watched_episodes", "1") == "1"
             interval_field = forms.IntegerField(required=False, min_value=1, max_value=RECENT_SEASON_INTERVAL_MAX)
             try:
                 interval = interval_field.clean(request.POST.get("season_interval_minutes"))
@@ -668,12 +669,13 @@ def home(request):
                 return redirect(f"{reverse('client_settings')}#recent-episode-preferences")
             if choice not in {"", *RecentEpisodeDate.values} or collapse not in collapse_choices:
                 messages.error(request, _("Выберите источник даты добавления."))
-            elif choice == "" and collapse == "" and interval is None:
+            elif choice == "" and collapse == "" and interval is None and hide_watched:
                 RecentEpisodePreference.objects.filter(user=request.user).delete()
             else:
                 RecentEpisodePreference.objects.update_or_create(user=request.user, defaults={
                     "date_source": choice, "collapse_season_episodes": collapse_choices[collapse],
                     "season_interval_minutes": interval,
+                    "hide_watched_episodes": hide_watched,
                 })
             return redirect(f"{reverse('client_settings')}#recent-episode-preferences")
         if request.POST.get("action") == "save_comment_preferences":
