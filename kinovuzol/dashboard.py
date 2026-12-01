@@ -1,5 +1,6 @@
 from collections import defaultdict
 from datetime import timedelta
+from itertools import islice
 from urllib.parse import quote
 
 from django.contrib.auth.decorators import login_required
@@ -109,6 +110,15 @@ def recent_ids_by_source(kind, date_source, *, exclude=()):
     return list(items_with_addition_date(items, date_source).order_by(
         "-addition_date", "-pk",
     ).values_list("pk", flat=True)[:RAIL_LIMIT])
+
+
+def recent_unwatched_season_ids(user, date_source):
+    seasons = items_with_addition_date(MediaItem.objects.filter(kind=MediaKind.SEASON), date_source)
+    ordered_ids = seasons.order_by("-addition_date", "-pk").values_list("pk", flat=True)
+    return list(islice((
+        pk for pk in ordered_ids.iterator(chunk_size=RAIL_LIMIT)
+        if viewing_state(user, Season(pk=pk), summary=False) != ViewingStatus.COMPLETE
+    ), RAIL_LIMIT))
 
 
 def episodes_added_as_seasons(season_ids, date_source, priority, *, interval_minutes=RECENT_SEASON_INTERVAL_DEFAULT):
@@ -248,7 +258,11 @@ def dashboard(request):
     collapse = preference.collapse_season_episodes if preference else None
     if collapse is None:
         collapse = settings.collapse_recent_season_episodes
-    recent_season_ids = recent_ids_by_source(seasons, recent_date_source)
+    hide_watched_seasons = preference is None or preference.hide_watched_seasons
+    recent_season_ids = (
+        recent_unwatched_season_ids(request.user, recent_date_source)
+        if hide_watched_seasons else recent_ids_by_source(seasons, recent_date_source)
+    )
     interval = (preference.season_interval_minutes if preference else None) or settings.recent_season_interval_minutes
     hidden_episode_ids = (
         episodes_added_as_seasons(
@@ -306,6 +320,7 @@ def dashboard(request):
         "section": "client_home", "section_title": _("Главная"), "dashboard_groups": rendered_groups,
         "recent_date_label": dict(RecentEpisodeDate.choices).get(recent_date_source),
         "recent_movie_hide_watched": hide_watched_movies,
+        "recent_season_hide_watched": hide_watched_seasons,
         "recent_episode_hide_watched": hide_watched,
         "recent_episode_collapse_interval": interval if collapse else None,
     })

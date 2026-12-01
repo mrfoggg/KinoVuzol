@@ -12,6 +12,11 @@
               {{ recent_date_label }}
               {% if recent_movie_hide_watched %} · {% translate "Скрывать просмотренные фильмы" %}{% endif %}
             </p>
+          {% elif shelf.key == "recent-seasons" %}
+            <p class="text-sm text-muted">
+              {{ recent_date_label }}
+              {% if recent_season_hide_watched %} · {% translate "Скрывать просмотренные сезоны" %}{% endif %}
+            </p>
           {% elif shelf.key == "recent-episodes" %}
             <p class="text-sm text-muted">
               {{ recent_date_label }}

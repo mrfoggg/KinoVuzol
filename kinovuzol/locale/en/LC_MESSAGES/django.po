@@ -2936,3 +2936,6 @@ msgstr "Collapse full seasons added within %(minutes)s min"
 
 msgid "Скрывать просмотренные фильмы"
 msgstr "Hide watched movies"
+
+msgid "Скрывать просмотренные сезоны"
+msgstr "Hide watched seasons"
