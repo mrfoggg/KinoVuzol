@@ -101,8 +101,8 @@ def recent_ids(kind):
     return sorted(dates, key=lambda item_id: (dates[item_id], item_id), reverse=True)[:RAIL_LIMIT]
 
 
-def recent_episode_ids(date_source):
-    episodes = MediaItem.objects.filter(kind=MediaKind.EPISODE)
+def recent_ids_by_source(kind, date_source):
+    items = MediaItem.objects.filter(kind=kind)
     date_field = {
         RecentEpisodeDate.JELLYFIN_LINK: "added_at",
         RecentEpisodeDate.JELLYFIN: "jellyfin_created_at",
@@ -112,9 +112,9 @@ def recent_episode_ids(date_source):
         jellyfin_date = JellyfinCard.objects.filter(
             item_id=OuterRef("pk"), **{f"{date_field}__isnull": False},
         ).order_by(f"-{date_field}").values(date_field)[:1]
-        episodes = episodes.alias(sort_date=Subquery(jellyfin_date))
+        items = items.alias(sort_date=Subquery(jellyfin_date))
         date_column = "sort_date"
-    return list(episodes.filter(**{f"{date_column}__isnull": False}).order_by(
+    return list(items.filter(**{f"{date_column}__isnull": False}).order_by(
         f"-{date_column}", "-pk",
     ).values_list("pk", flat=True)[:RAIL_LIMIT])
 
@@ -218,18 +218,18 @@ def dashboard(request):
         partial, completed, season_activity, settings.tv_provider_priority, cancelled_scope=cancelled_scope,
     )
     movies, shows, seasons, episodes = MediaKind.MOVIE, MediaKind.TV_SHOW, MediaKind.SEASON, MediaKind.EPISODE
-    episode_date_source = RecentEpisodePreference.objects.filter(user=request.user).values_list(
+    recent_date_source = RecentEpisodePreference.objects.filter(user=request.user).values_list(
         "date_source", flat=True,
     ).first() or settings.recent_episode_date
     groups = [
         (_("Фильмы"), [
             ("resume-movies", _("Продолжить просмотр"), movies, resumed[movies], True),
-            ("recent-movies", _("Недавно добавленные фильмы"), movies, recent_ids(movies), False),
+            ("recent-movies", _("Недавно добавленные фильмы"), movies, recent_ids_by_source(movies, recent_date_source), False),
         ]),
         (_("Сериалы"), [
             ("resume-episodes", _("Продолжить просмотр"), episodes, resumed[episodes], True),
             ("next-episode", _("Следующий эпизод"), episodes, next_ids, True),
-            ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_episode_ids(episode_date_source), True),
+            ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_ids_by_source(episodes, recent_date_source), True),
             ("recent-seasons", _("Недавно добавленные сезоны"), seasons, recent_ids(seasons), False),
             ("recent-series", _("Недавно добавленные сериалы"), shows, recent_ids(shows), False),
         ]),

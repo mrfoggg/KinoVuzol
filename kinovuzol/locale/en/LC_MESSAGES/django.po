@@ -2893,3 +2893,12 @@ msgstr "Use site setting"
 
 msgid "Выберите источник даты добавления эпизодов."
 msgstr "Choose a date source for recently added episodes."
+
+msgid "Недавно добавленные фильмы и эпизоды"
+msgstr "Recently added movies and episodes"
+
+msgid "Сортировка недавно добавленных фильмов и эпизодов"
+msgstr "Sort recently added movies and episodes"
+
+msgid "Выберите источник даты добавления."
+msgstr "Choose a date source."

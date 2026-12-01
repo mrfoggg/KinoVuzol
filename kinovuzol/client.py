@@ -659,7 +659,7 @@ def home(request):
             elif choice in RecentEpisodeDate.values:
                 RecentEpisodePreference.objects.update_or_create(user=request.user, defaults={"date_source": choice})
             else:
-                messages.error(request, _("Выберите источник даты добавления эпизодов."))
+                messages.error(request, _("Выберите источник даты добавления."))
             return redirect(f"{reverse('client_settings')}#recent-episode-preferences")
         if request.POST.get("action") == "save_comment_preferences":
             CommentPreference.objects.update_or_create(
