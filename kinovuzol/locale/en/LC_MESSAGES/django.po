@@ -2782,3 +2782,10 @@ msgstr "No movies or TV shows from loaded franchises are in the catalog yet."
 
 msgid "TheTVDB вернул некорректные данные франшизы."
 msgstr "TheTVDB returned invalid franchise data."
+
+msgid "Кадры эпизода"
+msgstr "Episode stills"
+
+#, python-format
+msgid "Увеличить кадр %(number)s"
+msgstr "Enlarge still %(number)s"

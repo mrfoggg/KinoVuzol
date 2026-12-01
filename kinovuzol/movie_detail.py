@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Avg, Max, Prefetch, Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve, reverse
 from django.utils import timezone
@@ -17,14 +17,16 @@ from django.views.decorators.http import require_http_methods
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
+from catalog import tmdb
 from catalog.franchises import franchise_local_items
 from catalog.imdb_ids import normalize_imdb_id
 from catalog.imdb_seasons import season_imdb_averages
 from catalog.tmdb_seasons import season_tmdb_ratings
 from catalog.import_notifications import is_full_detail_get, page_refresh_pending, track_import
 from catalog.models import (
-    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating, MediaComment, MediaFranchise, MetadataProvider, Movie, MovieProviderPreference,
-    Season, SeasonProviderMetadata, SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow, UserRating,
+    CastCredit, CompanyCredit, Episode, EpisodeProviderMetadata, EpisodeProviderPreference, IMDbRating,
+    MediaComment, MediaFranchise, MetadataProvider, Movie, MovieProviderPreference, Season, SeasonProviderMetadata,
+    SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow, UserRating,
 )
 from catalog.rating_forms import display_rating, rating_limits
 from catalog.production_countries import country_names
@@ -677,7 +679,44 @@ def episode_detail(request, episode_id):
         ),
         pk=episode_id,
     )
+    if request.method == "POST" and request.POST.get("action") == "load_episode_gallery":
+        return load_episode_gallery(request, episode)
     return render_media_detail(request, episode, is_episode=True)
+
+
+def episode_gallery_source(episode):
+    card = next((card for card in episode.provider_cards.all() if card.provider == MetadataProvider.TMDB), None)
+    show_card = next((card for card in episode.season.show.provider_cards.all()
+                      if card.provider == MetadataProvider.TMDB), None)
+    return card, show_card
+
+
+def load_episode_gallery(request, episode):
+    card, show_card = episode_gallery_source(episode)
+    if not card or not show_card:
+        raise Http404
+    paths = card.gallery_still_paths
+    if paths is None:
+        try:
+            paths = tmdb.get_episode_images(
+                int(show_card.external_id), episode.season.number, episode.number,
+                episode_id=int(card.external_id),
+            )
+        except (ValueError, tmdb.TMDBSearchError):
+            return HttpResponse(status=503)
+        # Если обновление карточки уже сохранило галерею, возвращаем его результат.
+        # If a refresh has already saved the gallery, use the result of that refresh.
+        linked = EpisodeProviderMetadata.objects.filter(
+            pk=card.pk, external_id=card.external_id,
+            episode__number=episode.number, episode__season_id=episode.season_id,
+            episode__season__number=episode.season.number,
+            episode__season__show__provider_cards__pk=show_card.pk,
+            episode__season__show__provider_cards__external_id=show_card.external_id,
+        )
+        saved = linked.filter(gallery_still_paths__isnull=True).update(gallery_still_paths=paths)
+        if not saved:
+            paths = linked.values_list("gallery_still_paths", flat=True).first()
+    return render(request, "client/episode_gallery.html", {"episode_gallery_paths": paths})
 
 
 def media_detail_url(route, media_id, filmography_url=""):
@@ -1274,6 +1313,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     is_fragment = (
         request.method == "GET" and request.headers.get("X-Media-Detail-Fragment") == "1"
     )
+    gallery_card, gallery_show = episode_gallery_source(media) if is_episode else (None, None)
+    gallery_paths = gallery_card.gallery_still_paths if gallery_card else None
     torrent_links = list(media.item.torrent_links.all())
     template = "client/movie_detail.html" if is_fragment else "client/home.html"
     response = render(request, template, {
@@ -1284,6 +1325,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "season_detail": is_season,
         "series_detail": is_series,
         "episode_detail": is_episode,
+        "episode_gallery_paths": gallery_paths,
+        "episode_gallery_load": bool(gallery_card and gallery_show and gallery_paths is None and not pending),
         "episode_number_label": str(media) if is_episode and heading else "",
         "episode_breadcrumbs": [
             {"label": str(media.season.show), "url": reverse("client_series_detail", args=[media.season.show_id])},

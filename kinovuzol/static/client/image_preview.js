@@ -89,7 +89,20 @@ if (imageDialog) {
     showImage(button);
     imageDialog.showModal();
     setOriginalSize(false);
+    if (gallery?.hasAttribute("data-episode-gallery")) preloadEpisodeFrames(frames, index);
   });
+
+  async function preloadEpisodeFrames(openedFrames, selectedIndex) {
+    // Сначала даём загрузиться выбранному кадру, затем загружаем остальные по очереди.
+    // Load the selected frame first, then fetch the remaining frames in order.
+    await largeImage.decode().catch(() => {});
+    for (let offset = 1; offset < openedFrames.length; offset++) {
+      if (!imageDialog.open || frames !== openedFrames) return;
+      const image = new Image();
+      image.src = imageUrl(openedFrames[(selectedIndex + offset) % openedFrames.length]);
+      await image.decode().catch(() => {});
+    }
+  }
 
   function selectFrame(nextIndex) {
     index = nextIndex;

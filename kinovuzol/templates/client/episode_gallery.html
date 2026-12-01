@@ -1,0 +1,21 @@
+{% load i18n %}
+{% if episode_gallery_paths %}
+  <section data-image-gallery data-episode-gallery aria-label="{% translate 'Кадры эпизода' %}" class="mt-4">
+    <ul class="flex snap-x gap-2 overflow-x-auto p-1">
+      {% for path in episode_gallery_paths %}
+        <li class="w-28 shrink-0 snap-start">
+          <button type="button" data-image-preview data-image-src="https://image.tmdb.org/t/p/original{{ path }}"
+                  data-image-name="{% translate 'Кадр эпизода' %}" aria-haspopup="dialog"
+                  aria-label="{% blocktranslate with number=forloop.counter %}Увеличить кадр {{ number }}{% endblocktranslate %}"
+                  class="relative grid aspect-video w-full cursor-zoom-in place-items-center overflow-hidden rounded-md border border-edge bg-canvas">
+            <span aria-hidden="true" class="text-lg text-muted">▧</span>
+            <img src="https://image.tmdb.org/t/p/w185{{ path }}" alt="" loading="lazy" decoding="async"
+                 class="absolute inset-0 h-full w-full object-cover">
+          </button>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% elif episode_gallery_load %}
+  <span data-episode-gallery-load hidden></span>
+{% endif %}

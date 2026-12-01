@@ -630,6 +630,9 @@ class EpisodeProviderMetadata(models.Model):
         _("Рейтинг TMDB из 10"), max_digits=4, decimal_places=2, null=True, blank=True,
     )
     still_path = models.TextField(_("Кадр эпизода"), blank=True)
+    # NULL — галерею ещё не запрашивали, пустой список — TMDB не вернул кадров.
+    # NULL means the gallery has not been requested, an empty list means TMDB returned no stills.
+    gallery_still_paths = models.JSONField(null=True, editable=False)
 
     class Meta:
         verbose_name = _("Карточка провайдера")

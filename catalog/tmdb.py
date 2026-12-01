@@ -471,11 +471,33 @@ def parse_credits(payload):
         raise TMDBSearchError(_("TMDB вернул некорректные данные титров.")) from error
 
 
-def get_episode(show_id, season_number, number, *, language):
-    payload = _get_json(
-        f"tv/{show_id}/season/{season_number}/episode/{number}",
-        {"language": TMDB_LANGUAGES[language], "append_to_response": "external_ids"},
-    )
+def episode_still_paths(images, episode_id):
+    stills = images.get("stills") if isinstance(images, dict) and images.get("id", episode_id) == episode_id else None
+    if not isinstance(stills, list):
+        raise TMDBSearchError(_("TMDB вернул некорректные данные эпизодов."))
+
+    paths = {}
+    for still in stills:
+        path = still.get("file_path") if isinstance(still, dict) else None
+        if not isinstance(path, str) or not re.fullmatch(r"/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+", path):
+            raise TMDBSearchError(_("TMDB вернул некорректные данные эпизодов."))
+        paths[path] = None
+    return list(paths)
+
+
+def get_episode_images(show_id, season_number, number, *, episode_id):
+    images = _get_json(f"tv/{show_id}/season/{season_number}/episode/{number}/images", {})
+    if not isinstance(images, dict) or images.get("id") != episode_id:
+        raise TMDBSearchError(_("TMDB вернул некорректные данные эпизодов."))
+    return episode_still_paths(images, episode_id)
+
+
+def get_episode(show_id, season_number, number, *, language, include_images=False):
+    params = {"language": TMDB_LANGUAGES[language], "append_to_response": "external_ids"}
+    if include_images:
+        params["append_to_response"] += ",images"
+        params["include_image_language"] = ",".join([*TMDB_LANGUAGES, "null"])
+    payload = _get_json(f"tv/{show_id}/season/{season_number}/episode/{number}", params)
     try:
         external_id = payload["id"]
         runtime = payload.get("runtime")
@@ -486,13 +508,21 @@ def get_episode(show_id, season_number, number, *, language):
         ):
             raise ValueError
         aired = payload.get("air_date")
-        return external_id, {
+        fields = {
             "imdb_id": normalize_imdb_id((payload.get("external_ids") or {}).get("imdb_id")),
             "air_date": date.fromisoformat(aired) if aired else None,
             "runtime": runtime,
             "vote_average": vote_average(payload, payload.get("vote_count")) or None,
             "still_path": payload.get("still_path") or "",
-        }, {"title": payload.get("name") or "", "overview": payload.get("overview") or ""}
+        }
+        if include_images:
+            try:
+                fields["gallery_still_paths"] = episode_still_paths(payload.get("images"), external_id)
+            except TMDBSearchError:
+                # Метаданные можно сохранить, даже если подзапрос галереи не удался.
+                # Metadata can still be saved if the gallery subrequest failed.
+                pass
+        return external_id, fields, {"title": payload.get("name") or "", "overview": payload.get("overview") or ""}
     except (InvalidOperation, KeyError, TypeError, ValueError) as error:
         raise TMDBSearchError(_("TMDB вернул некорректные данные эпизодов.")) from error
 

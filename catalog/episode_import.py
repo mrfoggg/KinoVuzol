@@ -116,7 +116,10 @@ def refresh_episode(episode, provider, external_id=None, *, auto_link=False, inc
     credits = [] if include_credits else None
     if provider == "tmdb":
         snapshots = {
-            code: tmdb.get_episode(int(show_card.external_id), season.number, episode.number, language=code)
+            code: tmdb.get_episode(
+                int(show_card.external_id), season.number, episode.number,
+                language=code, include_images=code == "en",
+            )
             for code in TMDB_LANGUAGES
         }
         found_id, fields, _translation = snapshots["en"]
