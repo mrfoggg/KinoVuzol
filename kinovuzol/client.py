@@ -17,7 +17,7 @@ from redis.exceptions import RedisError
 
 
 from catalog.models import JellyfinCard, Episode, IMDbRating, MediaListEntry, MetacriticRating, MetadataProvider, Movie, Season, SiteSettings, TVShow, UserRating, ViewingAttempt, ViewingStatus
-from catalog.models import CommentPreference, SeasonProviderTranslation, media_title
+from catalog.models import CommentPreference, RecentEpisodeDate, RecentEpisodePreference, SeasonProviderTranslation, media_title
 from catalog.imdb_seasons import season_imdb_averages
 from catalog.production_countries import country_names, normalize_country
 from catalog.tmdb_seasons import season_tmdb_ratings
@@ -647,7 +647,20 @@ def home(request):
     if section == "client_settings":
         context["page_refresh_pending"] = page_refresh_pending(request)
         context["show_public_comments"] = show_public_comments(request.user)
+        context["recent_episode_date_choices"] = RecentEpisodeDate.choices
+        context["recent_episode_date"] = RecentEpisodePreference.objects.filter(user=request.user).values_list(
+            "date_source", flat=True,
+        ).first()
     if section == "client_settings" and request.method == "POST":
+        if request.POST.get("action") == "save_recent_episode_date":
+            choice = request.POST.get("recent_episode_date")
+            if choice == "":
+                RecentEpisodePreference.objects.filter(user=request.user).delete()
+            elif choice in RecentEpisodeDate.values:
+                RecentEpisodePreference.objects.update_or_create(user=request.user, defaults={"date_source": choice})
+            else:
+                messages.error(request, _("Выберите источник даты добавления эпизодов."))
+            return redirect(f"{reverse('client_settings')}#recent-episode-preferences")
         if request.POST.get("action") == "save_comment_preferences":
             CommentPreference.objects.update_or_create(
                 user=request.user,

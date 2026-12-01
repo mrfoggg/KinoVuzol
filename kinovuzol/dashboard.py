@@ -2,14 +2,16 @@ from collections import defaultdict
 from urllib.parse import quote
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Max, Q
+from django.db.models import Max, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_safe
 
 from catalog.models import (
-    Episode, JellyfinCard, MediaItem, MediaKind, Movie, Season, SiteSettings, TVShow, ViewingAttempt, ViewingStatus,
+    Episode, JellyfinCard, MediaItem, MediaKind, Movie, RecentEpisodeDate, RecentEpisodePreference, Season,
+    SiteSettings, TVShow, ViewingAttempt, ViewingStatus,
 )
 from catalog.tvdb import artwork_url
 from catalog.viewing import released_episodes, status_fields, viewing_state
@@ -98,6 +100,24 @@ def recent_ids(kind):
     for item_id, added_at in linked:
         dates[item_id] = max(dates.get(item_id, added_at), added_at)
     return sorted(dates, key=lambda item_id: (dates[item_id], item_id), reverse=True)[:RAIL_LIMIT]
+
+
+def recent_episode_ids(date_source):
+    episodes = MediaItem.objects.filter(kind=MediaKind.EPISODE)
+    date_field = {
+        RecentEpisodeDate.JELLYFIN_LINK: "added_at",
+        RecentEpisodeDate.JELLYFIN: "jellyfin_created_at",
+    }.get(date_source)
+    date_column = "added_at"
+    if date_field:
+        jellyfin_date = JellyfinCard.objects.filter(
+            item_id=OuterRef("pk"), **{f"{date_field}__isnull": False},
+        ).order_by(f"-{date_field}").values(date_field)[:1]
+        episodes = episodes.alias(sort_date=Coalesce(Subquery(jellyfin_date), "added_at"))
+        date_column = "sort_date"
+    return list(episodes.filter(**{f"{date_column}__isnull": False}).order_by(
+        f"-{date_column}", "-pk",
+    ).values_list("pk", flat=True)[:RAIL_LIMIT])
 
 
 def dashboard_items(kind, ids):
@@ -199,6 +219,9 @@ def dashboard(request):
         partial, completed, season_activity, settings.tv_provider_priority, cancelled_scope=cancelled_scope,
     )
     movies, shows, seasons, episodes = MediaKind.MOVIE, MediaKind.TV_SHOW, MediaKind.SEASON, MediaKind.EPISODE
+    episode_date_source = RecentEpisodePreference.objects.filter(user=request.user).values_list(
+        "date_source", flat=True,
+    ).first() or settings.recent_episode_date
     groups = [
         (_("Фильмы"), [
             ("resume-movies", _("Продолжить просмотр"), movies, resumed[movies], True),
@@ -207,7 +230,7 @@ def dashboard(request):
         (_("Сериалы"), [
             ("resume-episodes", _("Продолжить просмотр"), episodes, resumed[episodes], True),
             ("next-episode", _("Следующий эпизод"), episodes, next_ids, True),
-            ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_ids(episodes), True),
+            ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_episode_ids(episode_date_source), True),
             ("recent-seasons", _("Недавно добавленные сезоны"), seasons, recent_ids(seasons), False),
             ("recent-series", _("Недавно добавленные сериалы"), shows, recent_ids(shows), False),
         ]),

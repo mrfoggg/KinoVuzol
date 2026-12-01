@@ -2872,3 +2872,24 @@ msgstr "Airtimes were updated using TVmaze data."
 
 msgid "TVmaze проверен. Изменений во времени эфира нет."
 msgstr "TVmaze was checked. Airtimes are unchanged."
+
+msgid "Дата добавления в KinoVuzol"
+msgstr "Date added to KinoVuzol"
+
+msgid "Дата привязки к Jellyfin"
+msgstr "Date linked to Jellyfin"
+
+msgid "Дата добавления в Jellyfin"
+msgstr "Date added to Jellyfin"
+
+msgid "Сортировка недавно добавленных эпизодов"
+msgstr "Sort recently added episodes"
+
+msgid "Источник даты добавления"
+msgstr "Date source"
+
+msgid "Использовать настройку сайта"
+msgstr "Use site setting"
+
+msgid "Выберите источник даты добавления эпизодов."
+msgstr "Choose a date source for recently added episodes."

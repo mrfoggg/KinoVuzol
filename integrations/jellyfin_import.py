@@ -7,6 +7,7 @@ from uuid import UUID
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
 from django.views.decorators.debug import sensitive_variables
 
@@ -72,7 +73,7 @@ def jellyfin_items(settings, *, parent_id=None, item_types=None, profile_id=None
             "Recursive": "true",
             "IncludeItemTypes": item_types or ("Season,Episode" if parent_id else "Movie,Series"),
             **({"ParentId": parent_id.hex} if parent_id else {}),
-            "Fields": "ProviderIds,Overview", "StartIndex": start, "Limit": 100,
+            "Fields": "ProviderIds,Overview,DateCreated", "StartIndex": start, "Limit": 100,
         }
         if profile_id:
             params.update(UserId=profile_id.hex, EnableUserData="true")
@@ -91,7 +92,7 @@ def jellyfin_items(settings, *, parent_id=None, item_types=None, profile_id=None
 
 def jellyfin_library_item(settings, external_id):
     payload = jellyfin_json(settings, "Items", query={
-        "Ids": external_id.hex, "Recursive": "true", "Fields": "ProviderIds,Overview",
+        "Ids": external_id.hex, "Recursive": "true", "Fields": "ProviderIds,Overview,DateCreated",
     }, timeout=8)
     rows = payload.get("Items") if isinstance(payload, dict) else None
     if not isinstance(rows, list) or len(rows) > 1:
@@ -181,10 +182,22 @@ def save_jellyfin_item(row):
 def save_card(external_id, item_id, row, ids):
     year = row.get("ProductionYear")
     overview = row.get("Overview")
+    value = row.get("DateCreated")
+    try:
+        created_at = parse_datetime(value) if isinstance(value, str) else None
+    except ValueError:
+        created_at = None
+    # Сохраняем прежнюю дату, если Jellyfin не вернул корректное значение.
+    # Preserve the previous date if Jellyfin did not return a valid value.
+    source_date = (
+        {"jellyfin_created_at": created_at}
+        if created_at and created_at.year > 1 and created_at.utcoffset() is not None else {}
+    )
     JellyfinCard.objects.update_or_create(external_id=external_id, defaults={
         "item_id": item_id, "title": row["Name"].strip(), "provider_ids": ids,
         "year": year if type(year) is int and 1 <= year <= 9999 else None,
         "overview": overview if isinstance(overview, str) else "",
+        **source_date,
     })
 
 
@@ -276,6 +289,7 @@ def link_jellyfin_child(show_id, row, *, create_missing=False):
         item_id = numbered.values_list("pk", flat=True).first()
         if item_id is None:
             if existing and create_missing and scoped.filter(pk=existing.item_id).exists():
+                save_card(external_id, existing.item_id, row, ids)
                 return None
             if not create_missing or existing or type(number) is not int or not 0 <= number <= 2**31 - 1:
                 return "нет совпадения по ID или номеру сезона и эпизода"

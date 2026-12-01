@@ -1,0 +1,17 @@
+{% load i18n %}
+<section id="recent-episode-preferences" class="my-5 space-y-2">
+  <h2 class="text-lg font-semibold">{% translate "Недавно добавленные эпизоды" %}</h2>
+  <form method="post" class="flex flex-wrap items-center gap-3">
+    {% csrf_token %}
+    <label for="recent-episode-date" class="text-sm">{% translate "Источник даты добавления" %}</label>
+    <select id="recent-episode-date" name="recent_episode_date" class="rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+      <option value="">{% translate "Использовать настройку сайта" %}</option>
+      {% for value, label in recent_episode_date_choices %}
+        <option value="{{ value }}"{% if recent_episode_date == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button name="action" value="save_recent_episode_date" class="rounded-lg border border-edge px-3 py-2 text-sm hover:border-mint">
+      {% translate "Сохранить" %}
+    </button>
+  </form>
+</section>

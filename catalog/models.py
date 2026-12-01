@@ -23,6 +23,12 @@ class RatingScale(models.TextChoices):
     TEN_DECIMAL = "ten_decimal", _("10-балльная с шагом 0,1")
 
 
+class RecentEpisodeDate(models.TextChoices):
+    KINOVUZOL = "kinovuzol", _("Дата добавления в KinoVuzol")
+    JELLYFIN_LINK = "jellyfin_link", _("Дата привязки к Jellyfin")
+    JELLYFIN = "jellyfin", _("Дата добавления в Jellyfin")
+
+
 class MetadataProvider(models.TextChoices):
     TMDB = "tmdb", "TMDB"
     TVDB = "tvdb", "TheTVDB"
@@ -42,6 +48,10 @@ def validate_provider_priority(providers):
 
 class SiteSettings(SingletonModel):
     provider_credentials = models.JSONField(default=dict, editable=False)
+    recent_episode_date = models.CharField(
+        _("Сортировка недавно добавленных эпизодов"),
+        max_length=16, choices=RecentEpisodeDate.choices, default=RecentEpisodeDate.KINOVUZOL,
+    )
     default_interface_language = models.CharField(
         _("Язык интерфейса по умолчанию"), max_length=2, choices=LANGUAGES, default="ru"
     )
@@ -330,6 +340,11 @@ class CatalogSortPreference(models.Model):
 class CommentPreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     show_public_comments = models.BooleanField(default=False)
+
+
+class RecentEpisodePreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    date_source = models.CharField(max_length=16, choices=RecentEpisodeDate.choices)
 
 
 class MovieProviderPreference(models.Model):
@@ -1155,6 +1170,7 @@ class JellyfinCard(models.Model):
     overview = models.TextField(blank=True)
     provider_ids = models.JSONField(default=dict)
     added_at = models.DateTimeField(default=timezone.now, null=True, editable=False)
+    jellyfin_created_at = models.DateTimeField(null=True, editable=False)
 
 
 class JellyfinWebhookConnection(models.Model):
