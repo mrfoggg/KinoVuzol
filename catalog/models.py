@@ -52,6 +52,9 @@ class SiteSettings(SingletonModel):
         _("Сортировка блоков «Недавно добавленные»"),
         max_length=16, choices=RecentEpisodeDate.choices, default=RecentEpisodeDate.KINOVUZOL,
     )
+    collapse_recent_season_episodes = models.BooleanField(
+        _("Скрывать эпизоды, добавленные целым сезоном"), default=False,
+    )
     default_interface_language = models.CharField(
         _("Язык интерфейса по умолчанию"), max_length=2, choices=LANGUAGES, default="ru"
     )
@@ -344,7 +347,8 @@ class CommentPreference(models.Model):
 
 class RecentEpisodePreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    date_source = models.CharField(max_length=16, choices=RecentEpisodeDate.choices)
+    date_source = models.CharField(max_length=16, choices=RecentEpisodeDate.choices, blank=True)
+    collapse_season_episodes = models.BooleanField(null=True)
 
 
 class MovieProviderPreference(models.Model):

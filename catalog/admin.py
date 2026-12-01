@@ -2469,6 +2469,7 @@ class SiteSettingsAdmin(SingletonModelAdmin, ModelAdmin):
             "movie_provider_priority", "tv_provider_priority", "auto_refresh_person",
             "show_watched_in_continue_watching", "hide_untitled_season_zero",
             "recent_episode_date",
+            "collapse_recent_season_episodes",
             "calendar_use_tvmaze",
         )}),
         (gettext_lazy("Баннеры"), {"fields": (

@@ -7,8 +7,14 @@
     <select id="recent-episode-date" name="recent_episode_date" class="rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
       <option value="">{% translate "Использовать настройку сайта" %}</option>
       {% for value, label in recent_episode_date_choices %}
-        <option value="{{ value }}"{% if recent_episode_date == value %} selected{% endif %}>{{ label }}</option>
+        <option value="{{ value }}"{% if recent_episode_preference.date_source == value %} selected{% endif %}>{{ label }}</option>
       {% endfor %}
+    </select>
+    <label for="collapse-season-episodes" class="text-sm">{% translate "Эпизоды, добавленные целым сезоном" %}</label>
+    <select id="collapse-season-episodes" name="collapse_season_episodes" class="rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+      <option value="">{% translate "Использовать настройку сайта" %}</option>
+      <option value="1"{% if recent_episode_preference.collapse_season_episodes is True %} selected{% endif %}>{% translate "Скрывать, если сезон уже в ленте" %}</option>
+      <option value="0"{% if recent_episode_preference.collapse_season_episodes is False %} selected{% endif %}>{% translate "Показывать все эпизоды" %}</option>
     </select>
     <button name="action" value="save_recent_episode_date" class="rounded-lg border border-edge px-3 py-2 text-sm hover:border-mint">
       {% translate "Сохранить" %}

@@ -2908,3 +2908,15 @@ msgstr "Recently added"
 
 msgid "Сортировка блоков «Недавно добавленные»"
 msgstr "Sort recently added sections"
+
+msgid "Скрывать эпизоды, добавленные целым сезоном"
+msgstr "Hide episodes added as a full season"
+
+msgid "Эпизоды, добавленные целым сезоном"
+msgstr "Episodes added as a full season"
+
+msgid "Скрывать, если сезон уже в ленте"
+msgstr "Hide when the season is already in the row"
+
+msgid "Показывать все эпизоды"
+msgstr "Show all episodes"

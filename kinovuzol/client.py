@@ -648,18 +648,20 @@ def home(request):
         context["page_refresh_pending"] = page_refresh_pending(request)
         context["show_public_comments"] = show_public_comments(request.user)
         context["recent_episode_date_choices"] = RecentEpisodeDate.choices
-        context["recent_episode_date"] = RecentEpisodePreference.objects.filter(user=request.user).values_list(
-            "date_source", flat=True,
-        ).first()
+        context["recent_episode_preference"] = RecentEpisodePreference.objects.filter(user=request.user).first()
     if section == "client_settings" and request.method == "POST":
         if request.POST.get("action") == "save_recent_episode_date":
             choice = request.POST.get("recent_episode_date")
-            if choice == "":
-                RecentEpisodePreference.objects.filter(user=request.user).delete()
-            elif choice in RecentEpisodeDate.values:
-                RecentEpisodePreference.objects.update_or_create(user=request.user, defaults={"date_source": choice})
-            else:
+            collapse_choices = {"": None, "1": True, "0": False}
+            collapse = request.POST.get("collapse_season_episodes", "")
+            if choice not in {"", *RecentEpisodeDate.values} or collapse not in collapse_choices:
                 messages.error(request, _("Выберите источник даты добавления."))
+            elif choice == "" and collapse == "":
+                RecentEpisodePreference.objects.filter(user=request.user).delete()
+            else:
+                RecentEpisodePreference.objects.update_or_create(user=request.user, defaults={
+                    "date_source": choice, "collapse_season_episodes": collapse_choices[collapse],
+                })
             return redirect(f"{reverse('client_settings')}#recent-episode-preferences")
         if request.POST.get("action") == "save_comment_preferences":
             CommentPreference.objects.update_or_create(

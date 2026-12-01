@@ -1,8 +1,9 @@
 from collections import defaultdict
+from datetime import timedelta
 from urllib.parse import quote
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import F, OuterRef, Q, Subquery
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -22,6 +23,7 @@ from .now_playing import landscape_artwork
 
 
 RAIL_LIMIT = 15
+SEASON_ADDITION_WINDOW = timedelta(minutes=5)
 MODELS = {
     MediaKind.MOVIE: Movie,
     MediaKind.TV_SHOW: TVShow,
@@ -88,22 +90,47 @@ def next_episode_ids(partial, completed, season_activity, priority, *, cancelled
     return results[:RAIL_LIMIT]
 
 
-def recent_ids_by_source(kind, date_source):
-    items = MediaItem.objects.filter(kind=kind)
+def items_with_addition_date(items, date_source):
     date_field = {
         RecentEpisodeDate.JELLYFIN_LINK: "added_at",
         RecentEpisodeDate.JELLYFIN: "jellyfin_created_at",
     }.get(date_source)
-    date_column = "added_at"
+    addition_date = F("added_at")
     if date_field:
         jellyfin_date = JellyfinCard.objects.filter(
             item_id=OuterRef("pk"), **{f"{date_field}__isnull": False},
         ).order_by(f"-{date_field}").values(date_field)[:1]
-        items = items.alias(sort_date=Subquery(jellyfin_date))
-        date_column = "sort_date"
-    return list(items.filter(**{f"{date_column}__isnull": False}).order_by(
-        f"-{date_column}", "-pk",
+        addition_date = Subquery(jellyfin_date)
+    return items.annotate(addition_date=addition_date).filter(addition_date__isnull=False)
+
+
+def recent_ids_by_source(kind, date_source, *, exclude=()):
+    items = MediaItem.objects.filter(kind=kind).exclude(pk__in=exclude)
+    return list(items_with_addition_date(items, date_source).order_by(
+        "-addition_date", "-pk",
     ).values_list("pk", flat=True)[:RAIL_LIMIT])
+
+
+def episodes_added_as_seasons(season_ids, date_source, priority):
+    if not season_ids:
+        return set()
+    episodes = Episode.objects.filter(season_id__in=season_ids).prefetch_related("provider_cards")
+    by_season = defaultdict(list)
+    for episode in released_episodes(episodes, priority):
+        by_season[episode.season_id].append(episode.pk)
+    candidates = [ids for ids in by_season.values() if len(ids) > 1]
+    if not candidates:
+        return set()
+    items = MediaItem.objects.filter(pk__in=[pk for ids in candidates for pk in ids])
+    dates = dict(items_with_addition_date(items, date_source).values_list("pk", "addition_date"))
+    hidden = set()
+    for ids in candidates:
+        # У карточек нет общего ID пакета. Используем интервал между первой и последней датами.
+        # Cards have no shared batch ID. Use the time between the first and last timestamps.
+        timestamps = [dates[pk] for pk in ids if pk in dates]
+        if len(timestamps) == len(ids) and max(timestamps) - min(timestamps) <= SEASON_ADDITION_WINDOW:
+            hidden.update(ids)
+    return hidden
 
 
 def dashboard_items(kind, ids):
@@ -205,9 +232,17 @@ def dashboard(request):
         partial, completed, season_activity, settings.tv_provider_priority, cancelled_scope=cancelled_scope,
     )
     movies, shows, seasons, episodes = MediaKind.MOVIE, MediaKind.TV_SHOW, MediaKind.SEASON, MediaKind.EPISODE
-    recent_date_source = RecentEpisodePreference.objects.filter(user=request.user).values_list(
-        "date_source", flat=True,
-    ).first() or settings.recent_episode_date
+    preference = RecentEpisodePreference.objects.filter(user=request.user).first()
+    recent_date_source = (preference.date_source if preference else "") or settings.recent_episode_date
+    collapse = preference.collapse_season_episodes if preference else None
+    if collapse is None:
+        collapse = settings.collapse_recent_season_episodes
+    recent_season_ids = recent_ids_by_source(seasons, recent_date_source)
+    hidden_episode_ids = (
+        episodes_added_as_seasons(recent_season_ids, recent_date_source, settings.tv_provider_priority)
+        if collapse else ()
+    )
+    recent_episode_ids = recent_ids_by_source(episodes, recent_date_source, exclude=hidden_episode_ids)
     groups = [
         (_("Фильмы"), [
             ("resume-movies", _("Продолжить просмотр"), movies, resumed[movies], True),
@@ -216,8 +251,8 @@ def dashboard(request):
         (_("Сериалы"), [
             ("resume-episodes", _("Продолжить просмотр"), episodes, resumed[episodes], True),
             ("next-episode", _("Следующий эпизод"), episodes, next_ids, True),
-            ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_ids_by_source(episodes, recent_date_source), True),
-            ("recent-seasons", _("Недавно добавленные сезоны"), seasons, recent_ids_by_source(seasons, recent_date_source), False),
+            ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_episode_ids, True),
+            ("recent-seasons", _("Недавно добавленные сезоны"), seasons, recent_season_ids, False),
             ("recent-series", _("Недавно добавленные сериалы"), shows, recent_ids_by_source(shows, recent_date_source), False),
         ]),
     ]
