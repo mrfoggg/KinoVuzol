@@ -488,6 +488,7 @@ def season_episodes(season, user, settings, language, *, video_language):
     released_ids = {episode.pk for episode in released_episodes(episodes, settings.tv_provider_priority)}
     personal = dict(UserRating.objects.filter(user=user, item_id__in=released_ids).values_list("item_id", "value"))
     maximum, places = rating_limits(settings.rating_scale)
+    provider_rank = {provider: index for index, provider in enumerate(settings.tv_provider_priority)}
     cards_by_episode = {
         episode.pk: prioritized_cards(episode.provider_cards.all(), settings.tv_provider_priority)
         for episode in episodes
@@ -507,6 +508,10 @@ def season_episodes(season, user, settings, language, *, video_language):
         tmdb_card = next((card for card in cards_by_episode[episode.pk] if card.provider == MetadataProvider.TMDB), None)
         shared = {
             "number_label": number_label,
+            "calendar_air_at": (
+                episode.calendar_air_at if settings.calendar_use_tvmaze and episode.calendar_air_date
+                and episode.calendar_air_date == episode_air_date(episode, provider_rank) else None
+            ),
             "item_id": episode.pk,
             "personal_rating": display_rating(personal.get(episode.pk), settings.rating_scale),
             "rating_maximum": maximum if episode.pk in released_ids else None,

@@ -1,5 +1,5 @@
 {% load rating_display %}
-{% load i18n %}
+{% load i18n tz %}
 
 {% if episodes %}
   <ol class="space-y-3">
@@ -31,8 +31,15 @@
           <h3 class="font-semibold break-words"><a href="{{ episode.detail_url }}" class="hover:text-mint hover:underline">{{ episode.title }}</a></h3>
           <p class="mt-1 text-sm text-muted">
             {% if episode.title != episode.number_label %}{{ episode.number_label }}{% endif %}
-            {% if episode.air_date %}{% if episode.title != episode.number_label %} · {% endif %}{{ episode.air_date|date:"SHORT_DATE_FORMAT" }}{% endif %}
-            {% if episode.runtime is not None and episode.runtime %}{% if episode.title != episode.number_label or episode.air_date %} · {% endif %}{% blocktranslate with runtime=episode.runtime %}{{ runtime }} мин{% endblocktranslate %}{% endif %}
+            {% if episode.calendar_air_at %}
+              {% if episode.title != episode.number_label %} · {% endif %}
+              {% timezone "Europe/Kyiv" %}
+                <time datetime="{{ episode.calendar_air_at|date:'c' }}">{{ episode.calendar_air_at|date:"SHORT_DATE_FORMAT" }} {{ episode.calendar_air_at|date:"H:i" }}</time>
+              {% endtimezone %}
+            {% elif episode.air_date %}
+              {% if episode.title != episode.number_label %} · {% endif %}{{ episode.air_date|date:"SHORT_DATE_FORMAT" }}
+            {% endif %}
+            {% if episode.runtime is not None and episode.runtime %}{% if episode.title != episode.number_label or episode.air_date or episode.calendar_air_at %} · {% endif %}{% blocktranslate with runtime=episode.runtime %}{{ runtime }} мин{% endblocktranslate %}{% endif %}
           </p>
           <div class="mt-2 flex flex-wrap items-center gap-2 text-sm tabular-nums">
             {% include "client/series_personal_rating.html" with series=episode only %}
