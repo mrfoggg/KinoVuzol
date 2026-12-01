@@ -3,7 +3,6 @@ from urllib.parse import quote
 
 from django.contrib.auth.decorators import login_required
 from django.db.models import Max, OuterRef, Q, Subquery
-from django.db.models.functions import Coalesce
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -113,7 +112,7 @@ def recent_episode_ids(date_source):
         jellyfin_date = JellyfinCard.objects.filter(
             item_id=OuterRef("pk"), **{f"{date_field}__isnull": False},
         ).order_by(f"-{date_field}").values(date_field)[:1]
-        episodes = episodes.alias(sort_date=Coalesce(Subquery(jellyfin_date), "added_at"))
+        episodes = episodes.alias(sort_date=Subquery(jellyfin_date))
         date_column = "sort_date"
     return list(episodes.filter(**{f"{date_column}__isnull": False}).order_by(
         f"-{date_column}", "-pk",
