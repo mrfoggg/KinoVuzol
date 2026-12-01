@@ -208,6 +208,12 @@ form[data-role-options] .select2-container {
   inset-inline-end: 6.25rem;
 }
 
+[data-cover-menu-frame="episodes"] > .movie-cover-menu {
+  /* Заголовок и кнопка обновления кадров находятся левее области меню.
+     The heading and stills refresh button sit to the left of the menu area. */
+  inset-inline-start: min(14rem, 58%);
+}
+
 [data-cover-menu-frame="credits"] .movie-cover-menu-content {
   @apply px-4;
 }

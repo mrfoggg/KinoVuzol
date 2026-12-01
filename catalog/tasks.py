@@ -11,7 +11,7 @@ from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
 from .company_refresh import refresh_company_provider
-from .episode_import import import_tmdb_episodes, import_tvdb_episodes, refresh_episode
+from .episode_import import import_tmdb_episodes, import_tvdb_episodes, refresh_episode, refresh_episode_gallery
 from kinovuzol.languages import TMDB_LANGUAGES
 
 from .filmography import (
@@ -367,6 +367,28 @@ def refresh_episode_card(self, card_id, language):
         self, language, refresh_episode, card.episode, card.provider, int(card.external_id),
         include_credits=True, expected_card_id=card.pk,
     )
+
+
+@shared_task(bind=True, max_retries=3)
+def refresh_tmdb_episode_gallery(self, card_id, language):
+    card = EpisodeProviderMetadata.objects.select_related("episode__season").filter(
+        pk=card_id, provider=MetadataProvider.TMDB,
+    ).first()
+    if card is None:
+        return
+    show_card = TVShowProviderMetadata.objects.filter(
+        show_id=card.episode.season.show_id, provider=MetadataProvider.TMDB,
+    ).first()
+    if show_card:
+        run_import(self, language, refresh_episode_gallery, card, show_card)
+
+
+@shared_task
+def queue_season_episode_galleries(season_id, language):
+    cards = EpisodeProviderMetadata.objects.filter(
+        episode__season_id=season_id, provider=MetadataProvider.TMDB,
+    ).order_by("episode__number")
+    return dispatch_imports(cards, lambda card, lang: refresh_tmdb_episode_gallery.delay(card.pk, lang), language)
 
 
 @shared_task

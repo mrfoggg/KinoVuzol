@@ -18,7 +18,7 @@
 
   document.addEventListener("submit", (event) => {
     const action = event.submitter?.value;
-    const refresh = action === "refresh" && event.target.matches("[data-movie-providers]");
+    const refresh = ["refresh", "refresh_episode_galleries"].includes(action) && event.target.matches("[data-movie-providers]");
     const comment = action === "save_media_comment" && event.target.matches("[data-media-comment-form]");
     if (!refresh && !comment) return;
     try {

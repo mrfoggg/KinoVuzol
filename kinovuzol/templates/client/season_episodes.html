@@ -7,6 +7,15 @@
       <span data-provider-value="{{ option.code }}"{% if not option.selected %} hidden{% endif %}
             class="text-sm font-medium text-mint">{{ option.label }}</span>
     {% endfor %}
+    {% if can_refresh_galleries %}
+      {% translate "Обновить кадры всех эпизодов сезона" as refresh_gallery_label %}
+      <button type="submit" name="action" value="refresh_episode_galleries" data-page-refresh
+              {% if refresh_pending %}disabled aria-busy="true"{% endif %}
+              aria-label="{{ refresh_gallery_label }}" title="{{ refresh_gallery_label }}"
+              class="client-refresh-button relative z-20 grid size-7 self-center place-items-center rounded-lg border border-edge bg-canvas text-mint">
+        {% include "client/refresh_icon.html" %}
+      </button>
+    {% endif %}
   </div>
   {% if field %}
     <input type="hidden" name="present_episodes" value="1">

@@ -17,20 +17,21 @@ from django.views.decorators.http import require_http_methods
 from kombu.exceptions import OperationalError
 from redis.exceptions import RedisError
 
-from catalog import tmdb
+from catalog.episode_import import refresh_episode_gallery
 from catalog.franchises import franchise_local_items
 from catalog.imdb_ids import normalize_imdb_id
 from catalog.imdb_seasons import season_imdb_averages
 from catalog.tmdb_seasons import season_tmdb_ratings
 from catalog.import_notifications import is_full_detail_get, page_refresh_pending, track_import
 from catalog.models import (
-    CastCredit, CompanyCredit, Episode, EpisodeProviderMetadata, EpisodeProviderPreference, IMDbRating,
+    CastCredit, CompanyCredit, Episode, EpisodeProviderPreference, IMDbRating,
     MediaComment, MediaFranchise, MetadataProvider, Movie, MovieProviderPreference, Season, SeasonProviderMetadata,
     SeasonProviderPreference, SeriesProviderPreference, SiteSettings, TVShow, UserRating,
 )
 from catalog.rating_forms import display_rating, rating_limits
 from catalog.production_countries import country_names
-from catalog.tasks import queue_all_media_updates, queue_linked_media_updates
+from catalog.tasks import queue_all_media_updates, queue_linked_media_updates, queue_season_episode_galleries
+from catalog.tmdb import TMDBSearchError
 from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
     PLAN_OPERATIONS, parse_viewing_priority,
@@ -695,27 +696,10 @@ def load_episode_gallery(request, episode):
     card, show_card = episode_gallery_source(episode)
     if not card or not show_card:
         raise Http404
-    paths = card.gallery_still_paths
-    if paths is None:
-        try:
-            paths = tmdb.get_episode_images(
-                int(show_card.external_id), episode.season.number, episode.number,
-                episode_id=int(card.external_id),
-            )
-        except (ValueError, tmdb.TMDBSearchError):
-            return HttpResponse(status=503)
-        # Если обновление карточки уже сохранило галерею, возвращаем его результат.
-        # If a refresh has already saved the gallery, use the result of that refresh.
-        linked = EpisodeProviderMetadata.objects.filter(
-            pk=card.pk, external_id=card.external_id,
-            episode__number=episode.number, episode__season_id=episode.season_id,
-            episode__season__number=episode.season.number,
-            episode__season__show__provider_cards__pk=show_card.pk,
-            episode__season__show__provider_cards__external_id=show_card.external_id,
-        )
-        saved = linked.filter(gallery_still_paths__isnull=True).update(gallery_still_paths=paths)
-        if not saved:
-            paths = linked.values_list("gallery_still_paths", flat=True).first()
+    try:
+        paths = refresh_episode_gallery(card, show_card, only_missing=True)
+    except (ValueError, TMDBSearchError):
+        return HttpResponse(status=503)
     return render(request, "client/episode_gallery.html", {"episode_gallery_paths": paths})
 
 
@@ -986,6 +970,18 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     pending = page_refresh_pending(request) or any(
         page_refresh_pending(request, path=path) for path in related_refresh_paths
     )
+    can_refresh_galleries = is_season and can_change and request.user.has_perm("catalog.change_episode")
+    if is_season and request.method == "POST" and request.POST.get("action") == "refresh_episode_galleries":
+        if not can_refresh_galleries:
+            raise PermissionDenied
+        if not pending:
+            try:
+                result = queue_season_episode_galleries.delay(str(media.pk), language)
+            except (OperationalError, RedisError):
+                messages.error(request, gettext("Очередь импорта недоступна. Проверьте подключение к Redis."))
+            else:
+                track_import(request, result, "TMDB", media, bulk=True, refresh_path=request.path, allow_partial=True)
+        return redirect(detail_url)
     if can_refresh_movie and not pending:
         initial_providers = (
             uninitialized_media_providers(media, owner) if is_full_detail_get(request) else []
@@ -1334,6 +1330,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         ] if is_episode else [],
         "parent_series_url": reverse("client_series_detail", args=[media.show_id]) if is_season else "",
         "season_episodes_field": fields_by_name.get("episodes"),
+        "season_can_refresh_galleries": can_refresh_galleries and MetadataProvider.TMDB in episode_groups,
         "season_navigation": seasons,
         "season_local_episodes": local_episodes,
         "movie_detail": True,

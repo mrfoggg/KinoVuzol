@@ -45,7 +45,7 @@
       {% if season_detail or movie_credits_field %}
         <div class="order-1 min-w-0 space-y-5 lg:order-2">
           {% if season_detail %}
-            {% include "client/season_episodes.html" with field=season_episodes_field local_episodes=season_local_episodes only %}
+            {% include "client/season_episodes.html" with field=season_episodes_field local_episodes=season_local_episodes can_refresh_galleries=season_can_refresh_galleries refresh_pending=page_refresh_pending only %}
           {% endif %}
           {% if movie_credits_field %}
             {% include "client/movie_credits.html" with field=movie_credits_field credits_return_path=request.path only %}

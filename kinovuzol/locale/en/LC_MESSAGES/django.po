@@ -2789,3 +2789,6 @@ msgstr "Episode stills"
 #, python-format
 msgid "Увеличить кадр %(number)s"
 msgstr "Enlarge still %(number)s"
+
+msgid "Обновить кадры всех эпизодов сезона"
+msgstr "Refresh stills for all episodes in the season"
