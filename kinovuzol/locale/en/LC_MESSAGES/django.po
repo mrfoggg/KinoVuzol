@@ -2933,3 +2933,6 @@ msgstr "Hide watched episodes"
 #, python-format
 msgid "Сворачивать целые сезоны в пределах %(minutes)s мин."
 msgstr "Collapse full seasons added within %(minutes)s min"
+
+msgid "Скрывать просмотренные фильмы"
+msgstr "Hide watched movies"

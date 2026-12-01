@@ -7,9 +7,14 @@
       {% for shelf in group.shelves %}
         <section aria-labelledby="{{ shelf.key }}" class="min-w-0 space-y-3">
           <h3 id="{{ shelf.key }}" class="text-lg font-medium">{{ shelf.title }}</h3>
-          {% if shelf.key == "recent-episodes" %}
+          {% if shelf.key == "recent-movies" %}
             <p class="text-sm text-muted">
-              {{ recent_episode_date_label }}
+              {{ recent_date_label }}
+              {% if recent_movie_hide_watched %} · {% translate "Скрывать просмотренные фильмы" %}{% endif %}
+            </p>
+          {% elif shelf.key == "recent-episodes" %}
+            <p class="text-sm text-muted">
+              {{ recent_date_label }}
               {% if recent_episode_hide_watched %} · {% translate "Скрывать просмотренные эпизоды" %}{% endif %}
               {% if recent_episode_collapse_interval %}
                 · {% blocktranslate with minutes=recent_episode_collapse_interval %}Сворачивать целые сезоны в пределах {{ minutes }} мин.{% endblocktranslate %}

@@ -359,6 +359,7 @@ class RecentEpisodePreference(models.Model):
     date_source = models.CharField(max_length=16, choices=RecentEpisodeDate.choices, blank=True)
     collapse_season_episodes = models.BooleanField(null=True)
     hide_watched_episodes = models.BooleanField(default=True)
+    hide_watched_movies = models.BooleanField(default=True)
     season_interval_minutes = models.PositiveSmallIntegerField(
         null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(RECENT_SEASON_INTERVAL_MAX)],
     )

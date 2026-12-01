@@ -260,10 +260,12 @@ def dashboard(request):
     if hide_watched:
         hidden_episode_ids.update(completed)
     recent_episode_ids = recent_ids_by_source(episodes, recent_date_source, exclude=hidden_episode_ids)
+    hide_watched_movies = preference is None or preference.hide_watched_movies
+    recent_movie_ids = recent_ids_by_source(movies, recent_date_source, exclude=completed if hide_watched_movies else ())
     groups = [
         (_("Фильмы"), [
             ("resume-movies", _("Продолжить просмотр"), movies, resumed[movies], True),
-            ("recent-movies", _("Недавно добавленные фильмы"), movies, recent_ids_by_source(movies, recent_date_source), False),
+            ("recent-movies", _("Недавно добавленные фильмы"), movies, recent_movie_ids, False),
         ]),
         (_("Сериалы"), [
             ("resume-episodes", _("Продолжить просмотр"), episodes, resumed[episodes], True),
@@ -302,7 +304,8 @@ def dashboard(request):
         rendered_groups.append({"title": title, "shelves": shelves})
     return render(request, "client/home.html", {
         "section": "client_home", "section_title": _("Главная"), "dashboard_groups": rendered_groups,
-        "recent_episode_date_label": dict(RecentEpisodeDate.choices).get(recent_date_source),
+        "recent_date_label": dict(RecentEpisodeDate.choices).get(recent_date_source),
+        "recent_movie_hide_watched": hide_watched_movies,
         "recent_episode_hide_watched": hide_watched,
         "recent_episode_collapse_interval": interval if collapse else None,
     })
