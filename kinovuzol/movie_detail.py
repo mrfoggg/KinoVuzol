@@ -514,6 +514,10 @@ def season_episodes(season, user, settings, language):
                 card.vote_average for card in cards_by_episode[episode.pk]
                 if card.provider == MetadataProvider.TMDB and card.vote_average
             ), None),
+            "gallery_still_paths": next((
+                card.gallery_still_paths for card in cards_by_episode[episode.pk]
+                if card.provider == MetadataProvider.TMDB
+            ), None),
             "detail_url": reverse("client_episode_detail", args=[episode.pk], query={"from_season": "1"}),
             "viewing": summaries[episode.pk],
             "watch_progress": progress.get(episode.pk),

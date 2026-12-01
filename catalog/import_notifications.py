@@ -146,6 +146,10 @@ def update_stages(batch, task_statuses):
     return stages
 
 
+def is_client_import(item):
+    return bool(item.get("staged") or item.get("refresh_path"))
+
+
 @require_POST
 def import_notifications(request):
     pending = request.session.get(SESSION_KEY, {})
@@ -161,7 +165,7 @@ def import_notifications(request):
     now = time.time()
     cutoff = now - expires if expires else None
     for task_id, item in pending.items():
-        if client != bool(item.get("staged")):
+        if client != is_client_import(item):
             remaining[task_id] = item
             continue
         is_page_refresh = client and item.get("refresh_path")
@@ -266,9 +270,9 @@ def import_notifications(request):
         return JsonResponse({"queued": queued, "progress": progress, "notifications": notifications,
                              "calendar_refresh_labels": calendar_refresh_labels,
                              "refresh_paths": [item["refresh_path"] for item in remaining.values() if item.get("refresh_path")],
-                             "keep_polling": any(item.get("staged") for item in remaining.values())})
+                             "keep_polling": any(is_client_import(item) for item in remaining.values())})
     return render(request, "admin/import_notifications.html", {
 
-        "keep_polling": any(not item.get("staged") for item in remaining.values()),
+        "keep_polling": any(not is_client_import(item) for item in remaining.values()),
         "notifications": notifications,
     })
