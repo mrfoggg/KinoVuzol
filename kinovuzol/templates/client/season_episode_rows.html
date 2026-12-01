@@ -45,7 +45,7 @@
           </div>
           {% if episode.overview %}<p class="mt-2 break-words text-sm">{{ episode.overview }}</p>{% endif %}
         </div>
-        <div class="flex min-w-0 flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-end sm:gap-4">
+        <div class="flex min-w-0 flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-end sm:gap-4 border-t border-edge/50 pt-2">
           {% if episode.gallery_still_paths %}
             <div class="min-w-0 flex-1">
               {% include "client/episode_gallery.html" with episode_gallery_paths=episode.gallery_still_paths compact=True only %}
