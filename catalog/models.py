@@ -29,6 +29,10 @@ class RecentEpisodeDate(models.TextChoices):
     JELLYFIN = "jellyfin", _("Дата добавления в Jellyfin")
 
 
+RECENT_SEASON_INTERVAL_DEFAULT = 5
+RECENT_SEASON_INTERVAL_MAX = 32767
+
+
 class MetadataProvider(models.TextChoices):
     TMDB = "tmdb", "TMDB"
     TVDB = "tvdb", "TheTVDB"
@@ -54,6 +58,11 @@ class SiteSettings(SingletonModel):
     )
     collapse_recent_season_episodes = models.BooleanField(
         _("Скрывать эпизоды, добавленные целым сезоном"), default=False,
+    )
+    recent_season_interval_minutes = models.PositiveSmallIntegerField(
+        _("Интервал добавления сезона (минуты)"),
+        default=RECENT_SEASON_INTERVAL_DEFAULT,
+        validators=[MinValueValidator(1), MaxValueValidator(RECENT_SEASON_INTERVAL_MAX)],
     )
     default_interface_language = models.CharField(
         _("Язык интерфейса по умолчанию"), max_length=2, choices=LANGUAGES, default="ru"
@@ -349,6 +358,9 @@ class RecentEpisodePreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     date_source = models.CharField(max_length=16, choices=RecentEpisodeDate.choices, blank=True)
     collapse_season_episodes = models.BooleanField(null=True)
+    season_interval_minutes = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(RECENT_SEASON_INTERVAL_MAX)],
+    )
 
 
 class MovieProviderPreference(models.Model):

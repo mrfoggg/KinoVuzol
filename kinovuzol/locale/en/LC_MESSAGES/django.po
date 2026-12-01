@@ -2920,3 +2920,9 @@ msgstr "Hide when the season is already in the row"
 
 msgid "Показывать все эпизоды"
 msgstr "Show all episodes"
+
+msgid "Интервал добавления сезона (минуты)"
+msgstr "Season addition interval (minutes)"
+
+msgid "Максимальное время между добавлением первого и последнего эпизода. Пустое поле использует настройку сайта."
+msgstr "Maximum time between adding the first and last episodes. Leave blank to use the site setting."

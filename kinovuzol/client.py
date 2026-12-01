@@ -1,11 +1,13 @@
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.views import LoginView
 from django.core.paginator import Paginator
+from django.core.exceptions import ValidationError
 from django.db.models import Exists, OuterRef, Q, Subquery
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -17,7 +19,10 @@ from redis.exceptions import RedisError
 
 
 from catalog.models import JellyfinCard, Episode, IMDbRating, MediaListEntry, MetacriticRating, MetadataProvider, Movie, Season, SiteSettings, TVShow, UserRating, ViewingAttempt, ViewingStatus
-from catalog.models import CommentPreference, RecentEpisodeDate, RecentEpisodePreference, SeasonProviderTranslation, media_title
+from catalog.models import (
+    RECENT_SEASON_INTERVAL_MAX, CommentPreference, RecentEpisodeDate, RecentEpisodePreference,
+    SeasonProviderTranslation, media_title,
+)
 from catalog.imdb_seasons import season_imdb_averages
 from catalog.production_countries import country_names, normalize_country
 from catalog.tmdb_seasons import season_tmdb_ratings
@@ -649,18 +654,26 @@ def home(request):
         context["show_public_comments"] = show_public_comments(request.user)
         context["recent_episode_date_choices"] = RecentEpisodeDate.choices
         context["recent_episode_preference"] = RecentEpisodePreference.objects.filter(user=request.user).first()
+        context["recent_season_interval_max"] = RECENT_SEASON_INTERVAL_MAX
     if section == "client_settings" and request.method == "POST":
         if request.POST.get("action") == "save_recent_episode_date":
             choice = request.POST.get("recent_episode_date")
             collapse_choices = {"": None, "1": True, "0": False}
             collapse = request.POST.get("collapse_season_episodes", "")
+            interval_field = forms.IntegerField(required=False, min_value=1, max_value=RECENT_SEASON_INTERVAL_MAX)
+            try:
+                interval = interval_field.clean(request.POST.get("season_interval_minutes"))
+            except ValidationError as error:
+                messages.error(request, error.messages[0])
+                return redirect(f"{reverse('client_settings')}#recent-episode-preferences")
             if choice not in {"", *RecentEpisodeDate.values} or collapse not in collapse_choices:
                 messages.error(request, _("Выберите источник даты добавления."))
-            elif choice == "" and collapse == "":
+            elif choice == "" and collapse == "" and interval is None:
                 RecentEpisodePreference.objects.filter(user=request.user).delete()
             else:
                 RecentEpisodePreference.objects.update_or_create(user=request.user, defaults={
                     "date_source": choice, "collapse_season_episodes": collapse_choices[collapse],
+                    "season_interval_minutes": interval,
                 })
             return redirect(f"{reverse('client_settings')}#recent-episode-preferences")
         if request.POST.get("action") == "save_comment_preferences":

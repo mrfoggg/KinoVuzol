@@ -11,6 +11,7 @@ from django.views.decorators.http import require_safe
 
 from catalog.models import (
     Episode, JellyfinCard, MediaItem, MediaKind, Movie, RecentEpisodeDate, RecentEpisodePreference, Season,
+    RECENT_SEASON_INTERVAL_DEFAULT,
     SiteSettings, TVShow, ViewingAttempt, ViewingStatus,
 )
 from catalog.tvdb import artwork_url
@@ -23,7 +24,6 @@ from .now_playing import landscape_artwork
 
 
 RAIL_LIMIT = 15
-SEASON_ADDITION_WINDOW = timedelta(minutes=5)
 MODELS = {
     MediaKind.MOVIE: Movie,
     MediaKind.TV_SHOW: TVShow,
@@ -111,7 +111,7 @@ def recent_ids_by_source(kind, date_source, *, exclude=()):
     ).values_list("pk", flat=True)[:RAIL_LIMIT])
 
 
-def episodes_added_as_seasons(season_ids, date_source, priority):
+def episodes_added_as_seasons(season_ids, date_source, priority, *, interval_minutes=RECENT_SEASON_INTERVAL_DEFAULT):
     if not season_ids:
         return set()
     episodes = Episode.objects.filter(season_id__in=season_ids).prefetch_related("provider_cards")
@@ -123,12 +123,13 @@ def episodes_added_as_seasons(season_ids, date_source, priority):
         return set()
     items = MediaItem.objects.filter(pk__in=[pk for ids in candidates for pk in ids])
     dates = dict(items_with_addition_date(items, date_source).values_list("pk", "addition_date"))
+    window = timedelta(minutes=interval_minutes)
     hidden = set()
     for ids in candidates:
         # У карточек нет общего ID пакета. Используем интервал между первой и последней датами.
         # Cards have no shared batch ID. Use the time between the first and last timestamps.
         timestamps = [dates[pk] for pk in ids if pk in dates]
-        if len(timestamps) == len(ids) and max(timestamps) - min(timestamps) <= SEASON_ADDITION_WINDOW:
+        if len(timestamps) == len(ids) and max(timestamps) - min(timestamps) <= window:
             hidden.update(ids)
     return hidden
 
@@ -238,8 +239,11 @@ def dashboard(request):
     if collapse is None:
         collapse = settings.collapse_recent_season_episodes
     recent_season_ids = recent_ids_by_source(seasons, recent_date_source)
+    interval = (preference.season_interval_minutes if preference else None) or settings.recent_season_interval_minutes
     hidden_episode_ids = (
-        episodes_added_as_seasons(recent_season_ids, recent_date_source, settings.tv_provider_priority)
+        episodes_added_as_seasons(
+            recent_season_ids, recent_date_source, settings.tv_provider_priority, interval_minutes=interval,
+        )
         if collapse else ()
     )
     recent_episode_ids = recent_ids_by_source(episodes, recent_date_source, exclude=hidden_episode_ids)

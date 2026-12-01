@@ -2470,6 +2470,7 @@ class SiteSettingsAdmin(SingletonModelAdmin, ModelAdmin):
             "show_watched_in_continue_watching", "hide_untitled_season_zero",
             "recent_episode_date",
             "collapse_recent_season_episodes",
+            "recent_season_interval_minutes",
             "calendar_use_tvmaze",
         )}),
         (gettext_lazy("Баннеры"), {"fields": (
