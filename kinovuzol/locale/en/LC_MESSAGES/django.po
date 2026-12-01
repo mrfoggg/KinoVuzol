@@ -2796,9 +2796,6 @@ msgstr "Episode stills"
 msgid "Увеличить кадр %(number)s"
 msgstr "Enlarge still %(number)s"
 
-msgid "Обновить кадры и ролики всех эпизодов сезона"
-msgstr "Refresh stills and videos for all episodes in the season"
-
 msgid "Трейлер"
 msgstr "Trailer"
 
@@ -2838,3 +2835,12 @@ msgstr "Play “%(title)s”"
 
 msgid "TMDB вернул некорректные данные роликов."
 msgstr "TMDB returned invalid video data."
+
+msgid "Обновить сезон"
+msgstr "Refresh season"
+
+msgid "Обновить сезон и данные эпизодов"
+msgstr "Refresh season and episode details"
+
+msgid "Также обновить кадры и ролики эпизодов"
+msgstr "Also refresh episode stills and videos"

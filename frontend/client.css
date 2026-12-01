@@ -209,8 +209,8 @@ form[data-role-options] .select2-container {
 }
 
 [data-cover-menu-frame="episodes"] > .movie-cover-menu {
-  /* Заголовок и кнопка обновления кадров находятся левее области меню.
-     The heading and stills refresh button sit to the left of the menu area. */
+  /* Заголовок находится левее области меню.
+     The heading sits to the left of the menu area. */
   inset-inline-start: min(14rem, 58%);
 }
 

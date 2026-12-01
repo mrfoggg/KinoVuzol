@@ -18,7 +18,7 @@
 
   document.addEventListener("submit", (event) => {
     const action = event.submitter?.value;
-    const refresh = ["refresh", "refresh_episode_galleries"].includes(action) && event.target.matches("[data-movie-providers]");
+    const refresh = action === "refresh" && event.target.matches("[data-movie-providers]");
     const comment = action === "save_media_comment" && event.target.matches("[data-media-comment-form]");
     if (!refresh && !comment) return;
     try {
@@ -27,6 +27,28 @@
       // Пропускаем сохранение, если браузер блокирует хранилище.
       // Skip saving the scroll position if the browser blocks storage.
     }
+  });
+
+  document.addEventListener("click", (event) => {
+    const refresh = event.target.closest("[data-season-refresh]");
+    if (!refresh) return;
+
+    event.preventDefault();
+    document.getElementById(refresh.getAttribute("aria-controls")).showModal();
+  });
+
+  document.addEventListener("submit", (event) => {
+    const dialog = event.target.closest("#season-refresh-dialog");
+    const choice = event.submitter?.value;
+    if (!dialog || !["basic", "media"].includes(choice)) return;
+
+    event.preventDefault();
+    const refresh = document.querySelector("[data-season-refresh]");
+    dialog.close();
+    if (refresh.disabled) return;
+
+    refresh.form.elements.namedItem("refresh_episode_media").value = choice === "media" ? "1" : "0";
+    refresh.form.requestSubmit(refresh);
   });
 
   function setup() {

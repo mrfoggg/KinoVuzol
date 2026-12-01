@@ -30,7 +30,7 @@ from catalog.models import (
 )
 from catalog.rating_forms import display_rating, rating_limits
 from catalog.production_countries import country_names
-from catalog.tasks import queue_all_media_updates, queue_linked_media_updates, queue_season_episode_galleries
+from catalog.tasks import queue_all_media_updates, queue_linked_media_updates
 from catalog.tmdb import TMDBSearchError
 from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
@@ -984,18 +984,10 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     pending = page_refresh_pending(request) or any(
         page_refresh_pending(request, path=path) for path in related_refresh_paths
     )
-    can_refresh_galleries = is_season and can_change and request.user.has_perm("catalog.change_episode")
-    if is_season and request.method == "POST" and request.POST.get("action") == "refresh_episode_galleries":
-        if not can_refresh_galleries:
-            raise PermissionDenied
-        if not pending:
-            try:
-                result = queue_season_episode_galleries.delay(str(media.pk), language)
-            except (OperationalError, RedisError):
-                messages.error(request, gettext("Очередь импорта недоступна. Проверьте подключение к Redis."))
-            else:
-                track_import(request, result, "TMDB", media, bulk=True, refresh_path=request.path, allow_partial=True)
-        return redirect(detail_url)
+    can_refresh_episode_media = is_season and can_refresh_movie and request.user.has_perm("catalog.change_episode")
+    episode_media = manual_refresh and is_season and request.POST.get("refresh_episode_media") == "1"
+    if episode_media and not can_refresh_episode_media:
+        raise PermissionDenied
     if can_refresh_movie and not pending:
         initial_providers = (
             uninitialized_media_providers(media, owner) if is_full_detail_get(request) else []
@@ -1149,7 +1141,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
                 preferences.delete()
         if manual_refresh:
             try:
-                result = queue_all_media_updates.delay(owner, [str(media.pk)], language)
+                result = queue_all_media_updates.delay(owner, [str(media.pk)], language, episode_media=episode_media)
             except (OperationalError, RedisError):
                 messages.error(request, gettext("Очередь импорта недоступна. Проверьте подключение к Redis."))
             else:
@@ -1354,7 +1346,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         ] if is_episode else [],
         "parent_series_url": reverse("client_series_detail", args=[media.show_id]) if is_season else "",
         "season_episodes_field": fields_by_name.get("episodes"),
-        "season_can_refresh_galleries": can_refresh_galleries and MetadataProvider.TMDB in episode_groups,
+        "can_refresh_episode_media": can_refresh_episode_media,
         "season_navigation": seasons,
         "season_local_episodes": local_episodes,
         "movie_detail": True,

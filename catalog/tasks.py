@@ -384,13 +384,13 @@ def refresh_tmdb_episode_gallery(self, card_id, language):
         run_import(self, language, refresh_episode_videos, card, show_card)
 
 
-@shared_task
-def queue_season_episode_galleries(season_id, language):
-    cards = EpisodeProviderMetadata.objects.filter(
+@shared_task(bind=True)
+def refresh_season_episode_galleries(self, season_id, language):
+    card_ids = list(EpisodeProviderMetadata.objects.filter(
         episode__season_id=season_id, provider=MetadataProvider.TMDB,
-    ).order_by("episode__number")
-    return dispatch_imports(cards, lambda card, lang: refresh_tmdb_episode_gallery.delay(card.pk, lang), language)
-
+    ).order_by("episode__number").values_list("pk", flat=True))
+    if card_ids:
+        return self.replace(group(refresh_tmdb_episode_gallery.si(card_id, language) for card_id in card_ids))
 
 @shared_task
 def queue_hierarchy_imports(owner, provider, card_ids, language):
@@ -410,7 +410,7 @@ BULK_MEDIA_MODELS = {"show": TVShow, "movie": Movie, "season": Season, "episode"
 
 
 @shared_task(bind=True, max_retries=3, throws=(TVDBSeasonMatchError,))
-def update_media_from_provider(self, owner, media_id, provider, language, jellyfin_id=None):
+def update_media_from_provider(self, owner, media_id, provider, language, jellyfin_id=None, *, episode_media=False):
     media = BULK_MEDIA_MODELS[owner].objects.filter(pk=media_id).first()
     if media is None:
         return
@@ -460,7 +460,10 @@ def update_media_from_provider(self, owner, media_id, provider, language, jellyf
         return self.replace(series_import_chain(card, language))
     if owner == "season":
         args = (card.pk, show_card.pk, language)
-        return self.replace(chain(refresh_season_card.si(*args), load_season_episodes.si(*args, include_credits=True)))
+        steps = [refresh_season_card.si(*args), load_season_episodes.si(*args, include_credits=True)]
+        if episode_media and provider == MetadataProvider.TMDB:
+            steps.append(refresh_season_episode_galleries.si(media_id, language))
+        return self.replace(chain(*steps))
     if owner == "episode":
         return self.replace(refresh_episode_card.si(card.pk, language))
     return self.replace(refresh_movie_card.si(card.pk, language, include_credits=True))
@@ -519,8 +522,8 @@ def dispatch_provider_updates(task, owner_id, provider_cards, language):
 
 
 @shared_task
-def queue_all_media_updates(owner, media_ids, language):
-    return dispatch_media_updates(((owner, media_id) for media_id in media_ids), language)
+def queue_all_media_updates(owner, media_ids, language, *, episode_media=False):
+    return dispatch_media_updates(((owner, media_id) for media_id in media_ids), language, episode_media=episode_media)
 
 
 @shared_task
@@ -533,14 +536,15 @@ def queue_trakt_metadata(jobs, language):
     return dispatch_media_updates(jobs, language)
 
 
-def dispatch_media_updates(jobs, language, *, providers=MetadataProvider.values):
+def dispatch_media_updates(jobs, language, *, providers=MetadataProvider.values, episode_media=False):
     imports = []
     stages = {}
     failed = False
     for owner, media_id in jobs:
         for provider in providers:
             try:
-                result = update_media_from_provider.delay(owner, media_id, provider, language)
+                options = {"episode_media": True} if episode_media and owner == "season" and provider == MetadataProvider.TMDB else {}
+                result = update_media_from_provider.delay(owner, media_id, provider, language, **options)
             except (OperationalError, RedisError):
                 failed = True
             else:

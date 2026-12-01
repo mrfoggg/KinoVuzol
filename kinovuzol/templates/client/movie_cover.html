@@ -109,7 +109,7 @@
         {% else %}
           {% translate "Обновить все данные фильма" as refresh_label %}
         {% endif %}
-        <button type="submit" name="action" value="refresh" data-page-refresh{% if page_refresh_pending %} disabled aria-busy="true"{% endif %} aria-label="{{ refresh_label }}" title="{{ refresh_label }}"
+        <button type="submit" name="action" value="refresh" data-page-refresh{% if can_refresh_episode_media %} data-season-refresh aria-haspopup="dialog" aria-controls="season-refresh-dialog"{% endif %}{% if page_refresh_pending %} disabled aria-busy="true"{% endif %} aria-label="{{ refresh_label }}" title="{{ refresh_label }}"
                 class="client-refresh-button grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-mint">
           {% include "client/refresh_icon.html" %}
         </button>

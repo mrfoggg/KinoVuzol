@@ -1,0 +1,16 @@
+{% load i18n %}
+<dialog id="season-refresh-dialog" aria-labelledby="season-refresh-title"
+        class="fixed inset-0 m-auto w-lg max-w-[calc(100vw-2rem)] rounded-xl border border-edge bg-panel p-5 text-ink shadow-lg backdrop:bg-black/70">
+  <h2 id="season-refresh-title" class="mb-4 text-lg font-semibold">{% translate "Обновить сезон" %}</h2>
+  <form method="dialog" class="flex flex-col gap-2">
+    <button type="submit" value="basic" autofocus class="rounded-lg border border-edge px-3 py-2 text-start hover:border-mint">
+      {% translate "Обновить сезон и данные эпизодов" %}
+    </button>
+    <button type="submit" value="media" class="rounded-lg border border-edge px-3 py-2 text-start text-mint hover:border-mint">
+      {% translate "Также обновить кадры и ролики эпизодов" %}
+    </button>
+    <button type="submit" value="cancel" class="self-end rounded-lg px-3 py-2 text-muted hover:text-ink">
+      {% translate "Отмена" %}
+    </button>
+  </form>
+</dialog>
