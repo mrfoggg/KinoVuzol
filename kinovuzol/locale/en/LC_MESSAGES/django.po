@@ -2929,3 +2929,7 @@ msgstr "Maximum time between adding the first and last episodes. Leave blank to 
 
 msgid "Скрывать просмотренные эпизоды"
 msgstr "Hide watched episodes"
+
+#, python-format
+msgid "Сворачивать целые сезоны в пределах %(minutes)s мин."
+msgstr "Collapse full seasons added within %(minutes)s min"

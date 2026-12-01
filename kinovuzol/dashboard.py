@@ -256,7 +256,8 @@ def dashboard(request):
         )
         if collapse else set()
     )
-    if preference is None or preference.hide_watched_episodes:
+    hide_watched = preference is None or preference.hide_watched_episodes
+    if hide_watched:
         hidden_episode_ids.update(completed)
     recent_episode_ids = recent_ids_by_source(episodes, recent_date_source, exclude=hidden_episode_ids)
     groups = [
@@ -301,4 +302,7 @@ def dashboard(request):
         rendered_groups.append({"title": title, "shelves": shelves})
     return render(request, "client/home.html", {
         "section": "client_home", "section_title": _("Главная"), "dashboard_groups": rendered_groups,
+        "recent_episode_date_label": dict(RecentEpisodeDate.choices).get(recent_date_source),
+        "recent_episode_hide_watched": hide_watched,
+        "recent_episode_collapse_interval": interval if collapse else None,
     })
