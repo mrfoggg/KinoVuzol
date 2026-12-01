@@ -123,13 +123,23 @@ def episodes_added_as_seasons(season_ids, date_source, priority, *, interval_min
         return set()
     items = MediaItem.objects.filter(pk__in=[pk for ids in candidates for pk in ids])
     dates = dict(items_with_addition_date(items, date_source).values_list("pk", "addition_date"))
+    undated_links = set()
+    if date_source == RecentEpisodeDate.JELLYFIN_LINK:
+        # У старых привязок дата может отсутствовать. Сам эпизод при этом есть в Jellyfin.
+        # Older links may have no timestamp even though the episode is linked to Jellyfin.
+        missing_dates = {pk for ids in candidates for pk in ids if pk not in dates}
+        undated_links = set(JellyfinCard.objects.filter(item_id__in=missing_dates).values_list("item_id", flat=True))
     window = timedelta(minutes=interval_minutes)
     hidden = set()
     for ids in candidates:
         # У карточек нет общего ID пакета. Используем интервал между первой и последней датами.
         # Cards have no shared batch ID. Use the time between the first and last timestamps.
         timestamps = [dates[pk] for pk in ids if pk in dates]
-        if len(timestamps) == len(ids) and max(timestamps) - min(timestamps) <= window:
+        if (
+            len(timestamps) >= 2
+            and all(pk in dates or pk in undated_links for pk in ids)
+            and max(timestamps) - min(timestamps) <= window
+        ):
             hidden.update(ids)
     return hidden
 
