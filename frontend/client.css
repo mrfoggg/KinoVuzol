@@ -330,8 +330,14 @@ form[data-role-options] .select2-container {
   scrollbar-width: none;
 }
 
-[data-episode-gallery-dragging],
-[data-episode-gallery-dragging] button {
+[data-season-navigation-rail] {
+  @apply cursor-grab select-none;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-mint) 55%, var(--color-edge)) var(--color-canvas);
+}
+
+[data-rail-dragging],
+[data-rail-dragging] :is(button, a) {
   cursor: grabbing;
   scroll-snap-type: none;
 }

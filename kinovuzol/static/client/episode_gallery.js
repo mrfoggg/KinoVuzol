@@ -7,7 +7,7 @@
     if (event.pointerType !== "mouse" || event.button !== 0 || drag) return;
 
     suppressClickFor = undefined;
-    const rail = event.target.closest("[data-episode-gallery-rail]");
+    const rail = event.target.closest("[data-episode-gallery-rail], [data-season-navigation-rail]");
     if (!rail || rail.scrollWidth <= rail.clientWidth) return;
     drag = { rail, pointerId: event.pointerId, x: event.clientX, left: rail.scrollLeft, started: false };
   });
@@ -22,11 +22,11 @@
 
     const distance = event.clientX - drag.x;
     if (!drag.started) {
-      // Небольшой порог оставляет обычный клик по миниатюре доступным.
-      // A small threshold preserves ordinary clicks on thumbnails.
+      // Небольшой порог позволяет отличить обычный клик от перетаскивания.
+      // A small threshold distinguishes ordinary clicks from dragging.
       if (Math.abs(distance) < 6) return;
       rail.setPointerCapture(event.pointerId);
-      rail.setAttribute("data-episode-gallery-dragging", "");
+      rail.setAttribute("data-rail-dragging", "");
       drag.started = true;
       suppressClickFor = rail;
     }
@@ -36,7 +36,7 @@
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
     document.addEventListener(type, (event) => {
       if (drag?.pointerId !== event.pointerId) return;
-      drag.rail.removeAttribute("data-episode-gallery-dragging");
+      drag.rail.removeAttribute("data-rail-dragging");
       drag = undefined;
     });
   }
