@@ -127,6 +127,14 @@ def series_release_dates(card):
     )
 
 
+def calendar_tvmaze_targets(now):
+    earliest = timezone.localdate(now, CALENDAR_ZONE) - timedelta(days=1)
+    return (
+        EpisodeProviderMetadata.objects.filter(air_date__gte=earliest)
+        .order_by().values_list("episode__season__show_id", flat=True).distinct().iterator()
+    )
+
+
 def refresh_calendar_airtimes(show, priority):
     episodes = list(Episode.objects.filter(season__show=show).select_related("season").prefetch_related("provider_cards"))
     rank = {provider: index for index, provider in enumerate(priority)}

@@ -223,7 +223,16 @@ def import_notifications(request):
             remaining[task_id] = item
             continue
         if item.get("calendar") and status in states.READY_STATES:
-            if timed_out:
+            if item["provider"] == "TVmaze":
+                if timed_out:
+                    message = _("Время ожидания проверки через TVmaze истекло. Задач без результата: %(timed_out)s.")
+                elif warnings or status != states.SUCCESS:
+                    message = _("Проверка времени эфира через TVmaze завершилась с ошибками.")
+                elif releases_changed:
+                    message = _("Время эфира обновлено по данным TVmaze.")
+                else:
+                    message = _("TVmaze проверен. Изменений во времени эфира нет.")
+            elif timed_out:
                 message = _("Ожидание обновления календаря истекло. Обновлено карточек провайдеров: %(updated)s. Задач без результата: %(timed_out)s.")
             elif status != states.SUCCESS and not updated:
                 message = _("Не удалось обновить календарь. Подробности в журнале Celery.")

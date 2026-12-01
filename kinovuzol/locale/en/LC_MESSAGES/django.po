@@ -2844,3 +2844,31 @@ msgstr "Refresh season and episode details"
 
 msgid "Также обновить кадры и ролики эпизодов"
 msgstr "Also refresh episode stills and videos"
+
+msgid "Только время эфира через TVmaze"
+msgstr "Airtimes only via TVmaze"
+
+msgid "Уточняет время эфира для эпизодов с известной датой выхода со вчерашнего дня и позже."
+msgstr "Checks airtimes for episodes with a known release date of yesterday or later."
+
+msgid "Уточнение времени эфира через TVmaze отключено в настройках."
+msgstr "Airtime lookup via TVmaze is disabled in settings."
+
+msgid "Полное обновление календаря"
+msgstr "Full calendar refresh"
+
+msgid "Проверяет изменения в TMDB и TVDB и обновляет подходящие фильмы, сериалы, сезоны и эпизоды. Если TVmaze включён в настройках, также уточняет время эфира."
+msgstr "Checks TMDB and TVDB for changes and updates eligible movies, series, seasons, and episodes. If TVmaze is enabled in settings, it also checks airtimes."
+
+#, python-format
+msgid "Время ожидания проверки через TVmaze истекло. Задач без результата: %(timed_out)s."
+msgstr "The TVmaze check timed out. Tasks without a result: %(timed_out)s."
+
+msgid "Проверка времени эфира через TVmaze завершилась с ошибками."
+msgstr "The TVmaze airtime check finished with errors."
+
+msgid "Время эфира обновлено по данным TVmaze."
+msgstr "Airtimes were updated using TVmaze data."
+
+msgid "TVmaze проверен. Изменений во времени эфира нет."
+msgstr "TVmaze was checked. Airtimes are unchanged."

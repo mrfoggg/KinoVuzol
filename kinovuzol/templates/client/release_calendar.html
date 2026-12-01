@@ -12,16 +12,43 @@
       <a href="{% if not calendar_is_current_month %}{% url 'client_release_calendar' %}{% endif %}#calendar-today"
          class="rounded-lg border border-edge px-3 py-2 text-sm hover:border-mint hover:text-mint">{% translate "Сегодня" %}</a>
     </nav>
-    <form method="post">
-      {% csrf_token %}
-      <button type="submit" data-page-refresh{% if calendar_pending %} disabled aria-busy="true"{% endif %}
-              class="client-refresh-button inline-flex items-center gap-2 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
-        {% include "client/refresh_icon.html" %}
-        <span data-refresh-idle-label>{% translate "Обновить календарь" %}</span>
-        <span data-refresh-busy-label>{% if calendar_refresh_label %}{{ calendar_refresh_label }}{% else %}{% translate "Обновление в процессе." %}{% endif %}</span>
-      </button>
-    </form>
+    <button type="button" data-page-refresh data-calendar-refresh aria-haspopup="dialog"
+            aria-controls="calendar-refresh-dialog"{% if calendar_pending %} disabled aria-busy="true"{% endif %}
+            class="client-refresh-button inline-flex items-center gap-2 rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+      {% include "client/refresh_icon.html" %}
+      <span data-refresh-idle-label>{% translate "Обновить календарь" %}</span>
+      <span data-refresh-busy-label>{% if calendar_refresh_label %}{{ calendar_refresh_label }}{% else %}{% translate "Обновление в процессе." %}{% endif %}</span>
+    </button>
   </div>
+  <dialog id="calendar-refresh-dialog" aria-labelledby="calendar-refresh-title"
+          class="fixed inset-0 m-auto w-lg max-w-[calc(100vw-2rem)] rounded-xl border border-edge bg-panel p-5 text-ink shadow-lg backdrop:bg-black/70">
+    <h2 id="calendar-refresh-title" class="mb-4 text-lg font-semibold">{% translate "Обновить календарь" %}</h2>
+    <form method="post" class="flex flex-col gap-2">
+      {% csrf_token %}
+      <button type="submit" name="refresh_mode" value="tvmaze" aria-describedby="calendar-tvmaze-description"
+              {% if not calendar_use_tvmaze %}disabled{% endif %}
+              class="client-refresh-button rounded-lg border border-edge px-3 py-2 text-start hover:border-mint">
+        {% translate "Только время эфира через TVmaze" %}
+      </button>
+      <p id="calendar-tvmaze-description" class="mb-4 text-sm text-muted">
+        {% if calendar_use_tvmaze %}
+          {% translate "Уточняет время эфира для эпизодов с известной датой выхода со вчерашнего дня и позже." %}
+        {% else %}
+          {% translate "Уточнение времени эфира через TVmaze отключено в настройках." %}
+        {% endif %}
+      </p>
+      <button type="submit" name="refresh_mode" value="full" aria-describedby="calendar-full-description"
+              class="rounded-lg border border-edge px-3 py-2 text-start hover:border-mint">
+        {% translate "Полное обновление календаря" %}
+      </button>
+      <p id="calendar-full-description" class="text-sm text-muted">
+        {% translate "Проверяет изменения в TMDB и TVDB и обновляет подходящие фильмы, сериалы, сезоны и эпизоды. Если TVmaze включён в настройках, также уточняет время эфира." %}
+      </p>
+    </form>
+    <form method="dialog" class="flex justify-end">
+      <button type="submit" autofocus class="rounded-lg px-3 py-2 text-muted hover:text-ink">{% translate "Отмена" %}</button>
+    </form>
+  </dialog>
   <div role="region" aria-label="{{ calendar_month }}" tabindex="0" class="overflow-x-auto">
     <table class="w-full min-w-[48rem] table-fixed text-sm">
       <caption class="sr-only">{{ calendar_month }}</caption>

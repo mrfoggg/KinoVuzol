@@ -105,20 +105,24 @@ def release_calendar(request):
     previous = (start - timedelta(days=1)).replace(day=1)
     pending = page_refresh_pending(request)
     title = _("Календарь релизов")
+    settings = SiteSettings.get_solo()
     if request.method == "POST":
-        if not pending:
+        mode = request.POST.get("refresh_mode", "full")
+        tvmaze_only = mode == "tvmaze"
+        if not pending and tvmaze_only and not settings.calendar_use_tvmaze:
+            messages.error(request, _("Уточнение времени эфира через TVmaze отключено в настройках."))
+        elif not pending and mode in {"full", "tvmaze"}:
             try:
-                result = refresh_release_calendar.delay()
+                result = refresh_release_calendar.delay(tvmaze_only=True) if tvmaze_only else refresh_release_calendar.delay()
             except (OperationalError, RedisError):
                 messages.error(request, _("Не удалось поставить обновление календаря в очередь."))
             else:
                 track_import(
-                    request, result, "TMDB / TVDB", title, bulk=True, staged=True,
+                    request, result, "TVmaze" if tvmaze_only else "TMDB / TVDB", title, bulk=True, staged=True,
                     refresh_path=request.path, allow_partial=True, calendar=True,
                 )
         return redirect(reverse("client_release_calendar", query={"month": start.isoformat()[:7]}))
 
-    settings = SiteSettings.get_solo()
     language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
     days = calendar_days(start, end, settings, language)
     releases_by_day = dict(days)
@@ -131,6 +135,7 @@ def release_calendar(request):
         "section_title": title,
         "show_release_calendar": True,
         "calendar_pending": pending,
+        "calendar_use_tvmaze": settings.calendar_use_tvmaze,
         "calendar_refresh_label": next((
             calendar_refresh_label(item["queued_at"] + CALENDAR_IDLE_TIMEOUT)
             for item in request.session.get(SESSION_KEY, {}).values()

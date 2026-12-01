@@ -214,18 +214,41 @@ def refresh_calendar_title(self, kind, card_id):
 
 
 @shared_task
-def refresh_release_calendar():
-    from .calendar_updates import calendar_update_targets
+def refresh_calendar_tvmaze(show_id):
+    from .calendar_updates import refresh_calendar_airtimes
 
-    credentials = get_provider_credentials("TMDB_READ_ACCESS_TOKEN", "TVDB_API_KEY")
+    show = TVShow.objects.filter(pk=show_id).first()
+    if show is None:
+        return
+    settings = SiteSettings.get_solo()
+    if not settings.calendar_use_tvmaze:
+        return
+    warnings, changed = refresh_calendar_airtimes(show, settings.tv_provider_priority)
+    return {"updated": int(changed), "warnings": warnings, "release_changed": changed}
+
+
+@shared_task
+def refresh_release_calendar(*, tvmaze_only=False):
+    from .calendar_updates import calendar_update_targets, calendar_tvmaze_targets
+
+    now = timezone.now()
+    if tvmaze_only:
+        targets = (("tv", show_id) for show_id in calendar_tvmaze_targets(now))
+        dispatch_failed = False
+    else:
+        credentials = get_provider_credentials("TMDB_READ_ACCESS_TOKEN", "TVDB_API_KEY")
+        targets = calendar_update_targets(now, credentials)
+        dispatch_failed = not any(credentials.values())
     imports = []
-    dispatch_failed = not any(credentials.values())
-    for kind, card_id in calendar_update_targets(timezone.now(), credentials):
+    for kind, card_id in targets:
         if card_id is None:
             dispatch_failed = True
             continue
         try:
-            result = refresh_calendar_title.delay(kind, card_id)
+            if tvmaze_only:
+                result = refresh_calendar_tvmaze.delay(card_id)
+            else:
+                result = refresh_calendar_title.delay(kind, card_id)
         except (OperationalError, RedisError):
             dispatch_failed = True
             break
