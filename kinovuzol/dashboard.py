@@ -2,14 +2,14 @@ from collections import defaultdict
 from urllib.parse import quote
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_safe
 
 from catalog.models import (
-    Episode, JellyfinCard, MediaItem, MediaKind, Movie, Season, SiteSettings, TVShow, ViewingStatus,
+    Episode, JellyfinCard, MediaItem, MediaKind, Movie, Season, SiteSettings, TVShow, ViewingAttempt, ViewingStatus,
 )
 from catalog.tvdb import artwork_url
 from catalog.viewing import released_episodes, status_fields, viewing_state
@@ -35,7 +35,24 @@ ROUTES = {
 }
 
 
-def next_episode_ids(partial, completed, season_activity, priority):
+def cancelled_episode_scope(user):
+    cancelled_attempts = ViewingAttempt.objects.filter(user=user, result=ViewingAttempt.Result.CANCELLED)
+    cancelled_ids = set(cancelled_attempts.filter(
+        item__kind__in=(MediaKind.TV_SHOW, MediaKind.SEASON),
+    ).values_list("item_id", flat=True))
+
+    # Старая отменённая попытка может остаться в истории после возобновления просмотра.
+    # A cancelled attempt can remain in history after viewing resumes.
+    cancelled_containers = set()
+    for model in (TVShow, Season):
+        for media in model.objects.filter(pk__in=cancelled_ids).prefetch_related("provider_cards"):
+            status, rewatch = viewing_state(user, media, summary=False, include_rewatch=True)
+            if status == ViewingStatus.CANCELLED or rewatch == ViewingStatus.REWATCH_CANCELLED:
+                cancelled_containers.add(media.pk)
+    return Q(season_id__in=cancelled_containers) | Q(season__show_id__in=cancelled_containers)
+
+
+def next_episode_ids(partial, completed, season_activity, priority, *, cancelled_scope):
     touched_ids = {
         *completed,
         *(pk for pk, (kind, *_rest) in partial.items() if kind == MediaKind.EPISODE),
@@ -56,7 +73,9 @@ def next_episode_ids(partial, completed, season_activity, priority):
     results = []
     for offset in range(0, len(ordered_seasons), RAIL_LIMIT):
         season_ids = ordered_seasons[offset:offset + RAIL_LIMIT]
-        candidates = Episode.objects.filter(season_id__in=season_ids).exclude(pk__in=completed).order_by(
+        candidates = Episode.objects.filter(season_id__in=season_ids).exclude(cancelled_scope).exclude(
+            pk__in=completed,
+        ).order_by(
             "number", "pk",
         ).prefetch_related("provider_cards")
         first_by_season = {}
@@ -148,12 +167,14 @@ def dashboard_card(media, kind, settings, language, *, wide, watch_progress):
     }
 
 
-def resume_items(user, partial, show_watched):
+def resume_items(user, partial, show_watched, *, cancelled_scope):
+    episode_ids = [pk for pk, (kind, *_rest) in partial.items() if kind == MediaKind.EPISODE]
+    cancelled_episodes = set(Episode.objects.filter(cancelled_scope, pk__in=episode_ids).values_list("pk", flat=True))
     resumed = defaultdict(list)
     statuses = {}
     for item_id in sorted(partial, key=lambda pk: (bool(partial[pk][1]), partial[pk][1], pk), reverse=True):
         kind = partial[item_id][0]
-        if len(resumed[kind]) >= RAIL_LIMIT:
+        if item_id in cancelled_episodes or len(resumed[kind]) >= RAIL_LIMIT:
             continue
         media = MODELS[kind](pk=item_id)
         status, rewatch = viewing_state(user, media, summary=False, include_rewatch=True)
@@ -170,8 +191,13 @@ def dashboard(request):
     settings = SiteSettings.get_solo()
     language = (settings.default_metadata_language or request.LANGUAGE_CODE).lower().split("-", 1)[0]
     partial, completed, season_activity = user_progress(request.user)
-    resumed, resume_statuses = resume_items(request.user, partial, settings.show_watched_in_continue_watching)
-    next_ids = next_episode_ids(partial, completed, season_activity, settings.tv_provider_priority)
+    cancelled_scope = cancelled_episode_scope(request.user)
+    resumed, resume_statuses = resume_items(
+        request.user, partial, settings.show_watched_in_continue_watching, cancelled_scope=cancelled_scope,
+    )
+    next_ids = next_episode_ids(
+        partial, completed, season_activity, settings.tv_provider_priority, cancelled_scope=cancelled_scope,
+    )
     movies, shows, seasons, episodes = MediaKind.MOVIE, MediaKind.TV_SHOW, MediaKind.SEASON, MediaKind.EPISODE
     groups = [
         (_("Фильмы"), [
