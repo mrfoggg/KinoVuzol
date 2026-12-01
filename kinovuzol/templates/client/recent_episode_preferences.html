@@ -1,6 +1,6 @@
 {% load i18n %}
 <section id="recent-episode-preferences" class="my-5 space-y-2">
-  <h2 class="text-lg font-semibold">{% translate "Недавно добавленные фильмы и эпизоды" %}</h2>
+  <h2 class="text-lg font-semibold">{% translate "Недавно добавленные" %}</h2>
   <form method="post" class="flex flex-wrap items-center gap-3">
     {% csrf_token %}
     <label for="recent-episode-date" class="text-sm">{% translate "Источник даты добавления" %}</label>

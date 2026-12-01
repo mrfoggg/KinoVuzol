@@ -2,7 +2,7 @@ from collections import defaultdict
 from urllib.parse import quote
 
 from django.contrib.auth.decorators import login_required
-from django.db.models import Max, OuterRef, Q, Subquery
+from django.db.models import OuterRef, Q, Subquery
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -86,19 +86,6 @@ def next_episode_ids(partial, completed, season_activity, priority, *, cancelled
         if len(results) >= RAIL_LIMIT:
             break
     return results[:RAIL_LIMIT]
-
-
-def recent_ids(kind):
-    local = MediaItem.objects.filter(kind=kind, added_at__isnull=False).order_by(
-        "-added_at", "-pk",
-    ).values_list("pk", "added_at")[:RAIL_LIMIT]
-    linked = JellyfinCard.objects.filter(item__kind=kind, added_at__isnull=False).values("item_id").annotate(
-        latest=Max("added_at"),
-    ).order_by("-latest", "-item_id").values_list("item_id", "latest")[:RAIL_LIMIT]
-    dates = dict(local)
-    for item_id, added_at in linked:
-        dates[item_id] = max(dates.get(item_id, added_at), added_at)
-    return sorted(dates, key=lambda item_id: (dates[item_id], item_id), reverse=True)[:RAIL_LIMIT]
 
 
 def recent_ids_by_source(kind, date_source):
@@ -230,8 +217,8 @@ def dashboard(request):
             ("resume-episodes", _("Продолжить просмотр"), episodes, resumed[episodes], True),
             ("next-episode", _("Следующий эпизод"), episodes, next_ids, True),
             ("recent-episodes", _("Недавно добавленные эпизоды"), episodes, recent_ids_by_source(episodes, recent_date_source), True),
-            ("recent-seasons", _("Недавно добавленные сезоны"), seasons, recent_ids(seasons), False),
-            ("recent-series", _("Недавно добавленные сериалы"), shows, recent_ids(shows), False),
+            ("recent-seasons", _("Недавно добавленные сезоны"), seasons, recent_ids_by_source(seasons, recent_date_source), False),
+            ("recent-series", _("Недавно добавленные сериалы"), shows, recent_ids_by_source(shows, recent_date_source), False),
         ]),
     ]
     ids_by_kind = defaultdict(set)

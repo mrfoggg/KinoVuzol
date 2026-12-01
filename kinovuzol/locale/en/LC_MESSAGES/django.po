@@ -2902,3 +2902,9 @@ msgstr "Sort recently added movies and episodes"
 
 msgid "Выберите источник даты добавления."
 msgstr "Choose a date source."
+
+msgid "Недавно добавленные"
+msgstr "Recently added"
+
+msgid "Сортировка блоков «Недавно добавленные»"
+msgstr "Sort recently added sections"

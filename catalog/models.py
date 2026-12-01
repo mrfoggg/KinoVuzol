@@ -49,7 +49,7 @@ def validate_provider_priority(providers):
 class SiteSettings(SingletonModel):
     provider_credentials = models.JSONField(default=dict, editable=False)
     recent_episode_date = models.CharField(
-        _("Сортировка недавно добавленных фильмов и эпизодов"),
+        _("Сортировка блоков «Недавно добавленные»"),
         max_length=16, choices=RecentEpisodeDate.choices, default=RecentEpisodeDate.KINOVUZOL,
     )
     default_interface_language = models.CharField(
