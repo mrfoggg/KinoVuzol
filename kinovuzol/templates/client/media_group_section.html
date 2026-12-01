@@ -25,7 +25,16 @@
     </div>
   {% endif %}
   <div class="min-w-0 space-y-4">
-    <h2 id="collection-{{ collection.id|unlocalize }}" class="scroll-mt-4 break-words border-b border-edge pb-3 text-xl font-semibold text-mint">{{ collection.name }}</h2>
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
+      <h2 id="collection-{{ collection.id|unlocalize }}" class="scroll-mt-4 break-words text-xl font-semibold text-mint">{{ collection.name }}</h2>
+      <form method="post" action="{% url 'client_update_group_favorite' group_kind collection.id %}">
+        {% csrf_token %}
+        <button name="operation" value="{% if collection.is_favorite %}remove{% else %}add{% endif %}"
+                class="rounded-lg border border-edge px-3 py-1 text-sm hover:border-mint">
+          {% if collection.is_favorite %}{% translate "Убрать из избранного" %}{% else %}{% translate "В избранное" %}{% endif %}
+        </button>
+      </form>
+    </div>
     <ul class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4">
       {% for movie in collection.movies %}
         <li class="min-w-0">

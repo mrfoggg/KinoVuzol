@@ -690,6 +690,28 @@ class MovieCollection(models.Model):
     snapshots = models.JSONField(default=dict)
 
 
+class MovieCollectionFavorite(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    collection = models.ForeignKey(MovieCollection, on_delete=models.CASCADE, related_name="favorites")
+    added_at = models.DateTimeField(_("Дата добавления"), auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "collection"], name="catalog_collection_favorite_once"),
+        ]
+
+
+class MediaFranchiseFavorite(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    franchise = models.ForeignKey(MediaFranchise, on_delete=models.CASCADE, related_name="favorites")
+    added_at = models.DateTimeField(_("Дата добавления"), auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "franchise"], name="catalog_franchise_favorite_once"),
+        ]
+
+
 class MovieProviderMetadata(models.Model):
     movie = models.ForeignKey(
         Movie, on_delete=models.CASCADE, related_name="provider_cards", verbose_name=_("Фильм")

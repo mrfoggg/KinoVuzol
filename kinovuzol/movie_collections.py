@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -26,9 +27,11 @@ def collection_name(collection, language):
     )
 
 
-def collection_groups(language, *, collection_id=None):
+def collection_groups(language, *, collection_id=None, favorite_ids=()):
     cards = MovieProviderMetadata.objects.filter(provider=MetadataProvider.TMDB)
-    collections = MovieCollection.objects.filter(pk__in=cards.values("tmdb_collection_id"))
+    collections = MovieCollection.objects.filter(
+        Q(pk__in=cards.values("tmdb_collection_id")) | Q(pk__in=favorite_ids)
+    )
     if collection_id is not None:
         collections = collections.filter(pk=collection_id)
     groups = []
@@ -48,6 +51,7 @@ def collection_groups(language, *, collection_id=None):
             "id": collection.pk,
             "name": collection_name(collection, language),
             "poster": localized.get("poster") or english.get("poster"),
+            "is_favorite": collection.pk in favorite_ids,
             "parts": parts,
         })
     local_movies = dict(cards.filter(external_id__in=members).values_list("external_id", "movie_id"))
@@ -110,7 +114,8 @@ def movie_collections(request):
                 )
         return redirect(url)
 
-    collections = collection_groups(language)
+    favorite_ids = set(request.user.moviecollectionfavorite_set.values_list("collection_id", flat=True))
+    collections = collection_groups(language, favorite_ids=favorite_ids)
     context = {
         "section": "client_movie_collections",
         "section_title": title,

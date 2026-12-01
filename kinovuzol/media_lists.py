@@ -10,11 +10,13 @@ from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
-from catalog.models import MediaItem, MediaKind, MediaList, MediaListEntry, PersonFavorite
+from catalog.models import MediaItem, MediaKind, MediaList, MediaListEntry, PersonFavorite, SiteSettings
 
 from .client import catalog_page_links
 from .directory import directory_portrait
+from .media_group_favorites import GROUP_FAVORITES
 from .mixed_catalog import catalog_type_context, render_saved_catalog
+from .movie_collections import collection_name
 
 
 ROUTES = {
@@ -35,30 +37,58 @@ def list_controls(request, item_id):
     }
 
 
-def favorite_people(request):
-    favorites = PersonFavorite.objects.filter(user=request.user)
+def favorite_directory(request, kind):
+    if kind == "person":
+        favorites = PersonFavorite.objects.filter(user=request.user)
+    else:
+        model, field, section = GROUP_FAVORITES[kind]
+        favorites = model.objects.filter(user=request.user)
     if request.method == "POST":
         entry = request.POST.get("entry", "")
-        if request.POST.get("action") == "remove_person" and entry.isascii() and entry.isdecimal() and len(entry) < 19:
+        action = "remove_person" if kind == "person" else "remove_group"
+        if request.POST.get("action") == action and entry.isascii() and entry.isdecimal() and len(entry) < 19:
             get_object_or_404(favorites, pk=int(entry)).delete()
         return redirect(reverse("client_favorites", query=request.GET))
-    favorites = favorites.select_related("person").prefetch_related("person__provider_cards").order_by("-added_at", "-pk")
+    if kind == "person":
+        favorites = favorites.select_related("person").prefetch_related("person__provider_cards")
+    else:
+        favorites = favorites.select_related(field)
+    favorites = favorites.order_by("-added_at", "-pk")
     page = Paginator(favorites, 36).get_page(request.GET.get("catalog_page"))
-    rows = [{
-        "id": favorite.pk,
-        "name": favorite.person.name,
-        "url": reverse("client_person_detail", args=[favorite.person_id]),
-        "photo": directory_portrait(sorted(favorite.person.provider_cards.all(), key=lambda card: card.provider)),
-    } for favorite in page]
+    if kind == "person":
+        rows = [{
+            "id": favorite.pk,
+            "name": favorite.person.name,
+            "url": reverse("client_person_detail", args=[favorite.person_id]),
+            "photo": directory_portrait(sorted(favorite.person.provider_cards.all(), key=lambda card: card.provider)),
+        } for favorite in page]
+        empty_message = _("В избранном пока нет людей.")
+    else:
+        language = (SiteSettings.get_solo().default_metadata_language or request.LANGUAGE_CODE).split("-")[0].lower()
+        rows = []
+        for favorite in page:
+            group = getattr(favorite, field)
+            if kind == "collection":
+                name = collection_name(group, language)
+                photo = group.snapshots.get(language, {}).get("poster") or group.snapshots.get("en", {}).get("poster")
+            else:
+                name, photo = group.name, group.poster
+            rows.append({
+                "id": favorite.pk, "name": name, "photo": photo,
+                "url": reverse(section, fragment=f"collection-{group.pk}"),
+            })
+        empty_message = _("В избранном пока нет коллекций.") if kind == "collection" else _("В избранном пока нет франшиз.")
     context = {
         "section": "client_favorites",
         "section_title": _("Избранное"),
-        "show_favorite_people": True,
+        "show_favorite_directory": True,
         **catalog_type_context(request, include_people=True),
         **catalog_page_links(request, page, "catalog_page"),
-        "favorite_people": rows,
+        "favorite_directory_rows": rows,
+        "favorite_directory_empty_message": empty_message,
+        "favorite_directory_remove_action": "remove_person" if kind == "person" else "remove_group",
     }
-    template = "client/favorite_people_results.html" if request.headers.get("X-Catalog-Fragment") == "1" else "client/home.html"
+    template = "client/favorite_directory_results.html" if request.headers.get("X-Catalog-Fragment") == "1" else "client/home.html"
     response = render(request, template, context)
     patch_vary_headers(response, ("X-Catalog-Fragment",))
     return response
@@ -69,8 +99,9 @@ def favorite_people(request):
 def media_lists(request, list_id=None):
     section = request.resolver_match.url_name
     favorites = section == "client_favorites"
-    if favorites and request.GET.get("type") == "person":
-        return favorite_people(request)
+    kind = request.GET.get("type")
+    if favorites and (kind == "person" or kind in GROUP_FAVORITES):
+        return favorite_directory(request, kind)
     lists = MediaList.objects.filter(user=request.user)
     current = lists.filter(key="favorites").first() if favorites else (
         get_object_or_404(lists.exclude(key="favorites"), pk=list_id) if list_id else None

@@ -2311,6 +2311,12 @@ msgstr "The viewing status of a TV show or season reflects episode progress."
 msgid "В избранном пока нет людей."
 msgstr "No people in favorites yet."
 
+msgid "В избранном пока нет коллекций."
+msgstr "No collections in favorites yet."
+
+msgid "В избранном пока нет франшиз."
+msgstr "No franchises in favorites yet."
+
 #: kinovuzol/mixed_catalog.py
 msgid "Все медиа"
 msgstr "All media"

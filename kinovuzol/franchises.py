@@ -24,6 +24,7 @@ from .filmography_open import IMPORTABLE_WORKS, can_import_filmography_work, ope
 
 def franchise_groups(request):
     franchises = list(MediaFranchise.objects.all())
+    favorite_ids = set(request.user.mediafranchisefavorite_set.values_list("franchise_id", flat=True))
     local = franchise_local_items([
         member for franchise in franchises for member in franchise.members
     ])
@@ -61,9 +62,10 @@ def franchise_groups(request):
                 "kind_label": MediaKind.MOVIE.label if kind == "movie" else MediaKind.TV_SHOW.label,
                 "detail_url": reverse(IMPORTABLE_WORKS[kind][2], args=[item_id], query={"from_franchise": url}) if item_id else "",
             })
-        if has_local:
+        if has_local or franchise.pk in favorite_ids:
             groups.append({
                 "id": franchise.pk, "name": franchise.name, "poster": franchise.poster, "movies": movies,
+                "is_favorite": franchise.pk in favorite_ids,
                 "companies": [
                     {"name": name, "url": reverse("client_company_detail", args=[company_id])}
                     for company_id, name in sorted(companies.items(), key=lambda pair: (pair[1].casefold(), pair[0]))

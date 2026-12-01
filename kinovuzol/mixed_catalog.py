@@ -46,7 +46,8 @@ def catalog_type_context(request, *, include_people=False):
         (kind, SECTIONS[section]) for kind, section in MEDIA_CATALOGS.items()
     )]
     if include_people:
-        choices.append(("person", _("Люди")))
+        choices.insert(2, ("collection", _("Коллекции")))
+        choices.extend((("person", _("Люди")), ("franchise", _("Франшизы"))))
     return {
         "selected_media_kind": kind if kind in dict(choices) else None,
         "media_kind_choices": choices,

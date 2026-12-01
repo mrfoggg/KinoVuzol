@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="{% static 'client/personal_rating.css' %}">
   <script src="{% static 'client/personal_rating.js' %}?v=3" defer></script>
   <script src="{% static 'client/now_playing.js' %}?v=10" defer></script>
-  {% if show_catalog or directory_scroll or is_mixed_catalog or person_detail or show_favorite_people %}
+  {% if show_catalog or directory_scroll or is_mixed_catalog or person_detail or show_favorite_directory %}
     <script src="{% static 'client/catalog_scroll.js' %}?v=3" defer></script>
   {% endif %}
   {% if is_watchlist %}
@@ -141,7 +141,7 @@
           {% if show_provider_search %}
             {% include "client/provider_search_form.html" %}
           {% endif %}
-          {% if dashboard_groups or show_release_calendar or show_catalog or show_directory or is_mixed_catalog or show_favorite_people %}
+          {% if dashboard_groups or show_release_calendar or show_catalog or show_directory or is_mixed_catalog or show_favorite_directory %}
             <div class="ms-auto">{% include "client/languages.html" %}</div>
           {% endif %}
         </header>
@@ -173,9 +173,9 @@
           {% include "client/series_view_switcher.html" %}
         </div>
         <div data-catalog-results>{% include "client/catalog_results.html" %}</div>
-      {% elif show_favorite_people %}
+      {% elif show_favorite_directory %}
         <div class="mb-4">{% include "client/catalog_type_filter.html" %}</div>
-        <div data-catalog-results>{% include "client/favorite_people_results.html" %}</div>
+        <div data-catalog-results>{% include "client/favorite_directory_results.html" %}</div>
       {% elif show_catalog %}
         {% if show_provider_search and provider_search_query %}
           {% include "client/provider_search_results.html" %}
