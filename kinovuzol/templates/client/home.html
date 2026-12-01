@@ -9,6 +9,9 @@
   <link rel="stylesheet" href="{% static 'client/personal_rating.css' %}">
   <script src="{% static 'client/personal_rating.js' %}?v=3" defer></script>
   <script src="{% static 'client/now_playing.js' %}?v=10" defer></script>
+  {% if dashboard_groups or movie_detail %}
+    <script src="{% static 'client/rail_drag.js' %}" defer></script>
+  {% endif %}
   {% if show_release_calendar %}
     <script src="{% static 'client/calendar_refresh.js' %}" defer></script>
   {% endif %}
@@ -23,7 +26,7 @@
     <script src="{% static 'client/movie_providers.js' %}?v=7" defer></script>
     <script src="{% static 'client/media_comment.js' %}?v=4" defer></script>
     <script src="{% static 'client/movie_background_gallery.js' %}?v=2" defer></script>
-    <script src="{% static 'client/episode_gallery.js' %}?v=5" defer></script>
+    <script src="{% static 'client/episode_gallery.js' %}?v=6" defer></script>
     <script src="{% static 'client/video_gallery.js' %}" defer></script>
     <script src="{% static 'client/movie_credit_scroll.js' %}?v=3" defer></script>
     <script src="{% static 'client/movie_viewing_history.js' %}?v=4" defer></script>

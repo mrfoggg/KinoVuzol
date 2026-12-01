@@ -8,7 +8,7 @@
         <section aria-labelledby="{{ shelf.key }}" class="min-w-0 space-y-3">
           <h3 id="{{ shelf.key }}" class="text-lg font-medium">{{ shelf.title }}</h3>
           {% if shelf.cards %}
-            <ul tabindex="0" aria-labelledby="{{ shelf.key }}"
+            <ul data-dashboard-rail tabindex="0" aria-labelledby="{{ shelf.key }}"
                 class="flex snap-x gap-4 overflow-x-auto px-1 pt-1 pb-3">
               {% for card in shelf.cards %}
                 <li class="group shrink-0 snap-start {% if shelf.wide %}w-64 sm:w-80{% else %}w-32 sm:w-40{% endif %}">
