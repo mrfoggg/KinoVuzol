@@ -1,5 +1,5 @@
 {% load i18n %}
-<dl class="mt-2 flex flex-col gap-1 text-xs text-muted">
+<dl class="{% if not flush %}mt-2 {% endif %}flex flex-col gap-1 text-xs text-muted">
   <div>
     <dt class="sr-only">{% translate "Статус просмотра" %}</dt>
     <dd class="font-medium text-ink">{{ series.viewing.status }}{% if series.viewing.rewatch_status %} · {{ series.viewing.rewatch_status }}{% endif %}</dd>

@@ -26,7 +26,6 @@
               </a>
             {% endif %}
           </div>
-          {% include "client/episode_gallery.html" with episode_gallery_paths=episode.gallery_still_paths compact=True only %}
         </div>
         <div class="min-w-0">
           <h3 class="font-semibold break-words"><a href="{{ episode.detail_url }}" class="hover:text-mint hover:underline">{{ episode.title }}</a></h3>
@@ -45,7 +44,16 @@
             {% endif %}
           </div>
           {% if episode.overview %}<p class="mt-2 break-words text-sm">{{ episode.overview }}</p>{% endif %}
-          {% include "client/series_viewing.html" with series=episode only %}
+        </div>
+        <div class="flex min-w-0 flex-col gap-2 sm:col-span-2 sm:flex-row sm:items-end sm:gap-4">
+          {% if episode.gallery_still_paths %}
+            <div class="min-w-0 flex-1">
+              {% include "client/episode_gallery.html" with episode_gallery_paths=episode.gallery_still_paths compact=True only %}
+            </div>
+          {% endif %}
+          <div class="ms-auto text-end sm:max-w-[45%] sm:shrink-0">
+            {% include "client/series_viewing.html" with series=episode flush=True only %}
+          </div>
         </div>
       </li>
     {% endfor %}
