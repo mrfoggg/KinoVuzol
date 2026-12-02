@@ -134,6 +134,7 @@
                class="block h-auto w-full">
           {% if episode_detail %}
             <img data-episode-trickplay-image hidden alt="" class="block h-auto w-full">
+            <img data-episode-trickplay-hover hidden alt="" class="absolute inset-0 size-full bg-panel object-contain">
           {% endif %}
           {% include "client/catalog_watch_progress.html" with progress=poster_watch_progress only %}
         </button>

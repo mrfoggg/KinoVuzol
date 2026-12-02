@@ -101,9 +101,9 @@ def saved_playback(user, item, cards, viewing):
     if not position:
         card = next(iter(cards.values()))
     duration = card.runtime_ticks if card else None
+    settings = SiteSettings.get_solo()
+    profile = summary.profile_id if summary else None
     if not duration and (card or source_id is None):
-        settings = SiteSettings.get_solo()
-        profile = summary.profile_id if position else None
         ids = [card.pk] if card else list(cards)
         if settings.jellyfin_base_url:
             rows = saved_playback_rows(settings, item.pk, ids, profile)
@@ -133,6 +133,11 @@ def saved_playback(user, item, cards, viewing):
         "duration_seconds": scale,
         "show_time": bool(position or duration),
         "label": viewing["status"] if duration or not position else _("Просмотрено"),
+        "movie": item.kind == MediaKind.MOVIE,
+        "trickplay": (
+            trickplay_frame(settings, user, card.pk, card.pk, profile, position, linked=True)
+            if duration and card and settings.jellyfin_base_url else None
+        ),
     }
 
 
@@ -168,17 +173,16 @@ def trickplay_signer(user, settings):
     return signing.Signer(salt=f"now-playing-trickplay:{user.pk}:{server}")
 
 
-def trickplay_frame(state, settings, profile_id, user, position):
-    item_id = UUID(state["item_id"])
-    source_id = item_uuid(state.get("media_source_id")) or item_id
+def trickplay_frame(settings, user, item_id, source_id, profile_id, position, *, linked=False):
     server = sha256(settings.jellyfin_base_url.encode()).hexdigest()
-    key = f"jellyfin:trickplay:{server}:{profile_id.hex}:{item_id.hex}"
+    key = f"jellyfin:trickplay:{server}:{profile_id}:{item_id.hex}"
     manifest = cache.get(key)
     if manifest is None:
         try:
             payload = jellyfin_json(settings, "Items", query={
-                "Ids": item_id.hex, "UserId": profile_id.hex, "Fields": "Trickplay",
+                "Ids": item_id.hex, "Fields": "Trickplay", "Recursive": "true",
                 "EnableImages": "false", "EnableUserData": "false",
+                **({"UserId": profile_id.hex} if profile_id else {}),
             }, timeout=2)
         except (JellyfinImportError, ProviderCredentialsError):
             payload = None
@@ -211,7 +215,8 @@ def trickplay_frame(state, settings, profile_id, user, position):
         return None
     width, height, index, x, y, columns, rows, interval, count = min(frames)
     last_index = (count - 1) // (columns * rows)
-    token = trickplay_signer(user, settings).sign(f"{item_id.hex}:{source_id.hex}:{profile_id.hex}:{width}:{last_index}")
+    scope = "linked" if linked else profile_id.hex
+    token = trickplay_signer(user, settings).sign(f"{item_id.hex}:{source_id.hex}:{scope}:{width}:{last_index}")
     return {
         "url": reverse("client_trickplay_tile", args=[token], query={"index": index}),
         "width": width, "height": height, "x": x * width, "y": y * height,
@@ -230,20 +235,27 @@ def active_playback(user):
 def trickplay_tile(request, token):
     settings = SiteSettings.get_solo()
     try:
-        item, source, profile, width, last_index = trickplay_signer(request.user, settings).unsign(token).split(":")
+        item, source, scope, width, last_index = trickplay_signer(request.user, settings).unsign(token).split(":")
     except (signing.BadSignature, ValueError):
         return HttpResponse(status=404)
     index = playback_number(request.GET.get("index"))
     if index is None or index > int(last_index):
         return HttpResponse(status=404)
-    snapshot = active_playback(request.user)
-    if snapshot is None:
-        return HttpResponse(status=404)
-    state, _, profile_id = snapshot
-    item_id = UUID(state["item_id"])
-    source_id = item_uuid(state.get("media_source_id")) or item_id
-    if (item, source, profile) != (item_id.hex, source_id.hex, profile_id.hex):
-        return HttpResponse(status=404)
+    item_id, source_id = UUID(item), UUID(source)
+    if scope == "linked":
+        if source_id != item_id or not JellyfinCard.objects.filter(
+            pk=item_id, item__kind__in=(MediaKind.MOVIE, MediaKind.EPISODE),
+        ).exists():
+            return HttpResponse(status=404)
+    else:
+        snapshot = active_playback(request.user)
+        if snapshot is None:
+            return HttpResponse(status=404)
+        state, _, profile_id = snapshot
+        active_item = UUID(state["item_id"])
+        active_source = item_uuid(state.get("media_source_id")) or active_item
+        if (item_id, source_id, scope) != (active_item, active_source, profile_id.hex):
+            return HttpResponse(status=404)
     try:
         content = jellyfin_trickplay_tile(settings, item_id, source_id, int(width), index)
     except (JellyfinImportError, ProviderCredentialsError):
@@ -363,6 +375,8 @@ def now_playing(request):
 def playback_context(state, profile_id, user, age):
     settings = SiteSettings.get_solo()
     title, image, url, media_id = playback_media(state, settings)
+    item_id = UUID(state["item_id"])
+    source_id = item_uuid(state.get("media_source_id")) or item_id
     duration = playback_duration(state, settings, profile_id)
     frame_position = state["position"] + (0 if state["paused"] else age * 10_000_000)
     if duration:
@@ -378,7 +392,7 @@ def playback_context(state, profile_id, user, age):
         "playback_control_enabled": bool(settings.jellyfin_base_url),
         "title": display_title,
         "image": image,
-        "trickplay": trickplay_frame(state, settings, profile_id, user, frame_position),
+        "trickplay": trickplay_frame(settings, user, item_id, source_id, profile_id, frame_position),
         "media_id": media_id,
         "url": url,
         "position": playback_time(state["position"]),

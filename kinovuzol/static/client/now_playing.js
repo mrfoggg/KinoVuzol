@@ -162,35 +162,73 @@
     }
   }
 
-  function paintEpisodeFrame(button, frame) {
+  function paintEpisodeFrame(button, frame, hover, data) {
     if (!button?.isConnected) return;
     const fallback = button.querySelector("img");
     const preview = button.querySelector("[data-episode-trickplay-image]");
+    const overlay = button.querySelector("[data-episode-trickplay-hover]");
+    const placeholder = !frame && !fallback.hasAttribute("src") && Boolean(data?.trickplayUrl);
     fallback.hidden = Boolean(frame);
-    preview.hidden = !frame;
-    button.hidden = !frame && !fallback.hasAttribute("src");
+    preview.hidden = !frame && !placeholder;
+    preview.style.visibility = placeholder ? "hidden" : "";
+    button.hidden = preview.hidden && !fallback.hasAttribute("src");
+    button.disabled = placeholder && !hover;
+    if (!preview.hidden) {
+      preview.width = frame?.width ?? Number(data.trickplayWidth);
+      preview.height = frame?.height ?? Number(data.trickplayHeight);
+      preview.style.aspectRatio = `${preview.width} / ${preview.height}`;
+    }
     if (frame) {
       if (preview.getAttribute("src") !== frame.url) preview.src = frame.url;
-      button.dataset.imageSrc = frame.url;
     } else {
       preview.removeAttribute("src");
-      delete button.dataset.imageSrc;
     }
+    overlay.hidden = !hover;
+    if (hover && overlay.getAttribute("src") !== hover.url) overlay.src = hover.url;
+    if (!hover) overlay.removeAttribute("src");
+    if (hover || frame) button.dataset.imageSrc = (hover || frame).url;
+    else delete button.dataset.imageSrc;
   }
 
-  function clearEpisodeHover() {
+  function paintDetailFrame() {
+    const data = detailPlayback?.dataset;
+    const live = detailPlayback?.hasAttribute("data-playback-position") ? trickplayFrame : undefined;
+    paintEpisodeFrame(episodeFrame, live, hoverFrame, data);
+
+    const image = detailPlayback?.querySelector("[data-movie-playback-image]");
+    if (!image?.isConnected) return;
+    const background = image.closest("[data-media-detail]")
+      ?.querySelector("[data-cover-background]:not([hidden])");
+    const frame = hoverFrame || live;
+    const source = frame?.url || background?.getAttribute("src") || image.dataset.fallback;
+    if (source && image.getAttribute("src") !== source) image.src = source;
+    if (!source) image.removeAttribute("src");
+    // Размер миниатюры сохраняется, чтобы полоса прогресса не смещалась под указателем.
+    // Keep the thumbnail size stable so the progress bar stays under the pointer.
+    image.width = Number(data.trickplayWidth) || 320;
+    if (data.trickplayHeight) {
+      image.height = Number(data.trickplayHeight);
+      image.style.aspectRatio = `${image.width} / ${image.height}`;
+      image.style.objectFit = "cover";
+    }
+    image.hidden = !source && !data.trickplayUrl;
+    image.style.visibility = source ? "" : "hidden";
+  }
+
+  function clearTrickplayHover() {
     if (!hoverRequest) return;
     window.clearTimeout(hoverTimer);
     hoverRequest = undefined;
-    paintEpisodeFrame(episodeFrame, trickplayFrame);
-    if (hoverFrame) URL.revokeObjectURL(hoverFrame.url);
+    const previous = hoverFrame;
     hoverFrame = undefined;
+    paintDetailFrame();
+    if (previous) URL.revokeObjectURL(previous.url);
   }
 
-  function previewEpisodeAt(bar, clientX, clientY) {
-    const data = sidebarPlayback?.dataset;
+  function previewDetailAt(bar, clientX, clientY) {
+    const data = detailPlayback?.dataset;
     const bounds = bar.getBoundingClientRect();
-    if (!episodeFrame?.isConnected || !data?.trickplayUrl || !bounds.width) return;
+    if (!data?.trickplayUrl || !bounds.width) return;
 
     // Переводим координату указателя во время, затем находим кадр в листе Jellyfin.
     // Convert the pointer coordinate to playback time, then locate the frame in the Jellyfin sheet.
@@ -207,7 +245,7 @@
       Object.assign(hoverRequest, { clientX, clientY });
       return;
     }
-    if (hoverRequest && hoverRequest.path !== tile.pathname) clearEpisodeHover();
+    if (hoverRequest && hoverRequest.path !== tile.pathname) clearTrickplayHover();
     const request = { key, path: tile.pathname, clientX, clientY };
     hoverRequest = request;
     window.clearTimeout(hoverTimer);
@@ -221,46 +259,40 @@
         if (preview) URL.revokeObjectURL(preview.url);
         return;
       }
-      paintEpisodeFrame(episodeFrame, preview || trickplayFrame);
-      if (hoverFrame) URL.revokeObjectURL(hoverFrame.url);
+      const previous = hoverFrame;
       hoverFrame = preview;
+      paintDetailFrame();
+      if (previous) URL.revokeObjectURL(previous.url);
     }, 60);
   }
 
   document.addEventListener("pointermove", event => {
     const bar = detailPlayback?.querySelector("progress");
     if (bar && event.target === bar && event.pointerType !== "touch") {
-      previewEpisodeAt(bar, event.clientX, event.clientY);
+      previewDetailAt(bar, event.clientX, event.clientY);
     } else {
-      clearEpisodeHover();
+      clearTrickplayHover();
     }
   });
 
   document.addEventListener("pointerout", event => {
-    if (event.target === detailPlayback?.querySelector("progress")) clearEpisodeHover();
+    if (event.target === detailPlayback?.querySelector("progress")) clearTrickplayHover();
   });
-  document.addEventListener("pointercancel", clearEpisodeHover);
-  window.addEventListener("blur", clearEpisodeHover);
+  document.addEventListener("pointercancel", clearTrickplayHover);
+  window.addEventListener("blur", clearTrickplayHover);
 
-  async function updateTrickplay(matches) {
-    const button = matches ? document.querySelector("[data-episode-playback-frame]") : null;
+  async function updateTrickplay() {
+    const button = detailPlayback?.dataset.trickplayUrl
+      ? detailPlayback.closest("[data-media-detail]")?.querySelector("[data-episode-playback-frame]")
+      : null;
     if (episodeFrame !== button) {
-      clearEpisodeHover();
+      clearTrickplayHover();
       paintEpisodeFrame(episodeFrame);
       episodeFrame = button;
     }
     const frame = await loadTrickplayFrame(sidebarPlayback?.dataset);
-    const movieImage = matches ? detailPlayback?.querySelector("[data-movie-playback-image]") : null;
-    if (movieImage?.isConnected) {
-      const background = movieImage.closest("[data-media-detail]")
-        ?.querySelector("[data-cover-background]:not([hidden])");
-      const source = frame?.url || background?.getAttribute("src") || movieImage.dataset.fallback;
-      if (source && movieImage.getAttribute("src") !== source) movieImage.src = source;
-      movieImage.width = frame?.width ?? 320;
-      if (frame) movieImage.height = frame.height;
-      else movieImage.removeAttribute("height");
-      movieImage.hidden = !source;
-    }
+    const previous = trickplayFrame;
+    trickplayFrame = frame;
     if (frame) {
       const image = sidebarPlayback.querySelector("[data-playback-image]");
       image.src = frame.url;
@@ -270,15 +302,14 @@
     const bar = detailPlayback?.querySelector("progress");
     if (hoverRequest) {
       const { clientX, clientY } = hoverRequest;
-      if (bar && sidebarPlayback?.dataset.trickplayUrl && document.elementFromPoint(clientX, clientY) === bar) {
-        previewEpisodeAt(bar, clientX, clientY);
+      if (bar && detailPlayback.dataset.trickplayUrl && document.elementFromPoint(clientX, clientY) === bar) {
+        previewDetailAt(bar, clientX, clientY);
       } else {
-        clearEpisodeHover();
+        clearTrickplayHover();
       }
     }
-    paintEpisodeFrame(button, hoverFrame || frame);
-    if (trickplayFrame && trickplayFrame !== frame) URL.revokeObjectURL(trickplayFrame.url);
-    trickplayFrame = frame;
+    paintDetailFrame();
+    if (previous && previous !== frame) URL.revokeObjectURL(previous.url);
   }
 
   async function refresh() {
@@ -305,7 +336,7 @@
               detail.replaceChildren();
               if (template) detail.append(template.content.cloneNode(true));
               detail.hidden = !template;
-              detailPlayback = detail.querySelector("[data-playback-position]");
+              detailPlayback = detail.firstElementChild;
               updateViewing();
             }
           }
@@ -317,7 +348,7 @@
           syncedAt = performance.now();
           paintPositions();
           followPlayback();
-          await updateTrickplay(detailPlayback?.isConnected);
+          await updateTrickplay();
         }
       } catch {
         // Повторяем запрос при следующем обновлении.
@@ -371,7 +402,7 @@
 
   function paintPositions() {
     paintPosition(sidebarPlayback);
-    paintPosition(detailPlayback);
+    if (detailPlayback?.hasAttribute("data-playback-position")) paintPosition(detailPlayback);
   }
 
   window.setInterval(paintPositions, 1000);
