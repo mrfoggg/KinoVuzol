@@ -22,7 +22,7 @@
               <span class="text-sm tabular-nums text-muted">{% include "client/playback_time.html" with position=saved_playback.position duration=saved_playback.duration only %}</span>
             {% endif %}
           </div>
-          {% include "client/playback_progress.html" with position_seconds=saved_playback.position_seconds duration_seconds=saved_playback.duration_seconds only %}
+          {% include "client/playback_progress.html" with position_seconds=saved_playback.position_seconds duration_seconds=saved_playback.duration_seconds preview=saved_playback.duration only %}
         </div>
       </div>
     </section>
@@ -114,7 +114,7 @@
               <span class="text-sm font-semibold text-mint">{{ playback_label }}</span>
               <span class="text-sm tabular-nums text-muted">{% include "client/playback_time.html" %}</span>
             </div>
-            {% include "client/playback_progress.html" %}
+            {% include "client/playback_progress.html" with preview=True %}
           </div>
         </div>
       </section>

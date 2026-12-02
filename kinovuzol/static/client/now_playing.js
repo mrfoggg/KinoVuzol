@@ -32,6 +32,7 @@
   const trickplayTiles = new Map();
   let trickplayFrame;
   let episodeFrame;
+  let hoverPoint;
   let hoverRequest;
   let hoverFrame;
   let hoverTimer;
@@ -109,6 +110,13 @@
     }
   });
 
+  function formatPlaybackTime(position) {
+    const hours = Math.floor(position / 3600);
+    const minutes = Math.floor(position / 60) % 60;
+    const seconds = String(position % 60).padStart(2, "0");
+    return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
+  }
+
   function paintPosition(playback) {
     if (!playback) return;
 
@@ -119,13 +127,7 @@
       ? 0
       : positionAge + (performance.now() - syncedAt) / 1000;
     const position = Math.floor(Math.min(basePosition + elapsed, bar?.max ?? Infinity));
-    const hours = Math.floor(position / 3600);
-    const minutes = Math.floor(position / 60) % 60;
-    const seconds = String(position % 60).padStart(2, "0");
-
-    counter.textContent = hours
-      ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}`
-      : `${minutes}:${seconds}`;
+    counter.textContent = formatPlaybackTime(position);
     if (bar) bar.value = position;
   }
 
@@ -215,7 +217,7 @@
     image.style.visibility = source ? "" : "hidden";
   }
 
-  function clearTrickplayHover() {
+  function clearHoverFrame() {
     if (!hoverRequest) return;
     window.clearTimeout(hoverTimer);
     hoverRequest = undefined;
@@ -225,28 +227,42 @@
     if (previous) URL.revokeObjectURL(previous.url);
   }
 
-  function previewDetailAt(bar, clientX, clientY) {
-    const data = detailPlayback?.dataset;
-    const bounds = bar.getBoundingClientRect();
-    if (!data?.trickplayUrl || !bounds.width) return;
+  function clearTrickplayHover() {
+    if (hoverPoint) hoverPoint.area.querySelector("[data-progress-hover-time]").hidden = true;
+    hoverPoint = undefined;
+    clearHoverFrame();
+  }
 
-    // Переводим координату указателя во время, затем находим кадр в листе Jellyfin.
-    // Convert the pointer coordinate to playback time, then locate the frame in the Jellyfin sheet.
+  function previewDetailAt(area, clientX, clientY) {
+    const data = detailPlayback?.dataset;
+    const bar = area.querySelector("progress");
+    const bounds = bar.getBoundingClientRect();
+    if (!bounds.width) return;
+
     const fraction = Math.max(0, Math.min(1, (clientX - bounds.left) / bounds.width));
     const offset = getComputedStyle(bar).direction === "rtl" ? 1 - fraction : fraction;
+    const position = offset * bar.max;
+    hoverPoint = { area, clientX, clientY };
+    const tooltip = area.querySelector("[data-progress-hover-time]");
+    tooltip.textContent = formatPlaybackTime(Math.floor(position));
+    tooltip.hidden = false;
+    const margin = Math.min(tooltip.offsetWidth / 2, bounds.width / 2);
+    tooltip.style.left = `${Math.max(margin, Math.min(bounds.width - margin, fraction * bounds.width))}px`;
+    if (!data?.trickplayUrl) {
+      clearHoverFrame();
+      return;
+    }
+
     const columns = Number(data.trickplayColumns);
     const perSheet = columns * Number(data.trickplayRows);
-    const frame = Math.min(Math.floor(offset * bar.max * 1000 / Number(data.trickplayInterval)), Number(data.trickplayCount) - 1);
+    const frame = Math.min(Math.floor(position * 1000 / Number(data.trickplayInterval)), Number(data.trickplayCount) - 1);
     const tile = new URL(data.trickplayUrl, window.location.href);
     tile.searchParams.set("index", Math.floor(frame / perSheet));
     const cell = frame % perSheet;
     const key = `${tile.pathname}:${frame}`;
-    if (hoverRequest?.key === key) {
-      Object.assign(hoverRequest, { clientX, clientY });
-      return;
-    }
-    if (hoverRequest && hoverRequest.path !== tile.pathname) clearTrickplayHover();
-    const request = { key, path: tile.pathname, clientX, clientY };
+    if (hoverRequest?.key === key) return;
+    if (hoverRequest && hoverRequest.path !== tile.pathname) clearHoverFrame();
+    const request = { key, path: tile.pathname };
     hoverRequest = request;
     window.clearTimeout(hoverTimer);
     hoverTimer = window.setTimeout(async () => {
@@ -267,16 +283,17 @@
   }
 
   document.addEventListener("pointermove", event => {
-    const bar = detailPlayback?.querySelector("progress");
-    if (bar && event.target === bar && event.pointerType !== "touch") {
-      previewDetailAt(bar, event.clientX, event.clientY);
+    const area = detailPlayback?.querySelector("[data-progress-hover]");
+    if (area?.contains(event.target) && event.pointerType !== "touch") {
+      previewDetailAt(area, event.clientX, event.clientY);
     } else {
       clearTrickplayHover();
     }
   });
 
   document.addEventListener("pointerout", event => {
-    if (event.target === detailPlayback?.querySelector("progress")) clearTrickplayHover();
+    const area = hoverPoint?.area;
+    if (area?.isConnected && area.contains(event.target) && !area.contains(event.relatedTarget)) clearTrickplayHover();
   });
   document.addEventListener("pointercancel", clearTrickplayHover);
   window.addEventListener("blur", clearTrickplayHover);
@@ -299,11 +316,11 @@
       image.hidden = false;
       sidebarPlayback.querySelector("[data-playback-image-shade]").hidden = false;
     }
-    const bar = detailPlayback?.querySelector("progress");
-    if (hoverRequest) {
-      const { clientX, clientY } = hoverRequest;
-      if (bar && detailPlayback.dataset.trickplayUrl && document.elementFromPoint(clientX, clientY) === bar) {
-        previewDetailAt(bar, clientX, clientY);
+    if (hoverPoint) {
+      const { clientX, clientY } = hoverPoint;
+      const area = detailPlayback?.querySelector("[data-progress-hover]");
+      if (area?.contains(document.elementFromPoint(clientX, clientY))) {
+        previewDetailAt(area, clientX, clientY);
       } else {
         clearTrickplayHover();
       }

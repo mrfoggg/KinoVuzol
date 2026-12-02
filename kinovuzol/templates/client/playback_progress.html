@@ -1,5 +1,11 @@
 {% load i18n l10n %}
 {% if duration_seconds %}
-  <progress class="mt-2 h-1 w-full accent-mint" aria-label="{% translate 'Прогресс просмотра' %}"
+  {% if preview %}<div data-progress-hover class="relative py-2">{% endif %}
+  <progress class="{% if preview %}block{% else %}mt-2{% endif %} h-1 w-full accent-mint" aria-label="{% translate 'Прогресс просмотра' %}"
             max="{{ duration_seconds|unlocalize }}" value="{{ position_seconds|unlocalize }}"></progress>
+  {% if preview %}
+    <span data-progress-hover-time hidden aria-hidden="true"
+          class="pointer-events-none absolute z-20 -translate-x-1/2 rounded-md border border-edge bg-canvas px-2 py-0.5 text-xs whitespace-nowrap tabular-nums text-ink"></span>
+    </div>
+  {% endif %}
 {% endif %}

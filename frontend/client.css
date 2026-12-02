@@ -17,6 +17,10 @@
 }
 
 @layer components {
+  [data-progress-hover-time] {
+    bottom: calc(50% + 0.375rem);
+  }
+
   [data-playback-card]:has(:where([data-playback-image]:not([hidden]))) :is([data-playback-caption], [data-playback-image-shade]) {
     opacity: 0;
   }
