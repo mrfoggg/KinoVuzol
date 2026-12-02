@@ -30,6 +30,7 @@
   let syncedAt = 0;
   let commandPending = false;
   const trickplayTiles = new Map();
+  const paintedFrames = new WeakMap();
   let trickplayFrame;
   let episodeFrame;
   let hoverPoint;
@@ -131,37 +132,51 @@
     if (bar) bar.value = position;
   }
 
-  async function loadTrickplayFrame(data, reuseCurrent = true) {
-    if (!data?.trickplayUrl) return;
-    const { trickplayUrl, trickplayWidth, trickplayHeight, trickplayX, trickplayY } = data;
-    const key = [trickplayUrl, trickplayWidth, trickplayHeight, trickplayX, trickplayY].join(" ");
-    if (reuseCurrent && trickplayFrame?.key === key) return trickplayFrame;
-
-    try {
-      // Один лист содержит много кадров и используется повторно при обновлении позиции.
-      // One sheet contains multiple frames and is reused as the playback position changes.
-      let tile = trickplayTiles.get(trickplayUrl);
-      if (!tile) {
-        const image = new Image();
-        image.src = trickplayUrl;
-        tile = image.decode().then(() => image);
-        trickplayTiles.set(trickplayUrl, tile);
-        if (trickplayTiles.size > 3) trickplayTiles.delete(trickplayTiles.keys().next().value);
-      }
-      const [width, height, x, y] = [trickplayWidth, trickplayHeight, trickplayX, trickplayY].map(Number);
-      const image = await tile;
-      if (x + width > image.naturalWidth || y + height > image.naturalHeight) return;
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      canvas.getContext("2d").drawImage(image, x, y, width, height, 0, 0, width, height);
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg"));
-      if (blob) return { key, url: URL.createObjectURL(blob), width, height };
-    } catch {
-      trickplayTiles.delete(trickplayUrl);
-      // При ошибке оставляем обычную миниатюру и повторяем загрузку при следующем опросе.
-      // Keep the regular thumbnail on failure and retry on the next poll.
+  function preloadTrickplayTile(url) {
+    if (!url) return;
+    let tile = trickplayTiles.get(url);
+    if (tile) {
+      trickplayTiles.delete(url);
+    } else {
+      const image = new Image();
+      image.src = url;
+      tile = {
+        ready: image.decode().then(() => {
+          tile.image = image;
+          return image;
+        }).catch(() => {
+          if (trickplayTiles.get(url) === tile) trickplayTiles.delete(url);
+        }),
+      };
     }
+    trickplayTiles.set(url, tile);
+    if (trickplayTiles.size > 3) trickplayTiles.delete(trickplayTiles.keys().next().value);
+    return tile;
+  }
+
+  function trickplayCell(data, image) {
+    if (!image) return;
+    const { trickplayUrl, trickplayWidth, trickplayHeight, trickplayX, trickplayY } = data;
+    const [width, height, x, y] = [trickplayWidth, trickplayHeight, trickplayX, trickplayY].map(Number);
+    if (x + width > image.naturalWidth || y + height > image.naturalHeight) return;
+    return { image, width, height, x, y, key: [trickplayUrl, width, height, x, y].join(" ") };
+  }
+
+  function sizeFrame(canvas, width, height) {
+    if (canvas.width === width && canvas.height === height) return;
+    canvas.width = width;
+    canvas.height = height;
+    paintedFrames.delete(canvas);
+  }
+
+  function paintFrame(canvas, frame) {
+    if (paintedFrames.get(canvas) === frame.key) return;
+    sizeFrame(canvas, frame.width, frame.height);
+    // Рисуем ячейку прямо из загруженного листа в видимый Canvas без перекодирования JPEG.
+    // Draw the cell from the loaded sheet directly onto the visible canvas without re-encoding it.
+    const context = canvas.getContext("2d");
+    context.drawImage(frame.image, frame.x, frame.y, frame.width, frame.height, 0, 0, frame.width, frame.height);
+    paintedFrames.set(canvas, frame.key);
   }
 
   function paintEpisodeFrame(button, frame, hover, data) {
@@ -175,21 +190,10 @@
     preview.style.visibility = placeholder ? "hidden" : "";
     button.hidden = preview.hidden && !fallback.hasAttribute("src");
     button.disabled = placeholder && !hover;
-    if (!preview.hidden) {
-      preview.width = frame?.width ?? Number(data.trickplayWidth);
-      preview.height = frame?.height ?? Number(data.trickplayHeight);
-      preview.style.aspectRatio = `${preview.width} / ${preview.height}`;
-    }
-    if (frame) {
-      if (preview.getAttribute("src") !== frame.url) preview.src = frame.url;
-    } else {
-      preview.removeAttribute("src");
-    }
+    if (frame) paintFrame(preview, frame);
+    if (placeholder) sizeFrame(preview, Number(data.trickplayWidth), Number(data.trickplayHeight));
     overlay.hidden = !hover;
-    if (hover && overlay.getAttribute("src") !== hover.url) overlay.src = hover.url;
-    if (!hover) overlay.removeAttribute("src");
-    if (hover || frame) button.dataset.imageSrc = (hover || frame).url;
-    else delete button.dataset.imageSrc;
+    if (hover) paintFrame(overlay, hover);
   }
 
   function paintDetailFrame() {
@@ -199,32 +203,38 @@
 
     const image = detailPlayback?.querySelector("[data-movie-playback-image]");
     if (!image?.isConnected) return;
+    const canvas = detailPlayback.querySelector("[data-movie-trickplay-image]");
+    const frame = hoverFrame || live;
     const background = image.closest("[data-media-detail]")
       ?.querySelector("[data-cover-background]:not([hidden])");
-    const frame = hoverFrame || live;
-    const source = frame?.url || background?.getAttribute("src") || image.dataset.fallback;
-    if (source && image.getAttribute("src") !== source) image.src = source;
-    if (!source) image.removeAttribute("src");
-    // Размер миниатюры сохраняется, чтобы полоса прогресса не смещалась под указателем.
-    // Keep the thumbnail size stable so the progress bar stays under the pointer.
-    image.width = Number(data.trickplayWidth) || 320;
-    if (data.trickplayHeight) {
-      image.height = Number(data.trickplayHeight);
-      image.style.aspectRatio = `${image.width} / ${image.height}`;
-      image.style.objectFit = "cover";
+    const source = background?.getAttribute("src") || image.dataset.fallback;
+    const placeholder = !frame && !source && Boolean(data.trickplayUrl);
+    canvas.hidden = !frame && !placeholder;
+    canvas.style.visibility = placeholder ? "hidden" : "";
+    image.hidden = Boolean(frame) || !source;
+    if (frame) {
+      paintFrame(canvas, frame);
+    } else if (placeholder) {
+      sizeFrame(canvas, Number(data.trickplayWidth), Number(data.trickplayHeight));
+    } else if (source) {
+      if (image.getAttribute("src") !== source) image.src = source;
+      // Сохраняем размеры при замене фона кадром, чтобы полоса прогресса не смещалась.
+      // Keep the size stable when replacing the background so the progress bar does not move.
+      image.width = Number(data.trickplayWidth) || 320;
+      if (data.trickplayHeight) {
+        image.height = Number(data.trickplayHeight);
+        image.style.aspectRatio = `${image.width} / ${image.height}`;
+        image.style.objectFit = "cover";
+      }
     }
-    image.hidden = !source && !data.trickplayUrl;
-    image.style.visibility = source ? "" : "hidden";
   }
 
   function clearHoverFrame() {
     if (!hoverRequest) return;
     window.clearTimeout(hoverTimer);
     hoverRequest = undefined;
-    const previous = hoverFrame;
     hoverFrame = undefined;
     paintDetailFrame();
-    if (previous) URL.revokeObjectURL(previous.url);
   }
 
   function clearTrickplayHover() {
@@ -262,24 +272,39 @@
     const key = `${tile.pathname}:${frame}`;
     if (hoverRequest?.key === key) return;
     if (hoverRequest && hoverRequest.path !== tile.pathname) clearHoverFrame();
-    const request = { key, path: tile.pathname };
+    const sheet = tile.pathname + tile.search;
+    const cellData = {
+      ...data, trickplayUrl: sheet,
+      trickplayX: (cell % columns) * Number(data.trickplayWidth),
+      trickplayY: Math.floor(cell / columns) * Number(data.trickplayHeight),
+    };
+    const request = { key, path: tile.pathname, sheet, cellData };
+    const previous = hoverRequest;
     hoverRequest = request;
+
+    const cached = trickplayTiles.get(sheet);
+    if (cached?.image) {
+      window.clearTimeout(hoverTimer);
+      preloadTrickplayTile(sheet);
+      hoverFrame = trickplayCell(cellData, cached.image);
+      paintDetailFrame();
+      return;
+    }
+    if (previous?.sheet === sheet) return;
+
     window.clearTimeout(hoverTimer);
-    hoverTimer = window.setTimeout(async () => {
-      const preview = await loadTrickplayFrame({
-        ...data, trickplayUrl: tile.pathname + tile.search,
-        trickplayX: (cell % columns) * Number(data.trickplayWidth),
-        trickplayY: Math.floor(cell / columns) * Number(data.trickplayHeight),
-      }, false);
-      if (hoverRequest !== request) {
-        if (preview) URL.revokeObjectURL(preview.url);
+    async function showLoadedCell() {
+      const image = await preloadTrickplayTile(sheet).ready;
+      if (hoverRequest?.sheet !== sheet) return;
+      if (!image) {
+        clearHoverFrame();
         return;
       }
-      const previous = hoverFrame;
-      hoverFrame = preview;
+      hoverFrame = trickplayCell(hoverRequest.cellData, image);
       paintDetailFrame();
-      if (previous) URL.revokeObjectURL(previous.url);
-    }, 60);
+    }
+    if (cached) showLoadedCell();
+    else hoverTimer = window.setTimeout(showLoadedCell, 60);
   }
 
   document.addEventListener("pointermove", event => {
@@ -308,14 +333,18 @@
       paintEpisodeFrame(episodeFrame);
       episodeFrame = button;
     }
-    const frame = await loadTrickplayFrame(sidebarPlayback?.dataset);
-    const previous = trickplayFrame;
-    trickplayFrame = frame;
-    if (frame) {
-      const image = sidebarPlayback.querySelector("[data-playback-image]");
-      image.src = frame.url;
-      image.hidden = false;
-      sidebarPlayback.querySelector("[data-playback-image-shade]").hidden = false;
+    const sidebarData = sidebarPlayback?.dataset;
+    const tile = preloadTrickplayTile(sidebarData?.trickplayUrl);
+    preloadTrickplayTile(detailPlayback?.dataset.trickplayUrl);
+    const image = await tile?.ready;
+    trickplayFrame = image && trickplayCell(sidebarData, image);
+    if (sidebarPlayback) {
+      const canvas = sidebarPlayback.querySelector("canvas[data-playback-image]");
+      const fallback = sidebarPlayback.querySelector("img[data-playback-image]");
+      if (trickplayFrame) paintFrame(canvas, trickplayFrame);
+      canvas.hidden = !trickplayFrame;
+      fallback.hidden = Boolean(trickplayFrame) || !fallback.hasAttribute("src");
+      sidebarPlayback.querySelector("[data-playback-image-shade]").hidden = canvas.hidden && fallback.hidden;
     }
     if (hoverPoint) {
       const { clientX, clientY } = hoverPoint;
@@ -327,7 +356,6 @@
       }
     }
     paintDetailFrame();
-    if (previous && previous !== frame) URL.revokeObjectURL(previous.url);
   }
 
   async function refresh() {

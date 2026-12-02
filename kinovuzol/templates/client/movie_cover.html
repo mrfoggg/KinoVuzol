@@ -133,8 +133,8 @@
           <img {% if movie_cover.poster %}src="{{ movie_cover.poster }}"{% endif %} alt="" decoding="async"
                class="block h-auto w-full">
           {% if episode_detail %}
-            <img data-episode-trickplay-image hidden alt="" class="block h-auto w-full">
-            <img data-episode-trickplay-hover hidden alt="" class="absolute inset-0 size-full bg-panel object-contain">
+            <canvas data-episode-trickplay-image hidden aria-hidden="true" class="block h-auto w-full"></canvas>
+            <canvas data-episode-trickplay-hover hidden aria-hidden="true" class="absolute inset-0 size-full bg-panel object-contain"></canvas>
           {% endif %}
           {% include "client/catalog_watch_progress.html" with progress=poster_watch_progress only %}
         </button>

@@ -18,6 +18,8 @@ if (imageDialog) {
   let index = 0;
   let swipe;
   let movement;
+  let previewRequest = 0;
+  let previewUrl;
 
   function clearSwipe() {
     swipe = undefined;
@@ -55,7 +57,27 @@ if (imageDialog) {
 
   function showImage(button) {
     title.textContent = button.dataset.imageName;
-    largeImage.src = imageUrl(button);
+    const request = ++previewRequest;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = undefined;
+    const canvas = button.querySelector("[data-episode-trickplay-hover]:not([hidden])")
+      || button.querySelector("[data-episode-trickplay-image]:not([hidden])");
+    if (canvas && canvas.style.visibility !== "hidden") {
+      largeImage.removeAttribute("src");
+      // Кодируем только кадр, который пользователь открыл в окне увеличения.
+      // Encode only the frame the user opens in the image dialog.
+      canvas.toBlob(blob => {
+        if (!imageDialog.open || request !== previewRequest) return;
+        if (blob) {
+          previewUrl = URL.createObjectURL(blob);
+          largeImage.src = previewUrl;
+        } else if (button.querySelector("img").hasAttribute("src")) {
+          largeImage.src = imageUrl(button);
+        }
+      }, "image/jpeg");
+    } else {
+      largeImage.src = imageUrl(button);
+    }
     updatePinAction(button);
   }
 
@@ -239,6 +261,9 @@ if (imageDialog) {
     }
   });
   imageDialog.addEventListener("close", () => {
+    previewRequest++;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = undefined;
     stopMovement();
     viewport.removeAttribute("data-gallery-swipe");
     largeImage.removeAttribute("src");

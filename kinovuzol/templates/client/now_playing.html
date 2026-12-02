@@ -14,6 +14,7 @@
       <div class="flex flex-wrap items-center gap-3">
         {% if saved_playback.movie and saved_playback.trickplay %}
           <img data-movie-playback-image hidden alt="" class="h-auto max-w-full shrink-0 rounded-lg">
+          <canvas data-movie-trickplay-image hidden aria-hidden="true" class="h-auto max-w-full shrink-0 rounded-lg"></canvas>
         {% endif %}
         <div class="min-w-0 grow basis-48">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -87,6 +88,7 @@
       <a href="{{ url }}" data-playback-link class="relative isolate flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border border-edge bg-canvas p-3 pt-10 text-white hover:border-mint">
         <img data-playback-image {% if image %}src="{{ image }}"{% else %}hidden{% endif %}
              alt="" class="absolute inset-0 -z-20 size-full object-cover">
+        <canvas data-playback-image hidden aria-hidden="true" class="absolute inset-0 -z-20 size-full object-cover"></canvas>
         <span data-playback-image-shade {% if not image %}hidden{% endif %}
               aria-hidden="true" class="absolute inset-0 -z-10 bg-linear-to-t from-black via-black/70 to-black/10"></span>
         {% if title %}<span data-playback-caption class="line-clamp-2 text-sm font-semibold">{{ title }}</span>{% endif %}
@@ -108,6 +110,7 @@
           {% if playback.kind == "Movie" %}
             <img data-movie-playback-image data-fallback="{{ image }}" hidden
                  alt="" width="320" class="h-auto max-w-full shrink-0 rounded-lg">
+            <canvas data-movie-trickplay-image hidden aria-hidden="true" class="h-auto max-w-full shrink-0 rounded-lg"></canvas>
           {% endif %}
           <div class="min-w-0 grow basis-48">
             <div class="flex flex-wrap items-center justify-between gap-2">
