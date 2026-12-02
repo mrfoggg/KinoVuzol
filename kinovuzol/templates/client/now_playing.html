@@ -84,11 +84,19 @@
       <section class="rounded-xl border border-edge bg-panel px-4 py-3"
                aria-label="{{ playback_label }}"
                data-playback-position="{{ position_seconds|unlocalize }}" data-playback-paused="{{ playback.paused|yesno:'true,false' }}">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-sm font-semibold text-mint">{{ playback_label }}</span>
-          <span class="text-sm tabular-nums text-muted">{% include "client/playback_time.html" %}</span>
+        <div class="flex flex-wrap items-center gap-3">
+          {% if playback.kind == "Movie" %}
+            <img data-movie-playback-image data-fallback="{{ image }}" hidden
+                 alt="" width="320" class="h-auto max-w-full shrink-0 rounded-lg">
+          {% endif %}
+          <div class="min-w-0 grow basis-48">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-semibold text-mint">{{ playback_label }}</span>
+              <span class="text-sm tabular-nums text-muted">{% include "client/playback_time.html" %}</span>
+            </div>
+            {% include "client/playback_progress.html" %}
+          </div>
         </div>
-        {% include "client/playback_progress.html" %}
       </section>
     </template>
   {% endif %}

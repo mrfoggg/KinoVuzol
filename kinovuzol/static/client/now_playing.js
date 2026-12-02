@@ -152,7 +152,7 @@
       canvas.height = height;
       canvas.getContext("2d").drawImage(image, x, y, width, height, 0, 0, width, height);
       const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg"));
-      if (blob) return { key, url: URL.createObjectURL(blob) };
+      if (blob) return { key, url: URL.createObjectURL(blob), width, height };
     } catch {
       // При ошибке оставляем обычную миниатюру и повторяем загрузку при следующем опросе.
       // Keep the regular thumbnail on failure and retry on the next poll.
@@ -162,6 +162,17 @@
   async function updateTrickplay(matches) {
     const button = matches ? document.querySelector("[data-episode-playback-frame]") : null;
     const frame = await loadTrickplayFrame(sidebarPlayback?.dataset);
+    const movieImage = matches ? detailPlayback?.querySelector("[data-movie-playback-image]") : null;
+    if (movieImage?.isConnected) {
+      const background = movieImage.closest("[data-media-detail]")
+        ?.querySelector("[data-cover-background]:not([hidden])");
+      const source = frame?.url || background?.getAttribute("src") || movieImage.dataset.fallback;
+      if (source && movieImage.getAttribute("src") !== source) movieImage.src = source;
+      movieImage.width = frame?.width ?? 320;
+      if (frame) movieImage.height = frame.height;
+      else movieImage.removeAttribute("height");
+      movieImage.hidden = !source;
+    }
     if (episodeFrame && (episodeFrame !== button || !frame)) {
       const fallback = episodeFrame.querySelector("img");
       fallback.hidden = false;

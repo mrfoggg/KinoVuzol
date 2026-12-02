@@ -13,6 +13,9 @@
     <input type="hidden" name="refresh_episode_media" value="0">
   {% endif %}
   {% include "client/movie_cover.html" %}
+  {% if list_item_id and not episode_detail and not season_detail and not series_detail %}
+    <div data-now-playing-media="{{ list_item_id }}" hidden></div>
+  {% endif %}
   {% if media_collection or media_franchises %}
     <dl class="grid grid-cols-1 gap-4 rounded-xl border border-edge bg-panel p-3 text-sm">
       {% if media_collection %}
@@ -31,7 +34,7 @@
       {% endif %}
     </dl>
   {% endif %}
-  {% if list_item_id %}
+  {% if list_item_id and episode_detail or list_item_id and season_detail or list_item_id and series_detail %}
     <div data-now-playing-media="{{ list_item_id }}" hidden></div>
   {% endif %}
   {% if season_detail or movie_side_fields or movie_credits_field %}
