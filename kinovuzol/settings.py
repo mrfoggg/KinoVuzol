@@ -77,7 +77,7 @@ SECURE_CSP = {
     "default-src": [CSP.SELF],
     "script-src": [CSP.SELF, CSP.NONCE],
     "style-src": [CSP.SELF, CSP.NONCE],
-    "img-src": [CSP.SELF, "https://image.tmdb.org", "https://artworks.thetvdb.com", "https://i.ytimg.com"],
+    "img-src": [CSP.SELF, "blob:", "https://image.tmdb.org", "https://artworks.thetvdb.com", "https://i.ytimg.com"],
     "frame-src": ["https://www.youtube-nocookie.com", "https://player.vimeo.com"],
     "frame-ancestors": [CSP.NONE],
 }

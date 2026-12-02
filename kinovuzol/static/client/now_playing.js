@@ -21,15 +21,17 @@
   const container = document.querySelector("[data-now-playing-url]");
   if (!container) return;
 
-  const detail = document.querySelector("[data-now-playing-media]");
+  let detail;
   const url = new URL(container.dataset.nowPlayingUrl, window.location.href);
-  if (detail) url.searchParams.set("media", detail.dataset.nowPlayingMedia);
   let previousMarkup = "";
   let sidebarPlayback;
   let detailPlayback;
   let positionAge = 0;
   let syncedAt = 0;
   let commandPending = false;
+  let trickplayTile;
+  let trickplayFrame;
+  let episodeFrame;
 
   const followKey = "jellytrack.followPlayback";
   const lastPlaybackKey = "jellytrack.lastFollowedPlayback";
@@ -124,16 +126,83 @@
     if (bar) bar.value = position;
   }
 
+  async function loadTrickplayFrame(data) {
+    if (!data?.trickplayUrl) {
+      trickplayTile = undefined;
+      return;
+    }
+    const { trickplayUrl, trickplayWidth, trickplayHeight, trickplayX, trickplayY } = data;
+    const key = [trickplayUrl, trickplayWidth, trickplayHeight, trickplayX, trickplayY].join(" ");
+    if (trickplayFrame?.key === key) return trickplayFrame;
+
+    try {
+      // Один лист содержит много кадров и используется повторно при обновлении позиции.
+      // One sheet contains multiple frames and is reused as the playback position changes.
+      if (trickplayTile?.url !== trickplayUrl) {
+        const image = new Image();
+        image.src = trickplayUrl;
+        await image.decode();
+        trickplayTile = { url: trickplayUrl, image };
+      }
+      const [width, height, x, y] = [trickplayWidth, trickplayHeight, trickplayX, trickplayY].map(Number);
+      const { image } = trickplayTile;
+      if (x + width > image.naturalWidth || y + height > image.naturalHeight) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      canvas.getContext("2d").drawImage(image, x, y, width, height, 0, 0, width, height);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg"));
+      if (blob) return { key, url: URL.createObjectURL(blob) };
+    } catch {
+      // При ошибке оставляем обычную миниатюру и повторяем загрузку при следующем опросе.
+      // Keep the regular thumbnail on failure and retry on the next poll.
+    }
+  }
+
+  async function updateTrickplay(matches) {
+    const button = matches ? document.querySelector("[data-episode-playback-frame]") : null;
+    const frame = await loadTrickplayFrame(sidebarPlayback?.dataset);
+    if (episodeFrame && (episodeFrame !== button || !frame)) {
+      const fallback = episodeFrame.querySelector("img");
+      fallback.hidden = false;
+      episodeFrame.querySelector("[data-episode-trickplay-image]").hidden = true;
+      episodeFrame.hidden = !fallback.hasAttribute("src");
+      delete episodeFrame.dataset.imageSrc;
+      episodeFrame = undefined;
+    }
+    if (frame) {
+      const image = sidebarPlayback.querySelector("[data-playback-image]");
+      image.src = frame.url;
+      image.hidden = false;
+      sidebarPlayback.querySelector("[data-playback-image-shade]").hidden = false;
+      if (button?.isConnected) {
+        const preview = button.querySelector("[data-episode-trickplay-image]");
+        preview.src = frame.url;
+        preview.hidden = false;
+        button.querySelector("img").hidden = true;
+        button.hidden = false;
+        button.dataset.imageSrc = frame.url;
+        episodeFrame = button;
+      }
+    }
+    if (trickplayFrame && trickplayFrame !== frame) URL.revokeObjectURL(trickplayFrame.url);
+    trickplayFrame = frame;
+  }
+
   async function refresh() {
     if (!document.hidden) {
       try {
+        const currentDetail = document.querySelector("[data-now-playing-media]");
+        if (currentDetail) url.searchParams.set("media", currentDetail.dataset.nowPlayingMedia);
+        else url.searchParams.delete("media");
         const response = await fetch(url, { redirect: "manual" });
         if (response.ok) {
           const markup = (await response.text()).trim();
           // Маска CSRF меняется между ответами, даже если воспроизведение не изменилось.
           // The CSRF mask changes between responses even when playback is unchanged.
           const comparison = markup.replace(/(<input type="hidden" name="csrfmiddlewaretoken" value=")[^"]+/g, "$1");
-          if (comparison !== previousMarkup) {
+          if (comparison !== previousMarkup || detail !== currentDetail) {
+            detail = currentDetail;
             container.innerHTML = markup;
             previousMarkup = comparison;
             sidebarPlayback = container.querySelector("[data-playback-position]");
@@ -155,6 +224,10 @@
           syncedAt = performance.now();
           paintPositions();
           followPlayback();
+          await updateTrickplay(
+            detail?.isConnected
+            && container.querySelector("template[data-playback-detail]")?.dataset.playbackDetail === detail.dataset.nowPlayingMedia,
+          );
         }
       } catch {
         // Повторяем запрос при следующем обновлении.

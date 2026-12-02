@@ -121,6 +121,7 @@
     <div class="min-w-0{% if episode_detail %} lg:w-full lg:max-w-xl lg:self-start{% elif season_detail %} mx-5 mt-5 self-start lg:my-5 lg:me-0 lg:self-center{% else %} mx-5 mt-5 self-start has-[[data-movie-cover=poster][hidden]]:md:mx-8 has-[[data-movie-cover=poster]:not([hidden])]:lg:my-5 has-[[data-movie-cover=poster]:not([hidden])]:lg:me-0 has-[[data-movie-cover=poster]:not([hidden])]:lg:self-center{% endif %}{% if not episode_detail or not movie_banner_fields %} has-[div:only-child>button[hidden]:only-child]:hidden{% endif %}">
       <div data-cover-menu-frame="poster" class="relative has-[button[hidden]:only-child]:hidden{% if season_detail or series_detail %} has-[[data-cover-menu-toggle][aria-expanded=true]]:z-20{% endif %}">
         <button type="button" data-movie-cover="poster" data-image-name="{{ section_title }}"
+                {% if episode_detail %}data-episode-playback-frame{% endif %}
                 {% if not movie_cover.poster %}hidden{% endif %}
                 {% if movie_cover_artwork.poster and season_detail or movie_cover_artwork.poster and series_detail %}
                   data-image-gallery-toggle aria-controls="movie-poster-gallery" aria-label="{% translate 'Галерея постеров' %}"
@@ -131,6 +132,9 @@
                 class="peer relative block {% if episode_detail %}w-full{% else %}w-(--movie-cover-poster-width){% endif %} cursor-zoom-in overflow-hidden rounded-xl border border-edge bg-panel">
           <img {% if movie_cover.poster %}src="{{ movie_cover.poster }}"{% endif %} alt="" decoding="async"
                class="block h-auto w-full">
+          {% if episode_detail %}
+            <img data-episode-trickplay-image hidden alt="" class="block h-auto w-full">
+          {% endif %}
           {% include "client/catalog_watch_progress.html" with progress=poster_watch_progress only %}
         </button>
         {% if season_detail %}

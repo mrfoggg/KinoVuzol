@@ -22,6 +22,9 @@
 {% if playback %}
   {% if playback.paused %}{% translate "На паузе" as playback_label %}{% else %}{% translate "Сейчас смотрите" as playback_label %}{% endif %}
   <section class="mb-3" aria-labelledby="now-playing-title"
+           {% if trickplay %}data-trickplay-url="{{ trickplay.url }}"
+           data-trickplay-width="{{ trickplay.width|unlocalize }}" data-trickplay-height="{{ trickplay.height|unlocalize }}"
+           data-trickplay-x="{{ trickplay.x|unlocalize }}" data-trickplay-y="{{ trickplay.y|unlocalize }}"{% endif %}
            data-playback-position="{{ position_seconds|unlocalize }}" data-playback-paused="{{ playback.paused|yesno:'true,false' }}">
     <h2 id="now-playing-title" class="mb-2 text-xs font-semibold text-muted">
       {{ playback_label }}
@@ -63,10 +66,10 @@
         </span>
       {% endif %}
       <a href="{{ url }}" data-playback-link class="relative isolate flex min-h-24 flex-col justify-end overflow-hidden rounded-xl border border-edge bg-canvas p-3 pt-10 text-white hover:border-mint">
-        {% if image %}
-          <img src="{{ image }}" alt="" class="absolute inset-0 -z-20 size-full object-cover">
-          <span aria-hidden="true" class="absolute inset-0 -z-10 bg-linear-to-t from-black via-black/70 to-black/10"></span>
-        {% endif %}
+        <img data-playback-image {% if image %}src="{{ image }}"{% else %}hidden{% endif %}
+             alt="" class="absolute inset-0 -z-20 size-full object-cover">
+        <span data-playback-image-shade {% if not image %}hidden{% endif %}
+              aria-hidden="true" class="absolute inset-0 -z-10 bg-linear-to-t from-black via-black/70 to-black/10"></span>
         {% if title %}<span class="line-clamp-2 text-sm font-semibold">{{ title }}</span>{% endif %}
         <span class="text-xs tabular-nums">
           {% if playback.episode != None %}{% blocktranslate with number=playback.episode %}Эпизод {{ number }}{% endblocktranslate %} · {% endif %}

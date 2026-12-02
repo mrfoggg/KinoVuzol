@@ -113,6 +113,7 @@ def update_playback(connection, external_id, kind, event, payload, item):
     )
     session_id = playback_session_id(payload.get("SessionId")) or playback_session_id(payload.get("Id"))
     device_id = playback_text(payload.get("DeviceId"), 256)
+    media_source_id = item_uuid(payload.get("MediaSourceId"))
     current = updates.values_list("playback", flat=True).first()
     if current is None:
         return
@@ -129,12 +130,14 @@ def update_playback(connection, external_id, kind, event, payload, item):
     if event not in ("PlaybackStart", "Play") and same_item and same_device and same_session:
         session_id = session_id or current.get("session_id")
         device_id = device_id or current.get("device_id", "")
+        media_source_id = media_source_id or item_uuid(current.get("media_source_id"))
 
     is_paused = payload.get("IsPaused")
     updates.update(playback_at=event_time, playback={
         "item_id": str(external_id),
         "session_id": session_id,
         "device_id": device_id,
+        "media_source_id": str(media_source_id) if media_source_id else None,
         "kind": kind,
         "title": playback_text(item.get("SeriesName"), 3600) or playback_text(item.get("Name"), 3600),
         "episode": playback_number(item.get("IndexNumber")) if kind == "Episode" else None,

@@ -4,18 +4,19 @@ from uuid import UUID
 
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
+from django.core import signing
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_safe
 
 from catalog.models import JellyfinCard, JellyfinWebhookConnection, MediaItem, SiteSettings
 from catalog.provider_credentials import ProviderCredentialsError
 from catalog.viewing import JELLYFIN_PLAYBACK_TIMEOUT, viewing_state
-from integrations.jellyfin_import import JellyfinImportError, jellyfin_json
+from integrations.jellyfin_import import JellyfinImportError, jellyfin_json, jellyfin_trickplay_tile
 from integrations.jellyfin_viewing import item_uuid
 from integrations.jellyfin_webhook import playback_number, playback_session_id
 from integrations.models import jellyfin_item_url
@@ -74,11 +75,97 @@ def playback_duration(state, settings, profile_id):
         # Older templates may omit the runtime. Cache the response so each sidebar poll does not query Jellyfin.
         try:
             row = jellyfin_json(settings, f"Items/{external_id.hex}", query={"UserId": profile_id.hex}, timeout=2)
-        except JellyfinImportError:
+        except (JellyfinImportError, ProviderCredentialsError):
             row = None
         duration = (playback_number(row.get("RunTimeTicks")) if isinstance(row, dict) else None) or 0
         cache.set(key, duration, timeout=3600 if duration else 30)
     return duration
+
+
+def trickplay_signer(user, settings):
+    server = sha256(settings.jellyfin_base_url.encode()).hexdigest()
+    return signing.Signer(salt=f"now-playing-trickplay:{user.pk}:{server}")
+
+
+def trickplay_frame(state, settings, profile_id, user, position):
+    item_id = UUID(state["item_id"])
+    source_id = item_uuid(state.get("media_source_id")) or item_id
+    server = sha256(settings.jellyfin_base_url.encode()).hexdigest()
+    key = f"jellyfin:trickplay:{server}:{profile_id.hex}:{item_id.hex}"
+    manifest = cache.get(key)
+    if manifest is None:
+        try:
+            payload = jellyfin_json(settings, "Items", query={
+                "Ids": item_id.hex, "UserId": profile_id.hex, "Fields": "Trickplay",
+                "EnableImages": "false", "EnableUserData": "false",
+            }, timeout=2)
+        except (JellyfinImportError, ProviderCredentialsError):
+            payload = None
+        rows = payload.get("Items") if isinstance(payload, dict) else None
+        row = rows[0] if isinstance(rows, list) and len(rows) == 1 else None
+        manifest = row.get("Trickplay") if isinstance(row, dict) else None
+        manifest = manifest if isinstance(manifest, dict) else {}
+        cache.set(key, manifest, timeout=300 if manifest else 30)
+    resolutions = next((value for source, value in manifest.items() if item_uuid(source) == source_id), None)
+    if not isinstance(resolutions, dict):
+        return None
+
+    # Выбираем самый маленький доступный лист кадров, чтобы экономить трафик при опросе.
+    # Choose the smallest available sheet to keep polling traffic low.
+    frames = []
+    for info in resolutions.values():
+        if not isinstance(info, dict):
+            continue
+        width, height, columns, rows, interval, count = (
+            playback_number(info.get(field))
+            for field in ("Width", "Height", "TileWidth", "TileHeight", "Interval", "ThumbnailCount")
+        )
+        if not all((width, height, columns, rows, interval, count)) or max(width, height) > 4096:
+            continue
+        frame = min(position // (interval * 10_000), count - 1)
+        index, offset = divmod(frame, columns * rows)
+        y, x = divmod(offset, columns)
+        frames.append((width, height, index, x, y))
+    if not frames:
+        return None
+    width, height, index, x, y = min(frames)
+    token = trickplay_signer(user, settings).sign(f"{item_id.hex}:{source_id.hex}:{width}:{index}")
+    return {
+        "url": reverse("client_trickplay_tile", args=[token]),
+        "width": width, "height": height, "x": x * width, "y": y * height,
+    }
+
+
+def active_playback(user):
+    return JellyfinWebhookConnection.objects.filter(
+        user=user, playback_at__gte=timezone.now() - JELLYFIN_PLAYBACK_TIMEOUT,
+    ).exclude(playback={}).order_by("-playback_at", "-pk").values_list("playback", "playback_at", "profile_id").first()
+
+
+@login_required(login_url="client_login")
+@require_safe
+def trickplay_tile(request, token):
+    settings = SiteSettings.get_solo()
+    try:
+        item, source, width, index = trickplay_signer(request.user, settings).unsign(token).split(":")
+    except (signing.BadSignature, ValueError):
+        return HttpResponse(status=404)
+    snapshot = active_playback(request.user)
+    if snapshot is None:
+        return HttpResponse(status=404)
+    state, _, _ = snapshot
+    item_id = UUID(state["item_id"])
+    source_id = item_uuid(state.get("media_source_id")) or item_id
+    if (item, source) != (item_id.hex, source_id.hex):
+        return HttpResponse(status=404)
+    try:
+        content = jellyfin_trickplay_tile(settings, item_id, source_id, int(width), int(index))
+    except (JellyfinImportError, ProviderCredentialsError):
+        return HttpResponse(status=404)
+    response = HttpResponse(content, content_type="image/jpeg")
+    response["Cache-Control"] = "private, max-age=120"
+    response["Vary"] = "Cookie"
+    return response
 
 
 def change_playback(request, snapshot):
@@ -154,15 +241,16 @@ def change_playback(request, snapshot):
 @never_cache
 def now_playing(request):
     detail_id = item_uuid(request.GET.get("media"))
-    snapshot = JellyfinWebhookConnection.objects.filter(
-        user=request.user, playback_at__gte=timezone.now() - JELLYFIN_PLAYBACK_TIMEOUT,
-    ).exclude(playback={}).order_by("-playback_at", "-pk").values_list("playback", "playback_at", "profile_id").first()
+    snapshot = active_playback(request.user)
     if request.method == "POST":
         return change_playback(request, snapshot)
     context = {}
     if snapshot is not None:
         state, playback_at, profile_id = snapshot
-        context = playback_context(state, profile_id)
+        # Возраст позиции считаем по часам сервера, независимо от часов браузера.
+        # Use the server clock so the browser clock does not affect playback position.
+        age = max(0, int((timezone.now() - playback_at).total_seconds()))
+        context = playback_context(state, profile_id, request.user, age)
     if detail_id and (snapshot is not None or JellyfinWebhookConnection.objects.filter(user=request.user).exists()):
         item = MediaItem.objects.filter(pk=detail_id).select_related(
             "movie", "episode__season", "season", "tv_show",
@@ -175,16 +263,17 @@ def now_playing(request):
     context["rating_prompt"] = pending_rating_prompt(request.user)
     response = render(request, "client/now_playing.html", context)
     if snapshot is not None:
-        # Возраст позиции считаем по часам сервера, независимо от часов браузера.
-        # Use the server clock so the browser clock does not affect playback position.
-        response["X-Playback-Age"] = max(0, int((timezone.now() - playback_at).total_seconds()))
+        response["X-Playback-Age"] = age
     return response
 
 
-def playback_context(state, profile_id):
+def playback_context(state, profile_id, user, age):
     settings = SiteSettings.get_solo()
     title, image, url, media_id = playback_media(state, settings)
     duration = playback_duration(state, settings, profile_id)
+    frame_position = state["position"] + (0 if state["paused"] else age * 10_000_000)
+    if duration:
+        frame_position = min(frame_position, duration)
     # Handlebars может передать название с HTML-сущностями. Декодируем их перед выводом,
     # а шаблон экранирует полученный текст при вставке в HTML.
     # Handlebars may send HTML entities in the title. Decode them before rendering,
@@ -196,6 +285,7 @@ def playback_context(state, profile_id):
         "playback_control_enabled": bool(settings.jellyfin_base_url),
         "title": display_title,
         "image": image,
+        "trickplay": trickplay_frame(state, settings, profile_id, user, frame_position),
         "media_id": media_id,
         "url": url,
         "position": playback_time(state["position"]),

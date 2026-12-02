@@ -15,7 +15,7 @@ from .franchises import franchises
 from .media_group_favorites import update_group_favorite
 from .media_lists import media_lists, update_media_list
 from .movie_collections import movie_collections
-from .now_playing import now_playing
+from .now_playing import now_playing, trickplay_tile
 from .ratings import resolve_rating_prompt, update_rating
 from .release_calendar import release_calendar
 from .viewing_history import viewing_history
@@ -55,6 +55,7 @@ urlpatterns = [
     path("ratings/prompts/<int:prompt_id>/", resolve_rating_prompt, name="client_resolve_rating_prompt"),
     path("ratings/<uuid:item_id>/", update_rating, name="client_update_rating"),
     path("now-playing/", now_playing, name="client_now_playing"),
+    path("now-playing/trickplay/<str:token>/", trickplay_tile, name="client_trickplay_tile"),
     path("settings/", home, name="client_settings"),
     path("account/", home, name="client_account"),
     path("import-notifications/", login_required(import_notifications, login_url="client_login"),

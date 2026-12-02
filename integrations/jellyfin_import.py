@@ -1,5 +1,6 @@
 import json
 import logging
+from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -35,6 +36,18 @@ class NoRedirect(HTTPRedirectHandler):
 
 @sensitive_variables()
 def jellyfin_json(settings, path, *, query=None, opener=None, timeout=20, method="GET"):
+    return _jellyfin_request(settings, path, query=query, opener=opener, timeout=timeout, method=method)
+
+
+def jellyfin_trickplay_tile(settings, item_id, source_id, width, index):
+    return _jellyfin_request(
+        settings, f"Videos/{item_id.hex}/Trickplay/{width}/{index}.jpg",
+        query={"MediaSourceId": source_id.hex}, timeout=3, image=True,
+    )
+
+
+@sensitive_variables()
+def _jellyfin_request(settings, path, *, query=None, opener=None, timeout=20, method="GET", image=False):
     base = settings.jellyfin_base_url
     key = settings.get_jellyfin_api_key()
     if not base or not key:
@@ -52,16 +65,22 @@ def jellyfin_json(settings, path, *, query=None, opener=None, timeout=20, method
         # Jellyfin uses the client metadata to create a session for commands on behalf of a user.
         authorization += ', Client="JellyTrack", Device="JellyTrack", DeviceId="jellytrack", Version="1.0"'
     request = Request(url, method=method, headers={
-        "Authorization": authorization, "Accept": "application/json",
+        "Authorization": authorization, "Accept": "image/jpeg" if image else "application/json",
     })
     try:
         with (opener or build_opener(NoRedirect())).open(request, timeout=timeout) as response:
+            if image:
+                limit = 8 * 1024 * 1024
+                content = response.read(limit + 1)
+                if response.headers.get_content_type() != "image/jpeg" or len(content) > limit:
+                    raise JellyfinImportError
+                return content
             return None if response.status == 204 else json.load(response)
     except HTTPError as error:
         if error.code in (401, 403):
             raise JellyfinAuthorizationError(_("Jellyfin отклонил API-ключ. Проверьте его в настройках.")) from None
         raise JellyfinImportError(_("Не удалось прочитать библиотеку Jellyfin.")) from None
-    except (OSError, ValueError):
+    except (HTTPException, OSError, ValueError):
         raise JellyfinImportError(_("Не удалось прочитать библиотеку Jellyfin.")) from None
 
 
