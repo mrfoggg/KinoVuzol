@@ -7,7 +7,7 @@ from redis.exceptions import RedisError
 from catalog.models import JellyfinCard, JellyfinWebhookConnection, MediaKind, SiteSettings
 from catalog.tasks import enqueue_jellyfin_item
 
-from .jellyfin_import import jellyfin_library_item, save_jellyfin_item
+from .jellyfin_import import jellyfin_library_item, remove_stale_jellyfin_links, save_jellyfin_item
 from .jellyfin_viewing import attach_missing_jellyfin_child, item_uuid
 
 
@@ -62,6 +62,10 @@ def sync_library_item(event, external_id, kind):
             logger.warning("Jellyfin: пропуск добавления %s (%s).", external_id, reason)
             transaction.set_rollback(True)
             return
+        linked_ids = {external_id}
+        if row["Type"] == "Episode" and (season_id := item_uuid(row.get("SeasonId"))):
+            linked_ids.add(season_id)
+        remove_stale_jellyfin_links(settings, linked_ids, linked_ids)
     if new_root:
         card = JellyfinCard.objects.select_related("item").get(pk=root_id)
         language = settings.default_metadata_language or settings.default_interface_language

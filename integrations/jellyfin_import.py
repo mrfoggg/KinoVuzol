@@ -241,12 +241,22 @@ def import_jellyfin_library():
     return imported
 
 
+@transaction.atomic
 def link_jellyfin_children(card):
     linked = skipped = 0
-    rows = list(jellyfin_items(SiteSettings.get_solo(), parent_id=card.pk))
+    settings = SiteSettings.objects.select_for_update().get(pk=SiteSettings.get_solo().pk)
+    rows = list(jellyfin_items(settings, parent_id=card.pk))
+    active_ids = set()
+    linked_ids = set()
     # Сначала привязываем сезоны. По их Jellyfin ID затем можно уточнить сезон эпизода.
     rows.sort(key=lambda row: not isinstance(row, dict) or row.get("Type") != "Season")
     for row in rows:
+        try:
+            active_id = UUID(row["Id"])
+        except (KeyError, ValueError, TypeError, AttributeError):
+            active_id = None
+        if active_id is not None:
+            active_ids.add(active_id)
         reason = link_jellyfin_child(card.item_id, row)
         if reason:
             skipped += 1
@@ -257,8 +267,26 @@ def link_jellyfin_children(card):
             )
         else:
             linked += 1
-    logger.info("Jellyfin %s: привязано сезонов и эпизодов %s, пропущено %s", card.pk, linked, skipped)
+            linked_ids.add(active_id)
+
+    removed = remove_stale_jellyfin_links(settings, linked_ids, active_ids)
+    logger.info(
+        "Jellyfin %s: привязано сезонов и эпизодов %s, пропущено %s, удалено устаревших привязок %s",
+        card.pk, linked, skipped, removed,
+    )
     return skipped
+
+
+def remove_stale_jellyfin_links(settings, linked_ids, active_ids):
+    # Удаляем только подтверждённые устаревшие ID записей с актуальной привязкой.
+    # Remove only confirmed stale IDs from entries with a current link.
+    linked_items = JellyfinCard.objects.filter(pk__in=linked_ids).values("item_id")
+    old_ids = JellyfinCard.objects.filter(item_id__in=linked_items).exclude(pk__in=active_ids)
+    stale_ids = [
+        old_id for old_id in old_ids.values_list("pk", flat=True)
+        if jellyfin_library_item(settings, old_id) is None
+    ]
+    return JellyfinCard.objects.filter(pk__in=stale_ids).delete()[0]
 
 
 @transaction.atomic
