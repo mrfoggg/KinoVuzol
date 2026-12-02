@@ -5,6 +5,7 @@ from uuid import UUID
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core import signing
+from django.db.models import F
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -13,10 +14,12 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from catalog.models import JellyfinCard, JellyfinWebhookConnection, MediaItem, SiteSettings
+from catalog.models import (
+    JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaItem, MediaKind, SiteSettings, ViewingStatus,
+)
 from catalog.provider_credentials import ProviderCredentialsError
 from catalog.viewing import JELLYFIN_PLAYBACK_TIMEOUT, viewing_state
-from integrations.jellyfin_import import JellyfinImportError, jellyfin_json, jellyfin_trickplay_tile
+from integrations.jellyfin_import import JellyfinImportError, jellyfin_json, jellyfin_runtime_ticks, jellyfin_trickplay_tile
 from integrations.jellyfin_viewing import item_uuid
 from integrations.jellyfin_webhook import playback_number, playback_session_id
 from integrations.models import jellyfin_item_url
@@ -66,7 +69,10 @@ def playback_duration(state, settings, profile_id):
     if state["duration"]:
         return state["duration"]
 
-    external_id = UUID(state["item_id"])
+    external_id = item_uuid(state.get("media_source_id")) or UUID(state["item_id"])
+    stored = JellyfinCard.objects.filter(pk=external_id).values_list("runtime_ticks", flat=True).first()
+    if stored:
+        return stored
     server = sha256(settings.jellyfin_base_url.encode()).hexdigest()
     key = f"jellyfin:runtime:{server}:{profile_id.hex}:{external_id.hex}"
     duration = cache.get(key)
@@ -77,9 +83,84 @@ def playback_duration(state, settings, profile_id):
             row = jellyfin_json(settings, f"Items/{external_id.hex}", query={"UserId": profile_id.hex}, timeout=2)
         except (JellyfinImportError, ProviderCredentialsError):
             row = None
-        duration = (playback_number(row.get("RunTimeTicks")) if isinstance(row, dict) else None) or 0
+        duration = jellyfin_runtime_ticks(row) or 0
+        if duration:
+            JellyfinCard.objects.filter(pk=external_id, runtime_ticks__isnull=True).update(runtime_ticks=duration)
         cache.set(key, duration, timeout=3600 if duration else 30)
     return duration
+
+
+def saved_playback(user, item, cards, viewing):
+    complete = viewing["status_code"] == ViewingStatus.COMPLETE
+    summary = None if complete else JellyfinViewingSummary.objects.filter(
+        user=user, item=item, played=False, position_ticks__gt=0,
+    ).order_by(F("last_played_at").desc(nulls_last=True), "-position_ticks", "pk").first()
+    position = summary.position_ticks if summary else 0
+    source_id = summary.position_source_id if position else None
+    card = cards.get(source_id)
+    if not position:
+        card = next(iter(cards.values()))
+    duration = card.runtime_ticks if card else None
+    if not duration and (card or source_id is None):
+        settings = SiteSettings.get_solo()
+        profile = summary.profile_id if position else None
+        ids = [card.pk] if card else list(cards)
+        if settings.jellyfin_base_url:
+            rows = saved_playback_rows(settings, item.pk, ids, profile)
+            if card is None:
+                # У старой позиции может не быть версии файла. Сверяем её с данными того же профиля.
+                # Legacy positions may lack a file version. Match them against the same profile's data.
+                matches = [
+                    pk for pk, row in rows.items()
+                    if isinstance(data := row.get("UserData"), dict)
+                    and playback_number(data.get("PlaybackPositionTicks")) == position
+                ]
+                if len(matches) == 1:
+                    card = cards[matches[0]]
+                    JellyfinViewingSummary.objects.filter(
+                        pk=summary.pk, position_ticks=position, position_source_id__isnull=True,
+                    ).update(position_source_id=card.pk)
+            if card:
+                duration = card.runtime_ticks or jellyfin_runtime_ticks(rows.get(card.pk))
+    if duration:
+        position = duration if complete else min(position, duration)
+    scale = max(1, duration // 10_000_000) if duration else (1 if not position else 0)
+    return {
+        "id": item.pk,
+        "position": playback_time(position),
+        "position_seconds": scale if complete else position // 10_000_000,
+        "duration": playback_time(duration) if duration else "",
+        "duration_seconds": scale,
+        "show_time": bool(position or duration),
+        "label": viewing["status"] if duration or not position else _("Просмотрено"),
+    }
+
+
+def saved_playback_rows(settings, item_id, ids, profile):
+    query = {"Ids": ",".join(pk.hex for pk in ids), "EnableImages": "false", "Recursive": "true"}
+    if profile:
+        query.update(UserId=profile.hex, EnableUserData="true")
+    else:
+        query["EnableUserData"] = "false"
+    key = sha256(f"{settings.jellyfin_base_url}:{profile}:{query['Ids']}".encode()).hexdigest()
+    key = f"jellyfin:saved-runtime:{key}"
+    rows = cache.get(key)
+    if rows is not None:
+        return rows
+    try:
+        payload = jellyfin_json(settings, "Items", query=query, timeout=2)
+    except (JellyfinImportError, ProviderCredentialsError):
+        payload = None
+    items = payload.get("Items") if isinstance(payload, dict) else None
+    rows = {
+        pk: row for row in items
+        if isinstance(row, dict) and (pk := item_uuid(row.get("Id"))) in ids
+    } if isinstance(items, list) else {}
+    for pk, row in rows.items():
+        if duration := jellyfin_runtime_ticks(row):
+            JellyfinCard.objects.filter(pk=pk, item_id=item_id, runtime_ticks__isnull=True).update(runtime_ticks=duration)
+    cache.set(key, rows, timeout=300 if rows else 60)
+    return rows
 
 
 def trickplay_signer(user, settings):
@@ -251,15 +332,22 @@ def now_playing(request):
         # Use the server clock so the browser clock does not affect playback position.
         age = max(0, int((timezone.now() - playback_at).total_seconds()))
         context = playback_context(state, profile_id, request.user, age)
-    if detail_id and (snapshot is not None or JellyfinWebhookConnection.objects.filter(user=request.user).exists()):
+    if detail_id:
         item = MediaItem.objects.filter(pk=detail_id).select_related(
             "movie", "episode__season", "season", "tv_show",
         ).first()
         if item is not None:
-            viewing = viewing_state(request.user, getattr(item, item.kind))
-            locked = detail_id == context.get("media_id") or viewing["live_playback"]
-            context["detail_viewing"] = viewing
-            context["viewing_locked"] = locked
+            live = detail_id == context.get("media_id")
+            cards = (
+                {card.pk: card for card in item.jellyfin_cards.order_by("pk")}
+                if not live and item.kind in (MediaKind.MOVIE, MediaKind.EPISODE) else {}
+            )
+            if cards or snapshot is not None or JellyfinWebhookConnection.objects.filter(user=request.user).exists():
+                viewing = viewing_state(request.user, getattr(item, item.kind))
+                context["detail_viewing"] = viewing
+                context["viewing_locked"] = live or viewing["live_playback"]
+                if cards:
+                    context["saved_playback"] = saved_playback(request.user, item, cards, viewing)
     context["rating_prompt"] = pending_rating_prompt(request.user)
     response = render(request, "client/now_playing.html", context)
     if snapshot is not None:

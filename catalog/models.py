@@ -1190,6 +1190,7 @@ class JellyfinCard(models.Model):
     provider_ids = models.JSONField(default=dict)
     added_at = models.DateTimeField(default=timezone.now, null=True, editable=False)
     jellyfin_created_at = models.DateTimeField(null=True, editable=False)
+    runtime_ticks = models.PositiveBigIntegerField(null=True, editable=False)
 
 
 class JellyfinWebhookConnection(models.Model):
@@ -1215,6 +1216,7 @@ class JellyfinViewingSummary(models.Model):
     play_count = models.PositiveIntegerField(default=0)
     last_played_at = models.DateTimeField(null=True)
     position_ticks = models.PositiveBigIntegerField(default=0)
+    position_source_id = models.UUIDField(null=True, editable=False)
 
     class Meta:
         constraints = [

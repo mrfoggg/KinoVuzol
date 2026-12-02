@@ -217,13 +217,14 @@
             container.innerHTML = markup;
             previousMarkup = comparison;
             sidebarPlayback = container.querySelector("[data-playback-position]");
+            detailPlayback = undefined;
             if (detail) {
-              const template = container.querySelector("template[data-playback-detail]");
-              const matches = template?.dataset.playbackDetail === detail.dataset.nowPlayingMedia;
+              const template = Array.from(container.querySelectorAll("template[data-playback-detail]"))
+                .find(node => node.dataset.playbackDetail === detail.dataset.nowPlayingMedia);
               detail.replaceChildren();
-              if (matches) detail.append(template.content.cloneNode(true));
-              detail.hidden = !matches;
-              detailPlayback = detail.firstElementChild;
+              if (template) detail.append(template.content.cloneNode(true));
+              detail.hidden = !template;
+              detailPlayback = detail.querySelector("[data-playback-position]");
               updateViewing();
             }
           }
@@ -235,10 +236,7 @@
           syncedAt = performance.now();
           paintPositions();
           followPlayback();
-          await updateTrickplay(
-            detail?.isConnected
-            && container.querySelector("template[data-playback-detail]")?.dataset.playbackDetail === detail.dataset.nowPlayingMedia,
-          );
+          await updateTrickplay(detailPlayback?.isConnected);
         }
       } catch {
         // Повторяем запрос при следующем обновлении.

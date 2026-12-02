@@ -217,8 +217,13 @@ def save_card(external_id, item_id, row, ids):
         "year": year if type(year) is int and 1 <= year <= 9999 else None,
         "overview": overview if isinstance(overview, str) else "",
         **source_date,
+        **({"runtime_ticks": runtime} if (runtime := jellyfin_runtime_ticks(row)) else {}),
     })
 
+
+def jellyfin_runtime_ticks(row):
+    value = row.get("RunTimeTicks") if isinstance(row, dict) else None
+    return value if type(value) is int and 0 < value <= 2**63 - 1 else None
 
 
 def import_jellyfin_library():

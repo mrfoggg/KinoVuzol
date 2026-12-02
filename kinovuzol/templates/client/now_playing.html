@@ -7,6 +7,19 @@
     {% endfor %}
   </template>
 {% endif %}
+{% if saved_playback %}
+  <template data-playback-detail="{{ saved_playback.id }}">
+    <section class="rounded-xl border border-edge bg-panel px-4 py-3" aria-label="{% translate 'Прогресс просмотра' %}">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-sm font-semibold text-mint">{{ saved_playback.label }}</span>
+        {% if saved_playback.show_time %}
+          <span class="text-sm tabular-nums text-muted">{% include "client/playback_time.html" with position=saved_playback.position duration=saved_playback.duration only %}</span>
+        {% endif %}
+      </div>
+      {% include "client/playback_progress.html" with position_seconds=saved_playback.position_seconds duration_seconds=saved_playback.duration_seconds only %}
+    </section>
+  </template>
+{% endif %}
 {% if detail_viewing %}
   {% translate "Не выбрано" as rewatch_empty_label %}
   <template data-playback-viewing{% if detail_viewing.status_code != "unwatched" %} data-can-reset-viewing{% endif %}{% if detail_viewing.can_rewatch or detail_viewing.rewatch_status %} data-rewatch-controls{% endif %} data-viewing-locked="{{ viewing_locked|yesno:'true,false' }}">

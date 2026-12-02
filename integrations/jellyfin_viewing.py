@@ -12,7 +12,7 @@ from catalog.models import (
 )
 from catalog.viewing import complete_jellyfin_attempt, record_viewing_status_changes, viewing_state
 
-from .jellyfin_import import JellyfinImportError, jellyfin_items, jellyfin_json, jellyfin_library_item, link_jellyfin_child, save_jellyfin_item
+from .jellyfin_import import JellyfinImportError, jellyfin_items, jellyfin_json, jellyfin_library_item, jellyfin_runtime_ticks, link_jellyfin_child, save_jellyfin_item
 
 
 CONTENT_TYPES = {"Movie": MediaKind.MOVIE, "Episode": MediaKind.EPISODE}
@@ -167,6 +167,7 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
         items = {}
         stopped_item_id = None
         completed_item_id = None
+        duration_updates = []
         cards = JellyfinCard.objects.filter(pk__in=snapshots).select_related(
             "item__movie", "item__episode__season__show",
         ).order_by("pk")
@@ -180,7 +181,13 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
             ))
             summary.played |= data["Played"]
             summary.play_count = max(summary.play_count, nonnegative_int(data.get("PlayCount"), 2**31 - 1))
-            summary.position_ticks = max(summary.position_ticks, nonnegative_int(data.get("PlaybackPositionTicks"), 2**63 - 1))
+            position = nonnegative_int(data.get("PlaybackPositionTicks"), 2**63 - 1)
+            if position > summary.position_ticks:
+                summary.position_ticks = position
+                summary.position_source_id = card.pk
+            if (duration := jellyfin_runtime_ticks(row)) and duration != card.runtime_ticks:
+                card.runtime_ticks = duration
+                duration_updates.append(card)
             date = viewing_date(data.get("LastPlayedDate"))
             if date and (summary.last_played_at is None or date > summary.last_played_at):
                 summary.last_played_at = date
@@ -223,10 +230,11 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
             pk: viewing_state(user, media, summary=False, include_rewatch=True)
             for pk, media in affected.items()
         }
+        JellyfinCard.objects.bulk_update(duration_updates, ["runtime_ticks"], batch_size=500)
         JellyfinViewingSummary.objects.bulk_create(
             summaries.values(), update_conflicts=True, batch_size=500,
             unique_fields=["user", "item", "profile_id"],
-            update_fields=["played", "play_count", "last_played_at", "position_ticks"],
+            update_fields=["played", "play_count", "last_played_at", "position_ticks", "position_source_id"],
         )
         if completed_item_id is not None:
             # Подтверждённое завершение Jellyfin также закрывает вручную начатую сессию.
