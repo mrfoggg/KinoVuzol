@@ -37,6 +37,8 @@
   <section class="mb-3" aria-labelledby="now-playing-title"
            {% if trickplay %}data-trickplay-url="{{ trickplay.url }}"
            data-trickplay-width="{{ trickplay.width|unlocalize }}" data-trickplay-height="{{ trickplay.height|unlocalize }}"
+           data-trickplay-columns="{{ trickplay.columns|unlocalize }}" data-trickplay-rows="{{ trickplay.rows|unlocalize }}"
+           data-trickplay-interval="{{ trickplay.interval|unlocalize }}" data-trickplay-count="{{ trickplay.count|unlocalize }}"
            data-trickplay-x="{{ trickplay.x|unlocalize }}" data-trickplay-y="{{ trickplay.y|unlocalize }}"{% endif %}
            data-playback-position="{{ position_seconds|unlocalize }}" data-playback-paused="{{ playback.paused|yesno:'true,false' }}">
     <h2 id="now-playing-title" class="mb-2 text-xs font-semibold text-muted">

@@ -206,14 +206,16 @@ def trickplay_frame(state, settings, profile_id, user, position):
         frame = min(position // (interval * 10_000), count - 1)
         index, offset = divmod(frame, columns * rows)
         y, x = divmod(offset, columns)
-        frames.append((width, height, index, x, y))
+        frames.append((width, height, index, x, y, columns, rows, interval, count))
     if not frames:
         return None
-    width, height, index, x, y = min(frames)
-    token = trickplay_signer(user, settings).sign(f"{item_id.hex}:{source_id.hex}:{width}:{index}")
+    width, height, index, x, y, columns, rows, interval, count = min(frames)
+    last_index = (count - 1) // (columns * rows)
+    token = trickplay_signer(user, settings).sign(f"{item_id.hex}:{source_id.hex}:{profile_id.hex}:{width}:{last_index}")
     return {
-        "url": reverse("client_trickplay_tile", args=[token]),
+        "url": reverse("client_trickplay_tile", args=[token], query={"index": index}),
         "width": width, "height": height, "x": x * width, "y": y * height,
+        "columns": columns, "rows": rows, "interval": interval, "count": count,
     }
 
 
@@ -228,19 +230,22 @@ def active_playback(user):
 def trickplay_tile(request, token):
     settings = SiteSettings.get_solo()
     try:
-        item, source, width, index = trickplay_signer(request.user, settings).unsign(token).split(":")
+        item, source, profile, width, last_index = trickplay_signer(request.user, settings).unsign(token).split(":")
     except (signing.BadSignature, ValueError):
+        return HttpResponse(status=404)
+    index = playback_number(request.GET.get("index"))
+    if index is None or index > int(last_index):
         return HttpResponse(status=404)
     snapshot = active_playback(request.user)
     if snapshot is None:
         return HttpResponse(status=404)
-    state, _, _ = snapshot
+    state, _, profile_id = snapshot
     item_id = UUID(state["item_id"])
     source_id = item_uuid(state.get("media_source_id")) or item_id
-    if (item, source) != (item_id.hex, source_id.hex):
+    if (item, source, profile) != (item_id.hex, source_id.hex, profile_id.hex):
         return HttpResponse(status=404)
     try:
-        content = jellyfin_trickplay_tile(settings, item_id, source_id, int(width), int(index))
+        content = jellyfin_trickplay_tile(settings, item_id, source_id, int(width), index)
     except (JellyfinImportError, ProviderCredentialsError):
         return HttpResponse(status=404)
     response = HttpResponse(content, content_type="image/jpeg")
