@@ -17,6 +17,20 @@
 }
 
 @layer components {
+  [data-playback-card]:has(:where([data-playback-image]:not([hidden]))) :is([data-playback-caption], [data-playback-image-shade]) {
+    opacity: 0;
+  }
+
+  [data-playback-card]:focus-within :is([data-playback-caption], [data-playback-image-shade]) {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    [data-playback-card]:hover :is([data-playback-caption], [data-playback-image-shade]) {
+      opacity: 1;
+    }
+  }
+
   [data-media-comment-text] {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, var(--color-mint) 55%, var(--color-edge)) transparent;
