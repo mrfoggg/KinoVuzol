@@ -293,7 +293,8 @@
 
   document.addEventListener("pointerout", event => {
     const area = hoverPoint?.area;
-    if (area?.isConnected && area.contains(event.target) && !area.contains(event.relatedTarget)) clearTrickplayHover();
+    const staysInside = event.relatedTarget instanceof Node && area?.contains(event.relatedTarget);
+    if (area?.isConnected && area.contains(event.target) && !staysInside) clearTrickplayHover();
   });
   document.addEventListener("pointercancel", clearTrickplayHover);
   window.addEventListener("blur", clearTrickplayHover);
