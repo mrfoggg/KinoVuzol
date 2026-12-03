@@ -2,6 +2,7 @@ from urllib.parse import quote, urlencode
 from uuid import UUID
 
 from integrations.jellyfin_import import JellyfinImportError
+from integrations.jellyfin_webhook import LIBRARY_EVENTS, PLAYBACK_EVENTS
 from integrations.jellyfin_viewing import jellyfin_profiles
 from integrations.models import jellyfin_item_url
 
@@ -2541,10 +2542,20 @@ class SiteSettingsAdmin(SingletonModelAdmin, ModelAdmin):
         if obj is None or not self.has_change_permission(request, obj):
             raise PermissionDenied
         entries = JellyfinWebhookLog.objects.order_by("-received_at", "-pk")
+        event_types = sorted((*LIBRARY_EVENTS, *PLAYBACK_EVENTS))
+        event = request.GET.get("event", "")
+        if event == "unknown":
+            entries = entries.filter(event="")
+        elif event in event_types:
+            entries = entries.filter(event=event)
+        else:
+            event = ""
         return TemplateResponse(request, "admin/catalog/media/jellyfin_webhook_log.html", {
             **self.admin_site.each_context(request),
             "title": _("Журнал вебхуков Jellyfin"),
             "page": Paginator(entries, 100).get_page(request.GET.get("page")),
+            "event_types": event_types,
+            "selected_event": event,
         })
 
     def clear_jellyfin_webhook_log(self, request):

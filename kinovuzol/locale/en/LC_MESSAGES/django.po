@@ -2994,3 +2994,12 @@ msgstr "Next page"
 
 msgid "В журнале пока нет записей."
 msgstr "There are no log entries yet."
+
+msgid "Все события"
+msgstr "All events"
+
+msgid "Без типа события"
+msgstr "No event type"
+
+msgid "Для выбранного типа события нет записей."
+msgstr "There are no entries for the selected event type."

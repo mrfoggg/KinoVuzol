@@ -3,6 +3,19 @@
 
 {% block content %}
   <a href="{% url 'admin:catalog_sitesettings_change' %}" class="text-primary-600 underline dark:text-primary-400">{% translate "Вернуться к настройкам" %}</a>
+  <form method="get" class="mt-4 flex flex-wrap items-end gap-2">
+    <div>
+      <label for="jellyfin-log-event" class="mb-1 block font-medium">{% translate "Событие" %}</label>
+      <select id="jellyfin-log-event" name="event" class="rounded-default border border-base-300 bg-white px-3 py-2 dark:border-base-700 dark:bg-base-900">
+        <option value="">{% translate "Все события" %}</option>
+        {% for event in event_types %}
+          <option value="{{ event }}"{% if event == selected_event %} selected{% endif %}>{{ event }}</option>
+        {% endfor %}
+        <option value="unknown"{% if selected_event == "unknown" %} selected{% endif %}>{% translate "Без типа события" %}</option>
+      </select>
+    </div>
+    <button type="submit" class="{{ form_classes.button }}">{% translate "Применить" %}</button>
+  </form>
   {% if page.object_list %}
     <div class="mt-4 overflow-x-auto">
       <table class="w-full text-left">
@@ -31,14 +44,16 @@
     {% if page.paginator.num_pages > 1 %}
       <nav class="mt-4 flex flex-wrap items-center gap-4" aria-label="{% translate 'Страницы журнала' %}">
         {% if page.has_previous %}
-          <a href="?page={{ page.previous_page_number|urlencode }}" class="underline">{% translate "Предыдущая страница" %}</a>
+          <a href="{% querystring page=page.previous_page_number event=selected_event %}" class="underline">{% translate "Предыдущая страница" %}</a>
         {% endif %}
         {% blocktranslate with current=page.number total=page.paginator.num_pages %}Страница {{ current }} из {{ total }}{% endblocktranslate %}
         {% if page.has_next %}
-          <a href="?page={{ page.next_page_number|urlencode }}" class="underline">{% translate "Следующая страница" %}</a>
+          <a href="{% querystring page=page.next_page_number event=selected_event %}" class="underline">{% translate "Следующая страница" %}</a>
         {% endif %}
       </nav>
     {% endif %}
+  {% elif selected_event %}
+    <p class="mt-4">{% translate "Для выбранного типа события нет записей." %}</p>
   {% else %}
     <p class="mt-4">{% translate "В журнале пока нет записей." %}</p>
   {% endif %}
