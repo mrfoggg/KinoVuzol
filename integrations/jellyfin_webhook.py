@@ -95,7 +95,8 @@ def handle_jellyfin_webhook(request, token, log_fields):
         return HttpResponse(status=204)
     if event not in PLAYBACK_EVENTS:
         return HttpResponse(status=204)
-    if event == "UserDataSaved" and payload.get("SaveReason") != "TogglePlayed":
+    save_reason = payload.get("SaveReason") if event == "UserDataSaved" else None
+    if event == "UserDataSaved" and save_reason not in ("TogglePlayed", "PlaybackFinished"):
         return HttpResponse(status=204)
     if payload.get("UserId") and item_uuid(payload["UserId"]) != connection.profile_id:
         return HttpResponse(status=204)
@@ -125,7 +126,10 @@ def handle_jellyfin_webhook(request, token, log_fields):
             if not JellyfinCard.objects.filter(pk=external_id).exists():
                 sync_library_item("ItemAdded", external_id, kind)
         elif event in ("PlaybackStop", "Stop", "UserDataSaved"):
-            refresh_viewing(connection, external_id, kind, stop_payload=payload if event != "UserDataSaved" else None)
+            # При автопереходе завершение может прийти отдельно от события остановки.
+            # With autoplay, completion can arrive separately from the stop event.
+            stop_payload = None if save_reason == "TogglePlayed" else payload
+            refresh_viewing(connection, external_id, kind, stop_payload=stop_payload)
     except JellyfinImportError:
         return HttpResponse(status=502)
     return HttpResponse(status=204)

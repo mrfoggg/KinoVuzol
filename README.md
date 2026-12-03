@@ -117,6 +117,8 @@ Open `http://192.168.1.50:8001/` from another device on the network to check con
   "SessionId": "{{Id}}",
   "DeviceId": "{{DeviceId}}",
   "IsPaused": "{{IsPaused}}",
+  "UtcTimestamp": "{{UtcTimestamp}}",{{#if_equals NotificationType 'PlaybackStop'}}
+  "PlayedToCompletion": "{{PlayedToCompletion}}",{{/if_equals}}
   "PlaybackPositionTicks": "{{PlaybackPositionTicks}}",{{#if_equals NotificationType 'UserDataSaved'}}
   "SaveReason": "{{SaveReason}}",{{/if_equals}}
   "Item": {
