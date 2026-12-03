@@ -166,6 +166,15 @@ def inferred_first_viewing(completed, watched, available, total, terminal):
     return completed == 0 and terminal and 0 < watched == available == total
 
 
+def season_episode_total(season):
+    # Сверяем каталог с данными провайдеров, чтобы учесть ещё не импортированные серии.
+    # Compare the catalog with provider data to account for episodes not yet imported.
+    return max([
+        season.episodes.count(),
+        *(card.episode_count or 0 for card in season.provider_cards.all()),
+    ])
+
+
 def viewing_descendants(media):
     if isinstance(media, Season):
         return Q(item__episode__season=media)
@@ -204,12 +213,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
             default=None,
         )
         if isinstance(media, Season):
-            # Сверяем число эпизодов сезона с карточками провайдеров, чтобы не засчитать неполный импорт.
-            # Compare the season's episode count with provider cards so a partial import is not counted as complete.
-            total = max([
-                media.episodes.count(),
-                *(card.episode_count or 0 for card in media.provider_cards.all()),
-            ])
+            total = season_episode_total(media)
             terminal = 0 < total == len(episode_ids)
         else:
             show_status = next((card.status for card in media.provider_cards.all() if card.status), "")

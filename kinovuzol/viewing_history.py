@@ -1,20 +1,52 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import BigIntegerField, Exists, F, OuterRef, Subquery, Value
+from django.db.models.functions import Greatest
 from django.shortcuts import render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_safe
 
-from catalog.models import JellyfinViewingSummary, MediaListEntry, SiteSettings, ViewingAttempt
+from catalog.models import Episode, JellyfinViewingSummary, MediaKind, MediaListEntry, Season, SiteSettings, ViewingAttempt
+from catalog.viewing import released_episodes, season_episode_total
 
 from .catalog_progress import add_catalog_progress
 from .client import catalog_page_links
 from .mixed_catalog import catalog_type_context, mixed_catalog_items
 
 
+def inferred_season_events(completed, watched):
+    episodes = Episode.objects.filter(season_id=OuterRef("pk"))
+    completed_episode = completed.filter(item_id=OuterRef("pk"))
+    watched_episode = watched.filter(item_id=OuterRef("pk"))
+    candidates = Season.objects.filter(Exists(episodes)).filter(
+        ~Exists(episodes.filter(~Exists(completed_episode), ~Exists(watched_episode))),
+        ~Exists(completed.filter(item_id=OuterRef("pk"))),
+        ~Exists(watched.filter(item_id=OuterRef("pk"))),
+    ).prefetch_related("episodes__provider_cards", "provider_cards")
+    priority = SiteSettings.get_solo().tv_provider_priority
+    # Используем те же правила полноты сезона, что и при расчёте статуса просмотра.
+    # Apply the same season completeness rules as the viewing status calculation.
+    season_ids = [
+        season.pk for season in candidates
+        if len(released_episodes(season.episodes.all(), priority)) == season_episode_total(season)
+    ]
+    last_attempt = completed.filter(item__episode__season_id=OuterRef("pk")).order_by(
+        F("ended_at").desc(nulls_last=True),
+    )
+    last_jellyfin = watched.filter(item__episode__season_id=OuterRef("pk")).order_by(
+        F("last_played_at").desc(nulls_last=True),
+    )
+    return Season.objects.filter(pk__in=season_ids).annotate(
+        watched_at=Greatest(Subquery(last_attempt.values("ended_at")[:1]),
+                            Subquery(last_jellyfin.values("last_played_at")[:1])),
+        event_id=Value(0, output_field=BigIntegerField()), media_kind=F("item__kind"),
+    ).values("item_id", "watched_at", "event_id", "media_kind")
+
+
 def viewing_events(user, *, kind=None):
     completed = ViewingAttempt.objects.filter(user=user, result=ViewingAttempt.Result.COMPLETE).order_by()
     watched = JellyfinViewingSummary.objects.filter(user=user).exclude(played=False, play_count=0)
+    inferred = inferred_season_events(completed, watched) if kind in (None, MediaKind.SEASON) else None
     if kind:
         completed = completed.filter(item__kind=kind)
         watched = watched.filter(item__kind=kind)
@@ -35,7 +67,8 @@ def viewing_events(user, *, kind=None):
     ))).order_by().annotate(
         watched_at=F("last_played_at"), event_id=Value(0, output_field=BigIntegerField()), media_kind=F("item__kind"),
     ).values("item_id", "watched_at", "event_id", "media_kind")
-    return attempts.union(summaries, all=True).order_by(
+    sources = (summaries, inferred) if inferred is not None else (summaries,)
+    return attempts.union(*sources, all=True).order_by(
         F("watched_at").desc(nulls_last=True), "-event_id", "item_id",
     )
 
