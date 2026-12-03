@@ -113,7 +113,7 @@
               <span class="text-sm font-semibold text-mint">{{ playback_label }}</span>
               <span class="text-sm tabular-nums text-muted">{% include "client/playback_time.html" %}</span>
             </div>
-            {% include "client/playback_progress.html" with preview=True %}
+            {% include "client/playback_progress.html" with preview=True seek_control=True %}
             {% include "client/playback_controls.html" %}
           </div>
         </div>

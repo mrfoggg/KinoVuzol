@@ -3041,3 +3041,6 @@ msgstr "Forward %(seconds)s seconds"
 
 msgid "Эта команда сейчас недоступна."
 msgstr "This command is currently unavailable."
+
+msgid "Позиция воспроизведения"
+msgstr "Playback position"

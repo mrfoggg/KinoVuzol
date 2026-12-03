@@ -269,6 +269,7 @@ def trickplay_tile(request, token):
 SEEK_OFFSETS = {"back-15": -15, "back-5": -5, "forward-5": 5, "forward-15": 15}
 PLAYBACK_COMMANDS = {
     "pause": "Pause", "resume": "Unpause", "previous": "PreviousTrack", "next": "NextTrack",
+    "seek": "Seek",
     **dict.fromkeys(SEEK_OFFSETS, "Seek"),
 }
 
@@ -317,14 +318,15 @@ def playback_actions(session, state):
     player = player if isinstance(player, dict) else {}
     position = playback_number(player.get("PositionTicks"))
     duration = playback_number(session["NowPlayingItem"].get("RunTimeTicks")) or state["duration"]
-    can_seek = player.get("CanSeek") is True and position is not None
+    can_seek = player.get("CanSeek") is True
     index, count = playback_queue_index(session)
     return {
         "toggle": True,
         "previous": index is not None and index > 0,
         "next": index is not None and index + 1 < count,
-        "back": can_seek and position > 0,
-        "forward": can_seek and (not duration or position < duration),
+        "seek": can_seek,
+        "back": can_seek and position is not None and position > 0,
+        "forward": can_seek and position is not None and (not duration or position < duration),
     }, position, duration
 
 
@@ -352,6 +354,12 @@ def change_playback(request, snapshot):
     command = PLAYBACK_COMMANDS.get(action)
     if command is None:
         return HttpResponse(status=400)
+    target = None
+    if action == "seek":
+        seconds = playback_number(request.POST.get("position_seconds"))
+        if seconds is None or seconds > (2**63 - 1) // 10_000_000:
+            return HttpResponse(status=400)
+        target = seconds * 10_000_000
 
     expected_item = item_uuid(request.POST.get("item_id"))
     expected_profile = item_uuid(request.POST.get("profile_id"))
@@ -393,6 +401,7 @@ def change_playback(request, snapshot):
                 return JsonResponse({"error": _("Эта команда сейчас недоступна.")}, status=409)
             if offset is not None:
                 target = max(0, position + offset * 10_000_000)
+            if target is not None:
                 query["seekPositionTicks"] = min(target, duration or 2**63 - 1)
         jellyfin_json(
             settings, f"Sessions/{session_id}/Playing/{command}",

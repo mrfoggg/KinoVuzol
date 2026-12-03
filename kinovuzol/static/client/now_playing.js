@@ -29,6 +29,8 @@
   let positionAge = 0;
   let syncedAt = 0;
   let commandPending = false;
+  let seekDrag;
+  let seekPending;
   const trickplayTiles = new Map();
   const paintedFrames = new WeakMap();
   let trickplayFrame;
@@ -94,16 +96,7 @@
     notificationMessage.textContent = message;
   }
 
-  document.addEventListener("submit", async (event) => {
-    const form = event.target;
-    if (!form.matches("[data-playback-command]") || (!container.contains(form) && !detailPlayback?.contains(form))) return;
-
-    event.preventDefault();
-    if (commandPending || !event.submitter || event.submitter.disabled) return;
-    const button = event.submitter;
-    const body = new FormData(form);
-    body.set("command", button.value);
-    const controls = form.querySelector("fieldset") || button;
+  async function sendPlaybackCommand(form, body, controls) {
     commandPending = controls.disabled = true;
     const localMessage = form.querySelector("[data-playback-command-error]");
     if (localMessage) {
@@ -114,15 +107,27 @@
     notificationMessage.textContent = "";
     try {
       const response = await fetch(form.action, { method: "POST", body, redirect: "error" });
-      if (!response.ok) {
-        const data = await response.json();
-        showPlaybackError(data.error || form.dataset.error, form);
-      }
+      if (response.ok) return true;
+      const data = await response.json();
+      showPlaybackError(data.error || form.dataset.error, form);
     } catch {
       showPlaybackError(form.dataset.error, form);
     } finally {
       commandPending = controls.disabled = false;
     }
+    return false;
+  }
+
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!form.matches("[data-playback-command]") || (!container.contains(form) && !detailPlayback?.contains(form))) return;
+
+    event.preventDefault();
+    const button = event.submitter;
+    if (commandPending || !button || button.disabled) return;
+    const body = new FormData(form);
+    body.set("command", button.value);
+    sendPlaybackCommand(form, body, form.querySelector("fieldset") || button);
   });
 
   function formatPlaybackTime(position) {
@@ -147,8 +152,69 @@
     const bar = playback.querySelector("progress");
     const position = Math.floor(playbackPosition(playback, bar?.max ?? Infinity));
     counter.textContent = formatPlaybackTime(position);
+    const slider = playback.querySelector("[data-playback-seek]");
+    if (slider && (seekDrag?.slider === slider || seekPending === slider)) return;
     if (bar) bar.value = position;
+    if (slider) {
+      slider.value = position;
+      slider.setAttribute("aria-valuetext", formatPlaybackTime(slider.valueAsNumber));
+    }
   }
+
+  document.addEventListener("pointerdown", (event) => {
+    const slider = event.target;
+    if (!slider.matches("[data-playback-seek]:enabled") || !event.isPrimary || event.button !== 0) return;
+    if (commandPending) {
+      event.preventDefault();
+      return;
+    }
+    seekDrag = { slider, pointerId: event.pointerId };
+  });
+
+  function finishSeekDrag(event) {
+    if (!seekDrag || (event.type !== "blur" && event.pointerId !== seekDrag.pointerId)) return;
+    seekDrag = undefined;
+    clearTrickplayHover();
+    if (event.type !== "pointerup") paintPosition(detailPlayback);
+  }
+
+  document.addEventListener("pointerup", finishSeekDrag);
+  document.addEventListener("pointercancel", finishSeekDrag);
+  window.addEventListener("blur", finishSeekDrag);
+
+  document.addEventListener("input", (event) => {
+    const slider = event.target;
+    if (!slider.matches("[data-playback-seek]")) return;
+    const area = slider.closest("[data-progress-hover]");
+    const position = slider.valueAsNumber;
+    slider.setAttribute("aria-valuetext", formatPlaybackTime(position));
+    area.querySelector("progress").value = position;
+    if (seekDrag?.slider === slider) {
+      const bounds = slider.getBoundingClientRect();
+      const fraction = position / Number(slider.max);
+      const offset = getComputedStyle(slider).direction === "rtl" ? 1 - fraction : fraction;
+      previewDetailAt(area, bounds.left + bounds.width * offset, bounds.top + bounds.height / 2);
+    }
+  });
+
+  document.addEventListener("change", async (event) => {
+    const slider = event.target;
+    if (!slider.matches("[data-playback-seek]:enabled") || !detailPlayback?.contains(slider)) return;
+    const form = detailPlayback.querySelector("[data-playback-command]");
+    if (commandPending) {
+      paintPosition(detailPlayback);
+      return;
+    }
+    const body = new FormData(form);
+    body.set("command", "seek");
+    body.set("position_seconds", slider.value);
+    seekPending = slider;
+    const restoreFocus = document.activeElement === slider;
+    const success = await sendPlaybackCommand(form, body, slider);
+    seekPending = undefined;
+    if (restoreFocus && document.activeElement === document.body) slider.focus({ preventScroll: true });
+    if (!success) paintPosition(detailPlayback);
+  });
 
   function preloadTrickplayTile(url) {
     if (!url) return;
@@ -331,6 +397,7 @@
   }
 
   document.addEventListener("pointermove", event => {
+    if (seekDrag?.slider.isConnected) return;
     const area = detailPlayback?.querySelector("[data-progress-hover]");
     if (area?.contains(event.target) && event.pointerType !== "touch") {
       previewDetailAt(area, event.clientX, event.clientY);
@@ -409,55 +476,70 @@
 
   async function refresh() {
     let delay = 10_000;
-    if (!document.hidden) {
-      try {
-        const currentDetail = document.querySelector("[data-now-playing-media]");
-        if (currentDetail) url.searchParams.set("media", currentDetail.dataset.nowPlayingMedia);
-        else url.searchParams.delete("media");
-        const response = await fetch(url, { redirect: "manual" });
-        if (response.ok) {
-          const markup = (await response.text()).trim();
-          // Маска CSRF меняется между ответами, даже если воспроизведение не изменилось.
-          // The CSRF mask changes between responses even when playback is unchanged.
-          const comparison = markup.replace(/(<input type="hidden" name="csrfmiddlewaretoken" value=")[^"]+/g, "$1");
-          if (comparison !== previousMarkup || detail !== currentDetail) {
-            detail = currentDetail;
-            container.innerHTML = markup;
-            previousMarkup = comparison;
-            sidebarPlayback = container.querySelector("[data-playback-position]");
-            detailPlayback = undefined;
-            if (detail) {
-              const template = Array.from(container.querySelectorAll("template[data-playback-detail]"))
-                .find(node => node.dataset.playbackDetail === detail.dataset.nowPlayingMedia);
-              detail.replaceChildren();
-              if (template) detail.append(template.content.cloneNode(true));
-              detail.hidden = !template;
-              detailPlayback = detail.firstElementChild;
-              updateViewing();
+    try {
+      if (document.hidden) return;
+      // Не заменяем ползунок, пока пользователь тянет его или браузер отправляет новую позицию.
+      // Keep the slider mounted while the user drags it or the browser submits the new position.
+      if ((seekDrag?.slider || seekPending)?.isConnected) {
+        delay = 1_000;
+        return;
+      }
+      const currentDetail = document.querySelector("[data-now-playing-media]");
+      if (currentDetail) url.searchParams.set("media", currentDetail.dataset.nowPlayingMedia);
+      else url.searchParams.delete("media");
+      const response = await fetch(url, { redirect: "manual" });
+      if (response.ok) {
+        const markup = (await response.text()).trim();
+        if ((seekDrag?.slider || seekPending)?.isConnected) {
+          delay = 1_000;
+          return;
+        }
+        // Маска CSRF меняется между ответами, даже если воспроизведение не изменилось.
+        // The CSRF mask changes between responses even when playback is unchanged.
+        const comparison = markup.replace(/(<input type="hidden" name="csrfmiddlewaretoken" value=")[^"]+/g, "$1");
+        if (comparison !== previousMarkup || detail !== currentDetail) {
+          detail = currentDetail;
+          container.innerHTML = markup;
+          previousMarkup = comparison;
+          sidebarPlayback = container.querySelector("[data-playback-position]");
+          detailPlayback = undefined;
+          if (detail) {
+            const template = Array.from(container.querySelectorAll("template[data-playback-detail]"))
+              .find(node => node.dataset.playbackDetail === detail.dataset.nowPlayingMedia);
+            const restoreSeekFocus = detail.contains(document.activeElement)
+              && document.activeElement.matches("[data-playback-seek]");
+            detail.replaceChildren();
+            if (template) detail.append(template.content.cloneNode(true));
+            detail.hidden = !template;
+            detailPlayback = detail.firstElementChild;
+            if (restoreSeekFocus) {
+              detailPlayback?.querySelector("[data-playback-seek]:enabled")?.focus({ preventScroll: true });
             }
-          }
-          const ratingPrompt = container.querySelector("[data-viewing-rating-prompt]");
-          if (ratingPrompt) {
-            document.dispatchEvent(new CustomEvent("viewing-rating-prompt", { detail: ratingPrompt }));
-          }
-          positionAge = Number(response.headers.get("X-Playback-Age")) || 0;
-          syncedAt = performance.now();
-          paintPositions();
-          followPlayback();
-          await updateTrickplay();
-          // Учащаем опрос только для открытой карточки с текущим воспроизведением.
-          // Poll faster only when the open detail page shows the active playback.
-          if (!document.hidden && currentDetail === document.querySelector("[data-now-playing-media]")
-              && detailPlayback?.hasAttribute("data-playback-position")) {
-            delay = 1_000;
+            updateViewing();
           }
         }
-      } catch {
-        // Повторяем запрос при следующем обновлении.
-        // Retry on the next refresh.
+        const ratingPrompt = container.querySelector("[data-viewing-rating-prompt]");
+        if (ratingPrompt) {
+          document.dispatchEvent(new CustomEvent("viewing-rating-prompt", { detail: ratingPrompt }));
+        }
+        positionAge = Number(response.headers.get("X-Playback-Age")) || 0;
+        syncedAt = performance.now();
+        paintPositions();
+        followPlayback();
+        await updateTrickplay();
+        // Учащаем опрос только для открытой карточки с текущим воспроизведением.
+        // Poll faster only when the open detail page shows the active playback.
+        if (!document.hidden && currentDetail === document.querySelector("[data-now-playing-media]")
+            && detailPlayback?.hasAttribute("data-playback-position")) {
+          delay = 1_000;
+        }
       }
+    } catch {
+      // Повторяем запрос при следующем обновлении.
+      // Retry on the next refresh.
+    } finally {
+      window.setTimeout(refresh, delay);
     }
-    window.setTimeout(refresh, delay);
   }
 
   function updateViewing() {
