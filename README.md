@@ -135,8 +135,8 @@ Open `http://192.168.1.50:8001/` from another device on the network to check con
       "Rating": {{Rating}}{{/if}}{{/if_equals}}
     }{{#if_equals ItemType 'Episode'}},
     "SeriesName": "{{SeriesName}}",
-    "ParentIndexNumber": {{SeasonNumber}},
-    "IndexNumber": {{EpisodeNumber}}
+    "ParentIndexNumber": "{{SeasonNumber}}",
+    "IndexNumber": "{{EpisodeNumber}}"
     {{/if_equals}}
   }
 }
