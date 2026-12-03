@@ -115,21 +115,23 @@
             </div>
             {% include "client/playback_progress.html" with preview=True seek_control=True %}
             {% include "client/playback_controls.html" %}
-            <details data-playback-queue class="mt-1 text-end text-xs">
+            <details data-playback-queue class="relative mt-1 text-end text-xs">
               <summary class="ms-auto w-fit cursor-pointer text-mint hover:underline">
                 {% if playback_queue_is_season %}{% translate 'Эпизоды сезона' %}{% else %}{% translate 'Очередь воспроизведения' %}{% endif %}
               </summary>
-              {% if playback_queue %}
-                <ol class="ms-auto mt-1 max-h-48 max-w-sm list-decimal overflow-y-auto rounded-lg border border-edge bg-canvas py-2 ps-8 pe-2 text-start">
-                  {% for row in playback_queue %}
-                    <li class="wrap-break-word py-0.5{% if row.current %} font-semibold text-mint{% endif %}"{% if playback_queue_is_season %} value="{{ row.number|unlocalize }}"{% endif %}{% if row.current %} aria-current="true"{% endif %}>
-                      {% if row.title %}{{ row.title }}{% else %}{% translate 'Название недоступно' %}{% endif %}
-                    </li>
-                  {% endfor %}
-                </ol>
-              {% else %}
-                <p class="mt-1 text-muted">{% translate 'Очередь недоступна' %}</p>
-              {% endif %}
+              <div class="absolute end-0 top-full z-30 mt-1 w-full max-w-sm rounded-lg border border-edge bg-canvas text-start shadow-lg">
+                {% if playback_queue %}
+                  <ol class="max-h-48 list-decimal overflow-y-auto py-2 ps-8 pe-2">
+                    {% for row in playback_queue %}
+                      <li class="wrap-break-word py-0.5{% if row.current %} font-semibold text-mint{% endif %}"{% if playback_queue_is_season %} value="{{ row.number|unlocalize }}"{% endif %}{% if row.current %} aria-current="true"{% endif %}>
+                        {% if row.title %}{{ row.title }}{% else %}{% translate 'Название недоступно' %}{% endif %}
+                      </li>
+                    {% endfor %}
+                  </ol>
+                {% else %}
+                  <p class="px-3 py-2 text-muted">{% translate 'Очередь недоступна' %}</p>
+                {% endif %}
+              </div>
             </details>
           </div>
         </div>
