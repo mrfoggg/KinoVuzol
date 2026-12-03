@@ -1,0 +1,5 @@
+{% csrf_token %}
+<input type="hidden" name="item_id" value="{{ playback.item_id }}">
+<input type="hidden" name="profile_id" value="{{ playback_profile_id }}">
+<input type="hidden" name="session_id" value="{{ playback.session_id|default_if_none:'' }}">
+<input type="hidden" name="device_id" value="{{ playback.device_id }}">

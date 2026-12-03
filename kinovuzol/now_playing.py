@@ -266,8 +266,90 @@ def trickplay_tile(request, token):
     return response
 
 
+SEEK_OFFSETS = {"back-15": -15, "back-5": -5, "forward-5": 5, "forward-15": 15}
+PLAYBACK_COMMANDS = {
+    "pause": "Pause", "resume": "Unpause", "previous": "PreviousTrack", "next": "NextTrack",
+    **dict.fromkeys(SEEK_OFFSETS, "Seek"),
+}
+
+
+def matching_playback_sessions(settings, state, profile_id, *, controllable=True, timeout=5):
+    sessions = jellyfin_json(
+        settings, "Sessions", query={"ControllableByUserId": profile_id.hex} if controllable else None,
+        timeout=timeout,
+    )
+    if not isinstance(sessions, list):
+        raise JellyfinImportError
+    expected_item = item_uuid(state["item_id"])
+    expected_session = playback_session_id(state.get("session_id"))
+    expected_device = state.get("device_id") if expected_session is None else None
+    matches = []
+    for session in sessions:
+        if not isinstance(session, dict) or item_uuid(session.get("UserId")) != profile_id:
+            continue
+        item = session.get("NowPlayingItem")
+        if (
+            isinstance(item, dict) and item_uuid(item.get("Id")) == expected_item
+            and (expected_session is None or session.get("Id") == expected_session)
+            and (not expected_device or session.get("DeviceId") == expected_device)
+            and (not controllable or session.get("SupportsRemoteControl") is True)
+        ):
+            matches.append(session)
+    return matches
+
+
+def playback_queue_index(session):
+    queue = session.get("NowPlayingQueue")
+    if not isinstance(queue, list):
+        return None, 0
+    playlist_id = session.get("PlaylistItemId")
+    item_id = item_uuid(session["NowPlayingItem"].get("Id"))
+    matches = [
+        index for index, entry in enumerate(queue) if isinstance(entry, dict) and (
+            entry.get("PlaylistItemId") == playlist_id if playlist_id else item_uuid(entry.get("Id")) == item_id
+        )
+    ]
+    return (matches[0] if len(matches) == 1 else None), len(queue)
+
+
+def playback_actions(session, state):
+    player = session.get("PlayState")
+    player = player if isinstance(player, dict) else {}
+    position = playback_number(player.get("PositionTicks"))
+    duration = playback_number(session["NowPlayingItem"].get("RunTimeTicks")) or state["duration"]
+    can_seek = player.get("CanSeek") is True and position is not None
+    index, count = playback_queue_index(session)
+    return {
+        "toggle": True,
+        "previous": index is not None and index > 0,
+        "next": index is not None and index + 1 < count,
+        "back": can_seek and position > 0,
+        "forward": can_seek and (not duration or position < duration),
+    }, position, duration
+
+
+def detail_playback_actions(settings, state, profile_id):
+    server = sha256(settings.jellyfin_base_url.encode()).hexdigest()
+    identity = sha256(repr((state["item_id"], state.get("session_id"), state.get("device_id"))).encode()).hexdigest()
+    key = f"jellyfin:playback-actions:{server}:{profile_id.hex}:{identity}"
+    actions = cache.get(key)
+    if actions is None:
+        # Короткий кэш позволяет опрашивать интерфейс каждую секунду без такого же потока запросов к Jellyfin.
+        # A short cache keeps one-second UI polling from generating the same request rate against Jellyfin.
+        actions = {}
+        try:
+            matches = matching_playback_sessions(settings, state, profile_id, timeout=2)
+            if len(matches) == 1 and playback_session_id(matches[0].get("Id")):
+                actions, _, _ = playback_actions(matches[0], state)
+        except (JellyfinImportError, ProviderCredentialsError):
+            pass
+        cache.set(key, actions, timeout=5)
+    return actions
+
+
 def change_playback(request, snapshot):
-    command = {"pause": "Pause", "resume": "Unpause"}.get(request.POST.get("command"))
+    action = request.POST.get("command")
+    command = PLAYBACK_COMMANDS.get(action)
     if command is None:
         return HttpResponse(status=400)
 
@@ -284,28 +366,7 @@ def change_playback(request, snapshot):
 
     settings = SiteSettings.get_solo()
     try:
-        sessions = jellyfin_json(
-            settings, "Sessions", query={"ControllableByUserId": profile_id.hex}, timeout=5,
-        )
-        if not isinstance(sessions, list):
-            raise JellyfinImportError
-        expected_session = playback_session_id(state.get("session_id"))
-        expected_device = state.get("device_id") if expected_session is None else None
-
-        def matches_playback(session):
-            if not isinstance(session, dict) or item_uuid(session.get("UserId")) != profile_id:
-                return False
-            item = session.get("NowPlayingItem")
-            return (
-                isinstance(item, dict) and item_uuid(item.get("Id")) == expected_item
-                and (expected_session is None or session.get("Id") == expected_session)
-                and (not expected_device or session.get("DeviceId") == expected_device)
-            )
-
-        matching = [
-            session for session in sessions
-            if matches_playback(session) and session.get("SupportsRemoteControl") is True
-        ]
+        matching = matching_playback_sessions(settings, state, profile_id)
         session_id = playback_session_id(matching[0].get("Id")) if len(matching) == 1 else None
         if session_id is None:
             error = _("Не удалось однозначно определить управляемый сеанс Jellyfin.")
@@ -313,21 +374,29 @@ def change_playback(request, snapshot):
                 # Jellyfin исключает неуправляемые сеансы из списка целей для команд.
                 # Jellyfin excludes uncontrollable sessions from the list of command targets.
                 try:
-                    all_sessions = jellyfin_json(settings, "Sessions", timeout=5)
+                    playback_sessions = matching_playback_sessions(settings, state, profile_id, controllable=False)
                 except (JellyfinImportError, ProviderCredentialsError):
-                    all_sessions = None
-                if isinstance(all_sessions, list):
-                    playback_sessions = [session for session in all_sessions if matches_playback(session)]
-                    if len(playback_sessions) == 1 and playback_sessions[0].get("SupportsRemoteControl") is False:
-                        error = _("Текущий плеер Jellyfin не поддерживает удалённое управление.")
+                    playback_sessions = []
+                if len(playback_sessions) == 1 and playback_sessions[0].get("SupportsRemoteControl") is False:
+                    error = _("Текущий плеер Jellyfin не поддерживает удалённое управление.")
             return JsonResponse({"error": error}, status=409)
         session_state = matching[0].get("PlayState")
         paused = session_state.get("IsPaused") if isinstance(session_state, dict) else None
-        if isinstance(paused, bool) and paused == (command == "Pause"):
+        if command in ("Pause", "Unpause") and isinstance(paused, bool) and paused == (command == "Pause"):
             return HttpResponse(status=204)
+        query = {"controllingUserId": profile_id.hex}
+        if command == "Seek" or action in ("previous", "next"):
+            actions, position, duration = playback_actions(matching[0], state)
+            offset = SEEK_OFFSETS.get(action)
+            availability = action if offset is None else "back" if offset < 0 else "forward"
+            if not actions[availability]:
+                return JsonResponse({"error": _("Эта команда сейчас недоступна.")}, status=409)
+            if offset is not None:
+                target = max(0, position + offset * 10_000_000)
+                query["seekPositionTicks"] = min(target, duration or 2**63 - 1)
         jellyfin_json(
             settings, f"Sessions/{session_id}/Playing/{command}",
-            query={"controllingUserId": profile_id.hex}, timeout=5, method="POST",
+            query=query, timeout=5, method="POST",
         )
     except (JellyfinImportError, ProviderCredentialsError):
         return JsonResponse({"error": _("Не удалось отправить команду в Jellyfin.")}, status=502)
@@ -349,6 +418,8 @@ def now_playing(request):
         # Use the server clock so the browser clock does not affect playback position.
         age = max(0, int((timezone.now() - playback_at).total_seconds()))
         context = playback_context(state, profile_id, request.user, age)
+        if detail_id and detail_id == context.get("media_id") and context["playback_control_enabled"]:
+            context["playback_actions"] = detail_playback_actions(SiteSettings.get_solo(), state, profile_id)
     if detail_id:
         item = MediaItem.objects.filter(pk=detail_id).select_related(
             "movie", "episode__season", "season", "tv_show",

@@ -3021,3 +3021,23 @@ msgstr "Adds a missing season to the feed using the date of its most recently ad
 
 msgid "Показывает эпизоды по отдельности. Фильтр просмотренных эпизодов учитывается."
 msgstr "Shows episodes individually. The watched episodes filter still applies."
+
+msgid "Управление воспроизведением"
+msgstr "Playback controls"
+
+msgid "Предыдущий элемент в очереди"
+msgstr "Previous item in queue"
+
+msgid "Следующий элемент в очереди"
+msgstr "Next item in queue"
+
+#, python-format
+msgid "Назад на %(seconds)s с"
+msgstr "Back %(seconds)s seconds"
+
+#, python-format
+msgid "Вперёд на %(seconds)s с"
+msgstr "Forward %(seconds)s seconds"
+
+msgid "Эта команда сейчас недоступна."
+msgstr "This command is currently unavailable."

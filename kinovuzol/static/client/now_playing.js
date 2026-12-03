@@ -83,33 +83,45 @@
     notification.hidden = true;
   });
 
-  function showPlaybackError(message) {
+  function showPlaybackError(message, form) {
+    const localMessage = form.isConnected && form.querySelector("[data-playback-command-error]");
+    if (localMessage) {
+      localMessage.textContent = message;
+      localMessage.hidden = false;
+      return;
+    }
     notification.hidden = false;
     notificationMessage.textContent = message;
   }
 
-  container.addEventListener("submit", async (event) => {
+  document.addEventListener("submit", async (event) => {
     const form = event.target;
-    if (!form.matches("[data-playback-command]")) return;
+    if (!form.matches("[data-playback-command]") || (!container.contains(form) && !detailPlayback?.contains(form))) return;
 
     event.preventDefault();
-    if (commandPending || !event.submitter) return;
+    if (commandPending || !event.submitter || event.submitter.disabled) return;
     const button = event.submitter;
     const body = new FormData(form);
     body.set("command", button.value);
-    commandPending = button.disabled = true;
+    const controls = form.querySelector("fieldset") || button;
+    commandPending = controls.disabled = true;
+    const localMessage = form.querySelector("[data-playback-command-error]");
+    if (localMessage) {
+      localMessage.hidden = true;
+      localMessage.textContent = "";
+    }
     notification.hidden = true;
     notificationMessage.textContent = "";
     try {
       const response = await fetch(form.action, { method: "POST", body, redirect: "error" });
       if (!response.ok) {
         const data = await response.json();
-        showPlaybackError(data.error || form.dataset.error);
+        showPlaybackError(data.error || form.dataset.error, form);
       }
     } catch {
-      showPlaybackError(form.dataset.error);
+      showPlaybackError(form.dataset.error, form);
     } finally {
-      commandPending = button.disabled = false;
+      commandPending = controls.disabled = false;
     }
   });
 

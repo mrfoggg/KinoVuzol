@@ -1,0 +1,27 @@
+{% load i18n %}
+{% translate "Предыдущий элемент в очереди" as previous_label %}
+{% translate "Следующий элемент в очереди" as next_label %}
+{% blocktranslate with seconds=15 asvar back_long %}Назад на {{ seconds }} с{% endblocktranslate %}
+{% blocktranslate with seconds=5 asvar back_short %}Назад на {{ seconds }} с{% endblocktranslate %}
+{% blocktranslate with seconds=5 asvar forward_short %}Вперёд на {{ seconds }} с{% endblocktranslate %}
+{% blocktranslate with seconds=15 asvar forward_long %}Вперёд на {{ seconds }} с{% endblocktranslate %}
+<form method="post" action="{% url 'client_now_playing' %}" data-playback-command
+      data-error="{% translate 'Не удалось отправить команду в Jellyfin.' %}">
+  {% include "client/playback_command_fields.html" %}
+  <fieldset aria-label="{% translate 'Управление воспроизведением' %}" class="mt-1 flex flex-wrap justify-center gap-1">
+    {% include "client/playback_control_button.html" with command="previous" label=previous_label available=playback_actions.previous only %}
+    {% include "client/playback_control_button.html" with command="back-15" label=back_long seconds=15 backward=True available=playback_actions.back only %}
+    {% include "client/playback_control_button.html" with command="back-5" label=back_short seconds=5 backward=True available=playback_actions.back only %}
+    {% if playback.paused %}
+      {% translate "Возобновить воспроизведение" as toggle_label %}
+      {% include "client/playback_control_button.html" with command="resume" label=toggle_label available=playback_actions.toggle only %}
+    {% else %}
+      {% translate "Поставить на паузу" as toggle_label %}
+      {% include "client/playback_control_button.html" with command="pause" label=toggle_label available=playback_actions.toggle only %}
+    {% endif %}
+    {% include "client/playback_control_button.html" with command="forward-5" label=forward_short seconds=5 available=playback_actions.forward only %}
+    {% include "client/playback_control_button.html" with command="forward-15" label=forward_long seconds=15 available=playback_actions.forward only %}
+    {% include "client/playback_control_button.html" with command="next" label=next_label available=playback_actions.next only %}
+  </fieldset>
+  <p data-playback-command-error role="alert" class="mt-1 text-center text-xs text-amber-200" hidden></p>
+</form>
