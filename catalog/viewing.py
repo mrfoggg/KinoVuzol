@@ -281,6 +281,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         "in_parent": attempts.filter(parent=parent, result=Result.COMPLETE).count() if parent else None,
         "progress": progress(active) if active and active.required_items else None,
         "first_viewing": first_viewing,
+        "first_viewing_at": latest_episode_completion if first_viewing else None,
         "history": attempts.order_by("-started_at", "-pk"),
         "jellyfin_history": (
             (sum(count > 0 for count, _ in imported.values()), imported_date)
