@@ -5,7 +5,7 @@ from uuid import UUID
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core import signing
-from django.db.models import F
+from django.db.models import F, OuterRef, Subquery
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -379,14 +379,24 @@ def detail_playback_controls(settings, state, profile_id):
             matches = matching_playback_sessions(settings, state, profile_id, timeout=2)
             if len(matches) == 1 and playback_session_id(matches[0].get("Id")):
                 controls["playback_actions"], _, _ = playback_actions(matches[0], state)
-            if not matches:
-                matches = matching_playback_sessions(settings, state, profile_id, controllable=False, timeout=2)
-            if len(matches) == 1:
-                controls["playback_queue"] = playback_queue_rows(settings, matches[0], profile_id)
+            if state["kind"] != "Episode":
+                if not matches:
+                    matches = matching_playback_sessions(settings, state, profile_id, controllable=False, timeout=2)
+                if len(matches) == 1:
+                    controls["playback_queue"] = playback_queue_rows(settings, matches[0], profile_id)
         except (JellyfinImportError, ProviderCredentialsError):
             pass
         cache.set(key, controls, timeout=5)
     return controls
+
+
+def season_playback_rows(episode):
+    title = JellyfinCard.objects.filter(item_id=OuterRef("pk")).order_by("pk").values("title")[:1]
+    episodes = episode.season.episodes.order_by("number").annotate(queue_title=Subquery(title))
+    return [
+        {"number": number, "title": name, "current": pk == episode.pk}
+        for pk, number, name in episodes.values_list("pk", "number", "queue_title")
+    ]
 
 
 def change_playback(request, snapshot):
@@ -475,6 +485,9 @@ def now_playing(request):
         ).first()
         if item is not None:
             live = detail_id == context.get("media_id")
+            if live and item.kind == MediaKind.EPISODE:
+                context["playback_queue"] = season_playback_rows(item.episode)
+                context["playback_queue_is_season"] = True
             cards = (
                 {card.pk: card for card in item.jellyfin_cards.order_by("pk")}
                 if not live and item.kind in (MediaKind.MOVIE, MediaKind.EPISODE) else {}

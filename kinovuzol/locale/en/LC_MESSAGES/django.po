@@ -3053,3 +3053,6 @@ msgstr "Queue unavailable"
 
 msgid "Название недоступно"
 msgstr "Title unavailable"
+
+msgid "Эпизоды сезона"
+msgstr "Season episodes"

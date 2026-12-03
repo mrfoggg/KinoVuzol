@@ -116,11 +116,13 @@
             {% include "client/playback_progress.html" with preview=True seek_control=True %}
             {% include "client/playback_controls.html" %}
             <details data-playback-queue class="mt-1 text-end text-xs">
-              <summary class="ms-auto w-fit cursor-pointer text-mint hover:underline">{% translate 'Очередь воспроизведения' %}</summary>
+              <summary class="ms-auto w-fit cursor-pointer text-mint hover:underline">
+                {% if playback_queue_is_season %}{% translate 'Эпизоды сезона' %}{% else %}{% translate 'Очередь воспроизведения' %}{% endif %}
+              </summary>
               {% if playback_queue %}
                 <ol class="ms-auto mt-1 max-h-48 max-w-sm list-decimal overflow-y-auto rounded-lg border border-edge bg-canvas py-2 ps-8 pe-2 text-start">
                   {% for row in playback_queue %}
-                    <li class="wrap-break-word py-0.5{% if row.current %} font-semibold text-mint{% endif %}"{% if row.current %} aria-current="true"{% endif %}>
+                    <li class="wrap-break-word py-0.5{% if row.current %} font-semibold text-mint{% endif %}"{% if playback_queue_is_season %} value="{{ row.number|unlocalize }}"{% endif %}{% if row.current %} aria-current="true"{% endif %}>
                       {% if row.title %}{{ row.title }}{% else %}{% translate 'Название недоступно' %}{% endif %}
                     </li>
                   {% endfor %}
