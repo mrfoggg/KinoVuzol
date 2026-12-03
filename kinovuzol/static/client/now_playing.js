@@ -27,10 +27,12 @@
   let sidebarPlayback;
   let detailPlayback;
   let positionAge = 0;
+  let playbackAt;
   let syncedAt = 0;
   let commandPending = false;
   let seekDrag;
   let seekPending;
+  let requestedPosition;
   const trickplayTiles = new Map();
   const paintedFrames = new WeakMap();
   let trickplayFrame;
@@ -138,11 +140,36 @@
   }
 
   function playbackPosition(playback, maximum) {
-    const basePosition = Number(playback.dataset.playbackPosition);
-    const elapsed = playback.dataset.playbackPaused === "true"
-      ? 0
-      : positionAge + (performance.now() - syncedAt) / 1000;
+    const seek = requestedPosition;
+    const now = performance.now();
+    const awaitingSeek = seek && now < seek.expiresAt;
+    const basePosition = awaitingSeek ? seek.position : Number(playback.dataset.playbackPosition);
+    const elapsed = awaitingSeek ? (now - seek.startedAt) / 1000 : positionAge + (now - syncedAt) / 1000;
+    if (playback.dataset.playbackPaused === "true") return Math.min(basePosition, maximum);
     return Math.min(basePosition + elapsed, maximum);
+  }
+
+  function reconcileRequestedPosition() {
+    if (!requestedPosition) return;
+    const seek = requestedPosition;
+    const form = detailPlayback?.querySelector("[data-playback-command]");
+    if (!form || detail !== seek.detail || performance.now() >= seek.expiresAt
+        || ["item_id", "profile_id", "session_id", "device_id"].some(field => form.elements[field].value !== seek.body.get(field))) {
+      requestedPosition = undefined;
+      return;
+    }
+    if (!playbackAt || playbackAt === seek.previousPlaybackAt) return;
+
+    // Даже свежий вебхук может ещё описывать старую позицию. Ждём отчёт рядом с новой позицией.
+    // Even a fresh webhook can still report the old position. Wait for a report near the seek target.
+    const paused = detailPlayback.dataset.playbackPaused === "true";
+    const maximum = detailPlayback.querySelector("progress")?.max ?? Infinity;
+    const reported = Math.min(Number(detailPlayback.dataset.playbackPosition) + (paused ? 0 : positionAge), maximum);
+    const elapsed = paused ? 0 : (performance.now() - seek.startedAt) / 1000;
+    const expected = Math.min(seek.position + elapsed, maximum);
+    const oldExpected = Math.min(seek.oldPosition + elapsed, maximum);
+    const distance = Math.abs(reported - expected);
+    if (distance <= (paused ? 0 : 2) && distance <= Math.abs(reported - oldExpected)) requestedPosition = undefined;
   }
 
   function paintPosition(playback) {
@@ -208,12 +235,25 @@
     const body = new FormData(form);
     body.set("command", "seek");
     body.set("position_seconds", slider.value);
+    const seek = {
+      body, detail, position: slider.valueAsNumber, previousPlaybackAt: playbackAt,
+      oldPosition: playbackPosition(detailPlayback, Number(slider.max)),
+    };
     seekPending = slider;
     const restoreFocus = document.activeElement === slider;
     const success = await sendPlaybackCommand(form, body, slider);
     seekPending = undefined;
     if (restoreFocus && document.activeElement === document.body) slider.focus({ preventScroll: true });
-    if (!success) paintPosition(detailPlayback);
+    if (success && slider.isConnected) {
+      // Плеер принимает команду раньше, чем присылает позицию. До подтверждения показываем выбранное время.
+      // The player accepts the command before reporting its position. Show the selected time until it catches up.
+      const startedAt = performance.now();
+      requestedPosition = { ...seek, startedAt, expiresAt: startedAt + 6_000 };
+      paintPositions();
+      updateLiveFrame();
+    } else {
+      paintPosition(detailPlayback);
+    }
   });
 
   function preloadTrickplayTile(url) {
@@ -523,7 +563,9 @@
           document.dispatchEvent(new CustomEvent("viewing-rating-prompt", { detail: ratingPrompt }));
         }
         positionAge = Number(response.headers.get("X-Playback-Age")) || 0;
+        playbackAt = response.headers.get("X-Playback-At");
         syncedAt = performance.now();
+        reconcileRequestedPosition();
         paintPositions();
         followPlayback();
         await updateTrickplay();

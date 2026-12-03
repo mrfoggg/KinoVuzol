@@ -449,6 +449,7 @@ def now_playing(request):
     response = render(request, "client/now_playing.html", context)
     if snapshot is not None:
         response["X-Playback-Age"] = age
+        response["X-Playback-At"] = playback_at.isoformat()
     return response
 
 
