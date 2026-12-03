@@ -548,10 +548,20 @@
               .find(node => node.dataset.playbackDetail === detail.dataset.nowPlayingMedia);
             const restoreSeekFocus = detail.contains(document.activeElement)
               && document.activeElement.matches("[data-playback-seek]");
+            const queue = detail.querySelector("[data-playback-queue]");
+            const queueFocused = queue?.contains(document.activeElement);
+            const queueScroll = queue?.querySelector("ol")?.scrollTop;
             detail.replaceChildren();
             if (template) detail.append(template.content.cloneNode(true));
             detail.hidden = !template;
             detailPlayback = detail.firstElementChild;
+            const updatedQueue = detailPlayback?.querySelector("[data-playback-queue]");
+            if (queue && updatedQueue) {
+              updatedQueue.open = queue.open;
+              const list = updatedQueue.querySelector("ol");
+              if (list && queueScroll) list.scrollTop = queueScroll;
+              if (queueFocused) updatedQueue.querySelector("summary").focus({ preventScroll: true });
+            }
             if (restoreSeekFocus) {
               detailPlayback?.querySelector("[data-playback-seek]:enabled")?.focus({ preventScroll: true });
             }

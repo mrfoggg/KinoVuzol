@@ -330,23 +330,63 @@ def playback_actions(session, state):
     }, position, duration
 
 
-def detail_playback_actions(settings, state, profile_id):
+def playback_queue_rows(settings, session, profile_id):
+    queue = session.get("NowPlayingQueue")
+    if not isinstance(queue, list) or not queue:
+        return []
+    index, _ = playback_queue_index(session)
+    ids = [item_uuid(entry.get("Id")) if isinstance(entry, dict) else None for entry in queue]
+    titles = dict(JellyfinCard.objects.filter(pk__in={pk for pk in ids if pk}).values_list("pk", "title"))
+    item = session["NowPlayingItem"]
+    if isinstance(item.get("Name"), str) and item["Name"]:
+        titles[item_uuid(item.get("Id"))] = item["Name"]
+    missing = sorted({pk for pk in ids if pk and not titles.get(pk)})
+    for start in range(0, len(missing), 50):
+        batch = missing[start:start + 50]
+        id_list = ",".join(pk.hex for pk in batch)
+        key = sha256(f"{settings.jellyfin_base_url}:{profile_id}:{id_list}".encode()).hexdigest()
+        key = f"jellyfin:queue-titles:{key}"
+        names = cache.get(key)
+        if names is None:
+            try:
+                payload = jellyfin_json(settings, "Items", query={
+                    "Ids": id_list, "UserId": profile_id.hex, "Recursive": "true",
+                    "EnableImages": "false", "EnableUserData": "false",
+                }, timeout=2)
+            except (JellyfinImportError, ProviderCredentialsError):
+                cache.set(key, {}, timeout=30)
+                break
+            items = payload.get("Items") if isinstance(payload, dict) else None
+            names = {
+                pk: row["Name"] for row in items if isinstance(row, dict)
+                and (pk := item_uuid(row.get("Id"))) in batch and isinstance(row.get("Name"), str)
+            } if isinstance(items, list) else {}
+            cache.set(key, names, timeout=300 if names else 30)
+        titles.update(names)
+    return [{"title": titles.get(pk), "current": row == index} for row, pk in enumerate(ids)]
+
+
+def detail_playback_controls(settings, state, profile_id):
     server = sha256(settings.jellyfin_base_url.encode()).hexdigest()
     identity = sha256(repr((state["item_id"], state.get("session_id"), state.get("device_id"))).encode()).hexdigest()
-    key = f"jellyfin:playback-actions:{server}:{profile_id.hex}:{identity}"
-    actions = cache.get(key)
-    if actions is None:
+    key = f"jellyfin:playback-controls:{server}:{profile_id.hex}:{identity}"
+    controls = cache.get(key)
+    if controls is None:
         # Короткий кэш позволяет опрашивать интерфейс каждую секунду без такого же потока запросов к Jellyfin.
         # A short cache keeps one-second UI polling from generating the same request rate against Jellyfin.
-        actions = {}
+        controls = {}
         try:
             matches = matching_playback_sessions(settings, state, profile_id, timeout=2)
             if len(matches) == 1 and playback_session_id(matches[0].get("Id")):
-                actions, _, _ = playback_actions(matches[0], state)
+                controls["playback_actions"], _, _ = playback_actions(matches[0], state)
+            if not matches:
+                matches = matching_playback_sessions(settings, state, profile_id, controllable=False, timeout=2)
+            if len(matches) == 1:
+                controls["playback_queue"] = playback_queue_rows(settings, matches[0], profile_id)
         except (JellyfinImportError, ProviderCredentialsError):
             pass
-        cache.set(key, actions, timeout=5)
-    return actions
+        cache.set(key, controls, timeout=5)
+    return controls
 
 
 def change_playback(request, snapshot):
@@ -428,7 +468,7 @@ def now_playing(request):
         age = max(0, int((timezone.now() - playback_at).total_seconds()))
         context = playback_context(state, profile_id, request.user, age)
         if detail_id and detail_id == context.get("media_id") and context["playback_control_enabled"]:
-            context["playback_actions"] = detail_playback_actions(SiteSettings.get_solo(), state, profile_id)
+            context.update(detail_playback_controls(SiteSettings.get_solo(), state, profile_id))
     if detail_id:
         item = MediaItem.objects.filter(pk=detail_id).select_related(
             "movie", "episode__season", "season", "tv_show",

@@ -3044,3 +3044,12 @@ msgstr "This command is currently unavailable."
 
 msgid "Позиция воспроизведения"
 msgstr "Playback position"
+
+msgid "Очередь воспроизведения"
+msgstr "Playback queue"
+
+msgid "Очередь недоступна"
+msgstr "Queue unavailable"
+
+msgid "Название недоступно"
+msgstr "Title unavailable"
