@@ -44,7 +44,7 @@
                     {% if card.jellyfin_url %}
                       {% translate "Открыть в Jellyfin" as jellyfin_label %}
                       <a href="{{ card.jellyfin_url }}" target="_blank" rel="noopener noreferrer"
-                         aria-label="{{ jellyfin_label }}" title="{{ jellyfin_label }}"
+                         {% include "client/jellyfin_link_attributes.html" with label=jellyfin_label card=card.jellyfin_card only %}
                          class="absolute bottom-2 right-2 z-20 grid size-8 place-items-center rounded-lg border border-edge bg-canvas/90 text-sky-300 hover:border-mint">
                         {% include "client/jellyfin_icon.html" with icon_class="size-5" only %}
                       </a>

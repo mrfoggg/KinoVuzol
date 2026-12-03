@@ -172,7 +172,7 @@
               {% else %}
                 {% translate "Открыть в Jellyfin" as jellyfin_label %}
               {% endif %}
-              <a href="{{ jellyfin_movie_url }}" target="_blank" rel="noopener noreferrer" aria-label="{{ jellyfin_label }}" title="{{ jellyfin_label }}"
+              <a href="{{ jellyfin_movie_url }}" target="_blank" rel="noopener noreferrer" {% include "client/jellyfin_link_attributes.html" with label=jellyfin_label card=jellyfin_card only %}
                  class="pointer-events-auto ms-auto inline-grid size-9 shrink-0 place-items-center rounded-lg border border-edge bg-canvas/90 text-sky-300 hover:border-mint">
                 {% include "client/jellyfin_icon.html" with icon_class="size-5" only %}
               </a>

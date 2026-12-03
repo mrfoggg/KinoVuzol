@@ -1,0 +1,11 @@
+{% load i18n tz %}
+{% translate "Неизвестно" as unknown_date %}
+{% translate "Дата добавления в Jellyfin" as added_label %}
+{% translate "Дата привязки к Jellyfin" as linked_label %}
+{% timezone "Europe/Kyiv" %}
+  {% with added=card.jellyfin_created_at|date:"SHORT_DATETIME_FORMAT"|default:unknown_date linked=card.added_at|date:"SHORT_DATETIME_FORMAT"|default:unknown_date %}
+    aria-label="{{ label }}"
+    aria-description="{{ added_label }} · {{ added }}. {{ linked_label }} · {{ linked }}"
+    title="{{ added_label }} · {{ added }}&#10;{{ linked_label }} · {{ linked }}"
+  {% endwith %}
+{% endtimezone %}

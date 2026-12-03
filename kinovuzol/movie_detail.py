@@ -525,6 +525,7 @@ def season_episodes(season, user, settings, language, *, video_language):
             "detail_url": reverse("client_episode_detail", args=[episode.pk], query={"from_season": "1"}),
             "viewing": summaries[episode.pk],
             "watch_progress": progress.get(episode.pk),
+            "jellyfin_card": jellyfin_card,
             "jellyfin_url": jellyfin_item_url(
                 settings.jellyfin_base_url, jellyfin_card.external_id if jellyfin_card else None,
             ),
@@ -1266,6 +1267,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         if parent_card:
             jellyfin_url = jellyfin_item_url(settings.jellyfin_base_url, parent_card.external_id)
             jellyfin_series_fallback = bool(jellyfin_url)
+            jellyfin_card = parent_card
     heading = cover_text.get("title", {}).get("value")
     cover_artwork = {field["name"]: field for field in fields if field["name"] in COVER_ARTWORK_FIELDS}
     fields_by_name = {field["name"]: field for field in fields}
@@ -1380,6 +1382,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             viewing["completed"] or episode_history or viewing["history"]
         ),
         "jellyfin_movie_url": jellyfin_url,
+        "jellyfin_card": jellyfin_card,
         "jellyfin_series_fallback": jellyfin_series_fallback,
         "movie_ratings": ratings,
         "movie_source_links": source_links,

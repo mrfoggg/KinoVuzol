@@ -217,6 +217,7 @@ def dashboard_card(media, kind, settings, language, *, wide, watch_progress):
     return {
         "title": title, "subtitle": subtitle, "year": year, "image": artwork, "watch_progress": watch_progress,
         "url": reverse(ROUTES[kind], args=[media.pk]),
+        "jellyfin_card": jellyfin_card,
         "jellyfin_url": jellyfin_item_url(settings.jellyfin_base_url, jellyfin_card.pk if jellyfin_card else None),
     }
 
