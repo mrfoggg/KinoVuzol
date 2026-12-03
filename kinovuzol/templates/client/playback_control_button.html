@@ -1,10 +1,10 @@
 <button name="command" value="{{ command }}" aria-label="{{ label }}" title="{{ label }}"
-        class="inline-flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-lg bg-canvas px-1.5 text-xs font-semibold tabular-nums text-ink enabled:hover:text-mint disabled:opacity-40"
+        class="inline-flex items-center justify-center bg-canvas px-1.5 text-xs font-semibold tabular-nums text-ink enabled:hover:text-mint disabled:opacity-40 {% if command == 'pause' or command == 'resume' %}size-12 rounded-xl{% else %}h-8 min-w-8 rounded-lg{% endif %}"
         {% if not available %}disabled{% endif %}>
   {% if seconds %}
     <span aria-hidden="true">{% if backward %}−{% else %}+{% endif %}{{ seconds }}</span>
   {% else %}
-    <svg aria-hidden="true" viewBox="0 0 16 16" class="size-3.5" fill="currentColor">
+    <svg aria-hidden="true" viewBox="0 0 16 16" class="{% if command == 'pause' or command == 'resume' %}size-5{% else %}size-3.5{% endif %}" fill="currentColor">
       {% if command == "previous" %}<path d="M2 3h2v10H2zm11 0L5 8l8 5z"/>
       {% elif command == "next" %}<path d="M12 3h2v10h-2zM3 3l8 5-8 5z"/>
       {% elif command == "resume" %}<path d="M5 3v10l8-5z"/>

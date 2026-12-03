@@ -8,7 +8,7 @@
 <form method="post" action="{% url 'client_now_playing' %}" data-playback-command
       data-error="{% translate 'Не удалось отправить команду в Jellyfin.' %}">
   {% include "client/playback_command_fields.html" %}
-  <fieldset aria-label="{% translate 'Управление воспроизведением' %}" class="mt-1 flex flex-wrap justify-center gap-1">
+  <fieldset aria-label="{% translate 'Управление воспроизведением' %}" class="mt-1 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
     {% include "client/playback_control_button.html" with command="previous" label=previous_label available=playback_actions.previous only %}
     {% include "client/playback_control_button.html" with command="back-15" label=back_long seconds=15 backward=True available=playback_actions.back only %}
     {% include "client/playback_control_button.html" with command="back-5" label=back_short seconds=5 backward=True available=playback_actions.back only %}
