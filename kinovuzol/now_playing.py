@@ -21,7 +21,7 @@ from catalog.provider_credentials import ProviderCredentialsError
 from catalog.viewing import JELLYFIN_PLAYBACK_TIMEOUT, viewing_state
 from integrations.jellyfin_import import JellyfinImportError, jellyfin_json, jellyfin_runtime_ticks, jellyfin_trickplay_tile
 from integrations.jellyfin_viewing import item_uuid
-from integrations.jellyfin_webhook import playback_number, playback_session_id
+from integrations.jellyfin_webhook import playback_number, playback_session_id, playback_text
 from integrations.models import jellyfin_item_url
 
 from .ratings import pending_rating_prompt
@@ -369,10 +369,73 @@ def playback_queue_rows(settings, session, profile_id):
     return [{"title": titles.get(pk), "current": row == index} for row, pk in enumerate(ids)]
 
 
+def playback_media_streams(item, source_id):
+    sources = item.get("MediaSources")
+    if source_id and isinstance(sources, list):
+        for source in sources:
+            if isinstance(source, dict) and item_uuid(source.get("Id")) == source_id:
+                streams = source.get("MediaStreams")
+                if isinstance(streams, list) and streams:
+                    return streams
+    streams = item.get("MediaStreams")
+    if source_id in (None, item_uuid(item.get("Id"))) and isinstance(streams, list):
+        return streams
+    return []
+
+
+def playback_session_details(settings, session, state, profile_id):
+    player = session.get("PlayState")
+    player = player if isinstance(player, dict) else {}
+    audio = playback_number(player.get("AudioStreamIndex"))
+    subtitle = playback_number(player.get("SubtitleStreamIndex"))
+    item = session["NowPlayingItem"]
+    item_id = item_uuid(item.get("Id"))
+    source_id = item_uuid(player.get("MediaSourceId")) or item_uuid(state.get("media_source_id"))
+    streams = playback_media_streams(item, source_id)
+    if not streams and item_id and (audio is not None or subtitle is not None):
+        # Список дорожек меняется реже, чем выбор активной дорожки.
+        # The stream list changes less often than the track selected by the player.
+        identity = sha256(f"{settings.jellyfin_base_url}:{profile_id}:{item_id}:{source_id}".encode()).hexdigest()
+        key = f"jellyfin:playback-streams:{identity}"
+        streams = cache.get(key)
+        if streams is None:
+            try:
+                payload = jellyfin_json(settings, "Items", query={
+                    "Ids": item_id.hex, "UserId": profile_id.hex, "Recursive": "true",
+                    "Fields": "MediaSources,MediaStreams", "EnableImages": "false", "EnableUserData": "false",
+                }, timeout=2)
+            except (JellyfinImportError, ProviderCredentialsError):
+                payload = None
+            rows = payload.get("Items") if isinstance(payload, dict) else None
+            match = next((
+                row for row in rows if isinstance(row, dict) and item_uuid(row.get("Id")) == item_id
+            ), {}) if isinstance(rows, list) else {}
+            streams = playback_media_streams(match, source_id)
+            cache.set(key, streams, timeout=300 if streams else 30)
+    titles = {
+        (stream.get("Type"), playback_number(stream.get("Index"))): (
+            playback_text(stream.get("DisplayTitle"), 200) or playback_text(stream.get("Title"), 200)
+            or playback_text(stream.get("Language"), 32)
+        )
+        for stream in streams if isinstance(stream, dict) and stream.get("Type") in ("Audio", "Subtitle")
+    }
+    return {
+        "device": playback_text(session.get("DeviceName"), 200),
+        "client": playback_text(session.get("Client"), 120),
+        "version": playback_text(session.get("ApplicationVersion"), 80),
+        "method": playback_text(player.get("PlayMethod"), 32),
+        "audio_index": audio,
+        "audio": titles.get(("Audio", audio)),
+        "subtitle_index": subtitle,
+        "subtitle": titles.get(("Subtitle", subtitle)),
+        "subtitles_off": player.get("SubtitleStreamIndex") == -1,
+    }
+
+
 def detail_playback_controls(settings, state, profile_id):
     server = sha256(settings.jellyfin_base_url.encode()).hexdigest()
     identity = sha256(repr((state["item_id"], state.get("session_id"), state.get("device_id"))).encode()).hexdigest()
-    key = f"jellyfin:playback-controls:{server}:{profile_id.hex}:{identity}"
+    key = f"jellyfin:playback-details:{server}:{profile_id.hex}:{identity}"
     controls = cache.get(key)
     if controls is None:
         # Короткий кэш позволяет опрашивать интерфейс каждую секунду без такого же потока запросов к Jellyfin.
@@ -382,10 +445,11 @@ def detail_playback_controls(settings, state, profile_id):
             matches = matching_playback_sessions(settings, state, profile_id, timeout=2)
             if len(matches) == 1 and playback_session_id(matches[0].get("Id")):
                 controls["playback_actions"], _, _ = playback_actions(matches[0], state)
-            if state["kind"] != "Episode":
-                if not matches:
-                    matches = matching_playback_sessions(settings, state, profile_id, controllable=False, timeout=2)
-                if len(matches) == 1:
+            if not matches:
+                matches = matching_playback_sessions(settings, state, profile_id, controllable=False, timeout=2)
+            if len(matches) == 1:
+                controls["playback_session"] = playback_session_details(settings, matches[0], state, profile_id)
+                if state["kind"] != "Episode":
                     controls["playback_queue"] = playback_queue_rows(settings, matches[0], profile_id)
         except (JellyfinImportError, ProviderCredentialsError):
             pass

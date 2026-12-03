@@ -1,0 +1,22 @@
+{% load i18n %}
+{% if session %}
+  <div class="mt-2 grid gap-1 text-xs text-muted sm:grid-cols-2">
+    <div class="min-w-0 wrap-break-word">
+      {% if session.device %}<div>{{ session.device }}</div>{% endif %}
+      {% if session.client or session.version %}
+        <div>{{ session.client }}{% if session.client and session.version %} · {% endif %}{{ session.version }}</div>
+      {% endif %}
+    </div>
+    <div class="min-w-0 wrap-break-word sm:text-end">
+      {% if session.audio_index != None %}
+        <div>{% translate "Аудиодорожка" %} · {% if session.audio %}{{ session.audio }}{% else %}{% blocktranslate with index=session.audio_index %}Дорожка №{{ index }}{% endblocktranslate %}{% endif %}</div>
+      {% endif %}
+      {% if session.subtitles_off or session.subtitle_index != None %}
+        <div>{% translate "Субтитры" %} · {% if session.subtitles_off %}{% translate "Выключены" %}{% elif session.subtitle %}{{ session.subtitle }}{% else %}{% blocktranslate with index=session.subtitle_index %}Дорожка №{{ index }}{% endblocktranslate %}{% endif %}</div>
+      {% endif %}
+      {% if session.method == "DirectPlay" %}<div>{% translate "Прямое воспроизведение" %}</div>
+      {% elif session.method == "DirectStream" %}<div>{% translate "Прямой поток" %}</div>
+      {% elif session.method == "Transcode" %}<div>{% translate "Перекодирование" %}</div>{% endif %}
+    </div>
+  </div>
+{% endif %}

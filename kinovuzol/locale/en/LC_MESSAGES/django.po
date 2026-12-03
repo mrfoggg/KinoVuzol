@@ -3056,3 +3056,25 @@ msgstr "Title unavailable"
 
 msgid "Эпизоды сезона"
 msgstr "Season episodes"
+
+msgid "Аудиодорожка"
+msgstr "Audio track"
+
+msgid "Субтитры"
+msgstr "Subtitles"
+
+#, python-format
+msgid "Дорожка №%(index)s"
+msgstr "Track #%(index)s"
+
+msgid "Выключены"
+msgstr "Off"
+
+msgid "Прямое воспроизведение"
+msgstr "Direct play"
+
+msgid "Прямой поток"
+msgstr "Direct stream"
+
+msgid "Перекодирование"
+msgstr "Transcoding"
