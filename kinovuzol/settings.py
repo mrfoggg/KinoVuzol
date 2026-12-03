@@ -90,6 +90,7 @@ UNFOLD = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+TIME_ZONE = "Europe/Kyiv"
 USE_TZ = True
 
 DATABASES = {
