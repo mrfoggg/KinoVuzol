@@ -3003,3 +3003,21 @@ msgstr "No event type"
 
 msgid "Для выбранного типа события нет записей."
 msgstr "There are no entries for the selected event type."
+
+msgid "Скрывать эпизоды и добавлять сезон в ленту"
+msgstr "Hide episodes and add the season to the feed"
+
+msgid "Как работают режимы показа эпизодов"
+msgstr "How episode display modes work"
+
+msgid "Использует общий режим, заданный в настройках сайта."
+msgstr "Uses the default mode configured in the site settings."
+
+msgid "Скрывает эпизоды, добавленные целым сезоном, когда карточка этого сезона уже показана в ленте недавно добавленных сезонов."
+msgstr "Hides episodes added as a complete season when that season is already shown in the recently added seasons feed."
+
+msgid "Добавляет отсутствующий сезон в ленту по дате его самого свежего эпизода. Эпизоды скрываются, если карточка сезона попала в ленту. Фильтр просмотренных сезонов учитывается."
+msgstr "Adds a missing season to the feed using the date of its most recently added episode. Episodes are hidden if the season appears in the feed. The watched seasons filter still applies."
+
+msgid "Показывает эпизоды по отдельности. Фильтр просмотренных эпизодов учитывается."
+msgstr "Shows episodes individually. The watched episodes filter still applies."

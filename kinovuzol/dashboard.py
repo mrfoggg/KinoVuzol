@@ -121,27 +121,27 @@ def recent_unwatched_season_ids(user, date_source):
     ), RAIL_LIMIT))
 
 
-def episodes_added_as_seasons(season_ids, date_source, priority, *, interval_minutes=RECENT_SEASON_INTERVAL_DEFAULT):
+def recently_added_episode_groups(season_ids, date_source, priority, *, interval_minutes=RECENT_SEASON_INTERVAL_DEFAULT):
     if not season_ids:
-        return set()
+        return {}
     episodes = Episode.objects.filter(season_id__in=season_ids).prefetch_related("provider_cards")
     by_season = defaultdict(list)
     for episode in released_episodes(episodes, priority):
         by_season[episode.season_id].append(episode.pk)
-    candidates = [ids for ids in by_season.values() if len(ids) > 1]
+    candidates = {season_id: ids for season_id, ids in by_season.items() if len(ids) > 1}
     if not candidates:
-        return set()
-    items = MediaItem.objects.filter(pk__in=[pk for ids in candidates for pk in ids])
+        return {}
+    items = MediaItem.objects.filter(pk__in=[pk for ids in candidates.values() for pk in ids])
     dates = dict(items_with_addition_date(items, date_source).values_list("pk", "addition_date"))
     undated_links = set()
     if date_source == RecentEpisodeDate.JELLYFIN_LINK:
         # У старых привязок дата может отсутствовать. Сам эпизод при этом есть в Jellyfin.
         # Older links may have no timestamp even though the episode is linked to Jellyfin.
-        missing_dates = {pk for ids in candidates for pk in ids if pk not in dates}
+        missing_dates = {pk for ids in candidates.values() for pk in ids if pk not in dates}
         undated_links = set(JellyfinCard.objects.filter(item_id__in=missing_dates).values_list("item_id", flat=True))
     window = timedelta(minutes=interval_minutes)
-    hidden = set()
-    for ids in candidates:
+    groups = {}
+    for season_id, ids in candidates.items():
         # У карточек нет общего ID пакета. Используем интервал между первой и последней датами.
         # Cards have no shared batch ID. Use the time between the first and last timestamps.
         timestamps = [dates[pk] for pk in ids if pk in dates]
@@ -150,8 +150,8 @@ def episodes_added_as_seasons(season_ids, date_source, priority, *, interval_min
             and all(pk in dates or pk in undated_links for pk in ids)
             and max(timestamps) - min(timestamps) <= window
         ):
-            hidden.update(ids)
-    return hidden
+            groups[season_id] = (max(timestamps), ids)
+    return groups
 
 
 def dashboard_items(kind, ids):
@@ -265,15 +265,37 @@ def dashboard(request):
         if hide_watched_seasons else recent_ids_by_source(seasons, recent_date_source)
     )
     interval = (preference.season_interval_minutes if preference else None) or settings.recent_season_interval_minutes
-    hidden_episode_ids = (
-        episodes_added_as_seasons(
-            recent_season_ids, recent_date_source, settings.tv_provider_priority, interval_minutes=interval,
-        )
-        if collapse else set()
-    )
     hide_watched = preference is None or preference.hide_watched_episodes
-    if hide_watched:
-        hidden_episode_ids.update(completed)
+    hidden_episode_ids = set(completed) if hide_watched else set()
+    add_collapsed_seasons = collapse and preference and preference.add_collapsed_seasons
+    if collapse:
+        candidate_season_ids = set(recent_season_ids)
+        if add_collapsed_seasons:
+            recent_episode_ids = recent_ids_by_source(episodes, recent_date_source, exclude=hidden_episode_ids)
+            candidate_season_ids.update(
+                Episode.objects.filter(pk__in=recent_episode_ids).values_list("season_id", flat=True)
+            )
+        episode_groups = recently_added_episode_groups(
+            candidate_season_ids, recent_date_source, settings.tv_provider_priority, interval_minutes=interval,
+        )
+        if add_collapsed_seasons:
+            season_dates = dict(items_with_addition_date(
+                MediaItem.objects.filter(pk__in=recent_season_ids), recent_date_source,
+            ).values_list("pk", "addition_date"))
+            for season_id, (added_at, _) in episode_groups.items():
+                if season_id in season_dates:
+                    continue
+                if hide_watched_seasons and viewing_state(
+                    request.user, Season(pk=season_id), summary=False,
+                ) == ViewingStatus.COMPLETE:
+                    continue
+                season_dates[season_id] = added_at
+            recent_season_ids = sorted(
+                season_dates, key=lambda pk: (season_dates[pk], pk), reverse=True,
+            )[:RAIL_LIMIT]
+        for season_id in recent_season_ids:
+            if season_id in episode_groups:
+                hidden_episode_ids.update(episode_groups[season_id][1])
     recent_episode_ids = recent_ids_by_source(episodes, recent_date_source, exclude=hidden_episode_ids)
     hide_watched_movies = preference is None or preference.hide_watched_movies
     recent_movie_ids = recent_ids_by_source(movies, recent_date_source, exclude=completed if hide_watched_movies else ())

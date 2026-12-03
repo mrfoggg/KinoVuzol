@@ -364,6 +364,7 @@ class RecentEpisodePreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     date_source = models.CharField(max_length=16, choices=RecentEpisodeDate.choices, blank=True)
     collapse_season_episodes = models.BooleanField(null=True)
+    add_collapsed_seasons = models.BooleanField(default=False)
     hide_watched_episodes = models.BooleanField(default=True)
     hide_watched_movies = models.BooleanField(default=True)
     hide_watched_seasons = models.BooleanField(default=True)

@@ -658,7 +658,7 @@ def home(request):
     if section == "client_settings" and request.method == "POST":
         if request.POST.get("action") == "save_recent_episode_date":
             choice = request.POST.get("recent_episode_date")
-            collapse_choices = {"": None, "1": True, "0": False}
+            collapse_choices = {"": None, "1": True, "0": False, "add": True}
             collapse = request.POST.get("collapse_season_episodes", "")
             hide_watched = request.POST.get("hide_watched_episodes", "1") == "1"
             hide_watched_movies = request.POST.get("hide_watched_movies", "1") == "1"
@@ -679,6 +679,7 @@ def home(request):
             else:
                 RecentEpisodePreference.objects.update_or_create(user=request.user, defaults={
                     "date_source": choice, "collapse_season_episodes": collapse_choices[collapse],
+                    "add_collapsed_seasons": collapse == "add",
                     "season_interval_minutes": interval,
                     "hide_watched_episodes": hide_watched,
                     "hide_watched_movies": hide_watched_movies,

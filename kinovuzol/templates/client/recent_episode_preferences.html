@@ -11,9 +11,10 @@
       {% endfor %}
     </select>
     <label for="collapse-season-episodes" class="text-sm">{% translate "Эпизоды, добавленные целым сезоном" %}</label>
-    <select id="collapse-season-episodes" name="collapse_season_episodes" class="rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
+    <select id="collapse-season-episodes" name="collapse_season_episodes" aria-describedby="collapse-season-help" class="rounded-lg border border-edge bg-panel px-3 py-2 text-sm">
       <option value="">{% translate "Использовать настройку сайта" %}</option>
-      <option value="1"{% if recent_episode_preference.collapse_season_episodes is True %} selected{% endif %}>{% translate "Скрывать, если сезон уже в ленте" %}</option>
+      <option value="1"{% if recent_episode_preference.collapse_season_episodes is True and not recent_episode_preference.add_collapsed_seasons %} selected{% endif %}>{% translate "Скрывать, если сезон уже в ленте" %}</option>
+      <option value="add"{% if recent_episode_preference.add_collapsed_seasons %} selected{% endif %}>{% translate "Скрывать эпизоды и добавлять сезон в ленту" %}</option>
       <option value="0"{% if recent_episode_preference.collapse_season_episodes is False %} selected{% endif %}>{% translate "Показывать все эпизоды" %}</option>
     </select>
     <label for="season-interval-minutes" class="text-sm">{% translate "Интервал добавления сезона (минуты)" %}</label>
@@ -43,4 +44,17 @@
       {% translate "Максимальное время между добавлением первого и последнего эпизода. Пустое поле использует настройку сайта." %}
     </p>
   </form>
+  <details id="collapse-season-help" class="text-sm text-muted">
+    <summary class="cursor-pointer hover:text-ink">{% translate "Как работают режимы показа эпизодов" %}</summary>
+    <dl class="mt-2 space-y-1">
+      <dt class="font-semibold text-ink">{% translate "Использовать настройку сайта" %}</dt>
+      <dd>{% translate "Использует общий режим, заданный в настройках сайта." %}</dd>
+      <dt class="font-semibold text-ink">{% translate "Скрывать, если сезон уже в ленте" %}</dt>
+      <dd>{% translate "Скрывает эпизоды, добавленные целым сезоном, когда карточка этого сезона уже показана в ленте недавно добавленных сезонов." %}</dd>
+      <dt class="font-semibold text-ink">{% translate "Скрывать эпизоды и добавлять сезон в ленту" %}</dt>
+      <dd>{% translate "Добавляет отсутствующий сезон в ленту по дате его самого свежего эпизода. Эпизоды скрываются, если карточка сезона попала в ленту. Фильтр просмотренных сезонов учитывается." %}</dd>
+      <dt class="font-semibold text-ink">{% translate "Показывать все эпизоды" %}</dt>
+      <dd>{% translate "Показывает эпизоды по отдельности. Фильтр просмотренных эпизодов учитывается." %}</dd>
+    </dl>
+  </details>
 </section>
