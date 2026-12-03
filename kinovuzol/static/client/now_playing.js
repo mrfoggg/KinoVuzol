@@ -32,6 +32,8 @@
   const trickplayTiles = new Map();
   const paintedFrames = new WeakMap();
   let trickplayFrame;
+  let trickplayTimer;
+  let liveFrameRequest;
   let episodeFrame;
   let hoverPoint;
   let hoverRequest;
@@ -118,16 +120,20 @@
     return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`;
   }
 
+  function playbackPosition(playback, maximum) {
+    const basePosition = Number(playback.dataset.playbackPosition);
+    const elapsed = playback.dataset.playbackPaused === "true"
+      ? 0
+      : positionAge + (performance.now() - syncedAt) / 1000;
+    return Math.min(basePosition + elapsed, maximum);
+  }
+
   function paintPosition(playback) {
     if (!playback) return;
 
     const counter = playback.querySelector("[data-playback-counter]");
     const bar = playback.querySelector("progress");
-    const basePosition = Number(playback.dataset.playbackPosition);
-    const elapsed = playback.dataset.playbackPaused === "true"
-      ? 0
-      : positionAge + (performance.now() - syncedAt) / 1000;
-    const position = Math.floor(Math.min(basePosition + elapsed, bar?.max ?? Infinity));
+    const position = Math.floor(playbackPosition(playback, bar?.max ?? Infinity));
     counter.textContent = formatPlaybackTime(position);
     if (bar) bar.value = position;
   }
@@ -263,22 +269,10 @@
       return;
     }
 
-    const columns = Number(data.trickplayColumns);
-    const perSheet = columns * Number(data.trickplayRows);
-    const frame = Math.min(Math.floor(position * 1000 / Number(data.trickplayInterval)), Number(data.trickplayCount) - 1);
-    const tile = new URL(data.trickplayUrl, window.location.href);
-    tile.searchParams.set("index", Math.floor(frame / perSheet));
-    const cell = frame % perSheet;
-    const key = `${tile.pathname}:${frame}`;
+    const request = trickplayRequest(data, position * 1000);
+    const { key, path, sheet, cellData } = request;
     if (hoverRequest?.key === key) return;
-    if (hoverRequest && hoverRequest.path !== tile.pathname) clearHoverFrame();
-    const sheet = tile.pathname + tile.search;
-    const cellData = {
-      ...data, trickplayUrl: sheet,
-      trickplayX: (cell % columns) * Number(data.trickplayWidth),
-      trickplayY: Math.floor(cell / columns) * Number(data.trickplayHeight),
-    };
-    const request = { key, path: tile.pathname, sheet, cellData };
+    if (hoverRequest && hoverRequest.path !== path) clearHoverFrame();
     const previous = hoverRequest;
     hoverRequest = request;
 
@@ -307,6 +301,23 @@
     else hoverTimer = window.setTimeout(showLoadedCell, 60);
   }
 
+  function trickplayRequest(data, positionMs) {
+    const columns = Number(data.trickplayColumns);
+    const perSheet = columns * Number(data.trickplayRows);
+    const frame = Math.min(Math.floor(positionMs / Number(data.trickplayInterval)), Number(data.trickplayCount) - 1);
+    const tile = new URL(data.trickplayUrl, window.location.href);
+    tile.searchParams.set("index", Math.floor(frame / perSheet));
+    const cell = frame % perSheet;
+    const key = `${tile.pathname}:${frame}`;
+    const sheet = tile.pathname + tile.search;
+    const cellData = {
+      ...data, trickplayUrl: sheet,
+      trickplayX: (cell % columns) * Number(data.trickplayWidth),
+      trickplayY: Math.floor(cell / columns) * Number(data.trickplayHeight),
+    };
+    return { key, path: tile.pathname, sheet, cellData, frame };
+  }
+
   document.addEventListener("pointermove", event => {
     const area = detailPlayback?.querySelector("[data-progress-hover]");
     if (area?.contains(event.target) && event.pointerType !== "touch") {
@@ -324,6 +335,42 @@
   document.addEventListener("pointercancel", clearTrickplayHover);
   window.addEventListener("blur", clearTrickplayHover);
 
+  async function updateLiveFrame() {
+    window.clearTimeout(trickplayTimer);
+    const playback = sidebarPlayback;
+    const data = playback?.dataset;
+    const maximum = playback?.querySelector("progress")?.max ?? Infinity;
+    const request = data?.trickplayUrl && trickplayRequest(data, playbackPosition(playback, maximum) * 1000);
+    liveFrameRequest = request;
+    const image = request && await preloadTrickplayTile(request.sheet).ready;
+    if (playback !== sidebarPlayback || liveFrameRequest !== request) return;
+
+    trickplayFrame = image && trickplayCell(request.cellData, image);
+    if (playback) {
+      const canvas = playback.querySelector("canvas[data-playback-image]");
+      const fallback = playback.querySelector("img[data-playback-image]");
+      if (trickplayFrame) paintFrame(canvas, trickplayFrame);
+      canvas.hidden = !trickplayFrame;
+      fallback.hidden = Boolean(trickplayFrame) || !fallback.hasAttribute("src");
+      playback.querySelector("[data-playback-image-shade]").hidden = canvas.hidden && fallback.hidden;
+    }
+    paintDetailFrame();
+
+    if (!request || document.hidden || data.playbackPaused === "true"
+        || request.frame + 1 >= Number(data.trickplayCount)) return;
+    const nextPositionMs = (request.frame + 1) * Number(data.trickplayInterval);
+    if (nextPositionMs > maximum * 1000) return;
+
+    // Загружаем следующий лист заранее, если следующий кадр находится на нём.
+    // Preload the next sheet when the upcoming frame is on it.
+    const next = trickplayRequest(data, nextPositionMs);
+    if (next.sheet !== request.sheet) preloadTrickplayTile(next.sheet);
+    trickplayTimer = window.setTimeout(() => {
+      if (!document.hidden) updateLiveFrame();
+    },
+      Math.max(1, Math.ceil(nextPositionMs - playbackPosition(playback, maximum) * 1000)));
+  }
+
   async function updateTrickplay() {
     const button = detailPlayback?.dataset.trickplayUrl
       ? detailPlayback.closest("[data-media-detail]")?.querySelector("[data-episode-playback-frame]")
@@ -333,19 +380,10 @@
       paintEpisodeFrame(episodeFrame);
       episodeFrame = button;
     }
-    const sidebarData = sidebarPlayback?.dataset;
-    const tile = preloadTrickplayTile(sidebarData?.trickplayUrl);
-    preloadTrickplayTile(detailPlayback?.dataset.trickplayUrl);
-    const image = await tile?.ready;
-    trickplayFrame = image && trickplayCell(sidebarData, image);
-    if (sidebarPlayback) {
-      const canvas = sidebarPlayback.querySelector("canvas[data-playback-image]");
-      const fallback = sidebarPlayback.querySelector("img[data-playback-image]");
-      if (trickplayFrame) paintFrame(canvas, trickplayFrame);
-      canvas.hidden = !trickplayFrame;
-      fallback.hidden = Boolean(trickplayFrame) || !fallback.hasAttribute("src");
-      sidebarPlayback.querySelector("[data-playback-image-shade]").hidden = canvas.hidden && fallback.hidden;
+    if (detailPlayback?.dataset.trickplayUrl && !detailPlayback.hasAttribute("data-playback-position")) {
+      preloadTrickplayTile(new URL(detailPlayback.dataset.trickplayUrl, window.location.href).href);
     }
+    await updateLiveFrame();
     if (hoverPoint) {
       const { clientX, clientY } = hoverPoint;
       const area = detailPlayback?.querySelector("[data-progress-hover]");
@@ -355,7 +393,6 @@
         clearTrickplayHover();
       }
     }
-    paintDetailFrame();
   }
 
   async function refresh() {
