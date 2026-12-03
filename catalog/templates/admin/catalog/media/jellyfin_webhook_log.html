@@ -1,0 +1,45 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+  <a href="{% url 'admin:catalog_sitesettings_change' %}" class="text-primary-600 underline dark:text-primary-400">{% translate "Вернуться к настройкам" %}</a>
+  {% if page.object_list %}
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full text-left">
+        <thead>
+          <tr class="border-b border-base-200 dark:border-base-700">
+            <th scope="col" class="p-2">{% translate "Время получения" %}</th>
+            <th scope="col" class="p-2">{% translate "Событие" %}</th>
+            <th scope="col" class="p-2">{% translate "Тип записи" %}</th>
+            <th scope="col" class="p-2">{% translate "Идентификатор записи Jellyfin" %}</th>
+            <th scope="col" class="p-2">{% translate "HTTP-статус" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for entry in page %}
+            <tr class="border-b border-base-200 dark:border-base-700">
+              <td class="p-2 whitespace-nowrap"><time datetime="{{ entry.received_at|date:'c' }}">{{ entry.received_at|date:"Y-m-d H:i:s T" }}</time></td>
+              <td class="p-2">{{ entry.event|default:"—" }}</td>
+              <td class="p-2">{{ entry.item_type|default:"—" }}</td>
+              <td class="p-2">{{ entry.item_id|default_if_none:"—" }}</td>
+              <td class="p-2">{{ entry.status_code|stringformat:"d" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if page.paginator.num_pages > 1 %}
+      <nav class="mt-4 flex flex-wrap items-center gap-4" aria-label="{% translate 'Страницы журнала' %}">
+        {% if page.has_previous %}
+          <a href="?page={{ page.previous_page_number|urlencode }}" class="underline">{% translate "Предыдущая страница" %}</a>
+        {% endif %}
+        {% blocktranslate with current=page.number total=page.paginator.num_pages %}Страница {{ current }} из {{ total }}{% endblocktranslate %}
+        {% if page.has_next %}
+          <a href="?page={{ page.next_page_number|urlencode }}" class="underline">{% translate "Следующая страница" %}</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <p class="mt-4">{% translate "В журнале пока нет записей." %}</p>
+  {% endif %}
+{% endblock %}

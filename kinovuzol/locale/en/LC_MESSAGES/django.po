@@ -2939,3 +2939,58 @@ msgstr "Hide watched movies"
 
 msgid "Скрывать просмотренные сезоны"
 msgstr "Hide watched seasons"
+
+msgid "Вести журнал вебхуков Jellyfin"
+msgstr "Log Jellyfin webhooks"
+
+msgid "Сохраняет время получения, тип события, идентификатор записи и HTTP-статус."
+msgstr "Records the time received, event type, item ID, and HTTP status."
+
+msgid "Журнал вебхуков Jellyfin"
+msgstr "Jellyfin webhook log"
+
+msgid "Журнал вебхуков Jellyfin очищен."
+msgstr "The Jellyfin webhook log was cleared."
+
+msgid "Последняя очистка журнала"
+msgstr "Log last cleared"
+
+msgid "Журнал ещё не очищали"
+msgstr "The log has never been cleared"
+
+msgid "Очистить журнал вебхуков"
+msgstr "Clear webhook log"
+
+msgid "Вернуться к настройкам"
+msgstr "Back to settings"
+
+msgid "Время получения"
+msgstr "Time received"
+
+msgid "Событие"
+msgstr "Event"
+
+msgid "Тип записи"
+msgstr "Item type"
+
+msgid "Идентификатор записи Jellyfin"
+msgstr "Jellyfin item ID"
+
+msgid "HTTP-статус"
+msgstr "HTTP status"
+
+msgid "Страницы журнала"
+msgstr "Log pages"
+
+msgid "Предыдущая страница"
+msgstr "Previous page"
+
+#, python-format
+msgid "Страница %(current)s из %(total)s"
+msgstr "Page %(current)s of %(total)s"
+
+msgid "Следующая страница"
+msgstr "Next page"
+
+msgid "В журнале пока нет записей."
+msgstr "There are no log entries yet."

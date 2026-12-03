@@ -10,6 +10,7 @@ from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Case, Exists, IntegerField, OuterRef, Prefetch, Subquery, TextField, Value, When
 from django.db.models.functions import Coalesce, Lower
@@ -19,6 +20,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.template.loader import render_to_string
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
+from django.utils import timezone
 from django.utils.formats import localize
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -46,7 +48,7 @@ from .tmdb_seasons import season_tmdb_ratings
 from .imdb_ids import imdb_link, normalize_imdb_id
 from .landscape_images import supports_image_language
 from .models import (
-    Company, CompanyCredit, IMDbRating, JellyfinCard, JellyfinWebhookConnection, MetacriticRating,
+    Company, CompanyCredit, IMDbRating, JellyfinCard, JellyfinWebhookConnection, JellyfinWebhookLog, MetacriticRating,
     Episode, EpisodeProviderMetadata, MediaItem, MediaKind, MetadataProvider, Movie, MovieProviderMetadata, ProviderCardHistory,
     Season, SeasonProviderMetadata, SiteSettings,
     TVShow, TVShowProviderMetadata, UserRating, ViewingStatus,
@@ -2487,11 +2489,22 @@ class SiteSettingsAdmin(SingletonModelAdmin, ModelAdmin):
         ("Jellyfin", {"fields": (
             "jellyfin_base_url", "jellyfin_api_key", "clear_jellyfin_api_key",
             "jellyfin_sync_unwatched", "jellyfin_sync_watched",
+            "jellyfin_webhook_logging",
         )}),
     )
 
     def get_urls(self):
         return [
+            path(
+                "jellyfin-webhook-log/",
+                self.admin_site.admin_view(require_http_methods(["GET"])(self.jellyfin_webhook_log)),
+                name="catalog_sitesettings_jellyfin_webhook_log",
+            ),
+            path(
+                "clear-jellyfin-webhook-log/",
+                self.admin_site.admin_view(require_POST(self.clear_jellyfin_webhook_log)),
+                name="catalog_sitesettings_clear_jellyfin_webhook_log",
+            ),
             path(
                 "refresh-imdb-index/",
                 self.admin_site.admin_view(require_POST(self.refresh_imdb_index)),
@@ -2522,6 +2535,29 @@ class SiteSettingsAdmin(SingletonModelAdmin, ModelAdmin):
             ["catalog.add_movie", "catalog.change_movie", "catalog.add_tvshow", "catalog.change_tvshow"]
         )
         return super().render_change_form(request, context, add, change, form_url, obj)
+
+    def jellyfin_webhook_log(self, request):
+        obj = self.get_object(request, str(self.singleton_instance_id))
+        if obj is None or not self.has_change_permission(request, obj):
+            raise PermissionDenied
+        entries = JellyfinWebhookLog.objects.order_by("-received_at", "-pk")
+        return TemplateResponse(request, "admin/catalog/media/jellyfin_webhook_log.html", {
+            **self.admin_site.each_context(request),
+            "title": _("Журнал вебхуков Jellyfin"),
+            "page": Paginator(entries, 100).get_page(request.GET.get("page")),
+        })
+
+    def clear_jellyfin_webhook_log(self, request):
+        obj = self.get_object(request, str(self.singleton_instance_id))
+        if obj is None or not self.has_change_permission(request, obj):
+            raise PermissionDenied
+        with transaction.atomic():
+            settings = SiteSettings.objects.select_for_update().get(pk=obj.pk)
+            JellyfinWebhookLog.objects.all().delete()
+            settings.jellyfin_webhook_log_cleared_at = timezone.now()
+            settings.save(update_fields=["jellyfin_webhook_log_cleared_at"])
+        self.message_user(request, _("Журнал вебхуков Jellyfin очищен."), messages.SUCCESS)
+        return redirect("admin:catalog_sitesettings_change")
 
     def refresh_imdb_index(self, request):
         return self.queue_settings_import(request, rebuild_imdb_search_index, _("Поисковый индекс"))
@@ -2619,6 +2655,7 @@ class SiteSettingsAdmin(SingletonModelAdmin, ModelAdmin):
             else:
                 credentials[name] = value
         obj.provider_credentials = credentials
+        obj.jellyfin_webhook_log_cleared_at = current.jellyfin_webhook_log_cleared_at
         super().save_model(request, obj, form, change)
 
     def formfield_for_dbfield(self, db_field, request, **kwargs):

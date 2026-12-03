@@ -194,6 +194,12 @@ class SiteSettings(SingletonModel):
         help_text=_("При ручной отметке просмотра в KinoVuzol также отмечает фильм или эпизод просмотренным в связанных профилях Jellyfin."),
         default=False,
     )
+    jellyfin_webhook_logging = models.BooleanField(
+        _("Вести журнал вебхуков Jellyfin"),
+        help_text=_("Сохраняет время получения, тип события, идентификатор записи и HTTP-статус."),
+        default=False,
+    )
+    jellyfin_webhook_log_cleared_at = models.DateTimeField(null=True, editable=False)
 
     class Meta:
         verbose_name = _("Настройки KinoVuzol")
@@ -1206,6 +1212,14 @@ class JellyfinWebhookConnection(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["user", "profile_id"], name="catalog_jellyfin_webhook_connection_unique"),
         ]
+
+
+class JellyfinWebhookLog(models.Model):
+    received_at = models.DateTimeField(db_index=True)
+    event = models.CharField(max_length=32, blank=True)
+    item_type = models.CharField(max_length=16, blank=True)
+    item_id = models.UUIDField(null=True)
+    status_code = models.PositiveSmallIntegerField()
 
 
 class JellyfinViewingSummary(models.Model):

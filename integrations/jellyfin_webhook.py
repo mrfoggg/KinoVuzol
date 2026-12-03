@@ -1,24 +1,57 @@
 import json
+import logging
 import re
 
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.http import HttpResponse
 from django.db.models import Q
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from catalog.models import JellyfinCard, JellyfinWebhookConnection, SiteSettings
+from catalog.models import JellyfinCard, JellyfinWebhookConnection, JellyfinWebhookLog, SiteSettings
 
 from .jellyfin_import import JellyfinImportError, jellyfin_json
 from .jellyfin_library_events import LIBRARY_EVENTS, LIBRARY_TYPES, sync_library_item
 from .jellyfin_viewing import CONTENT_TYPES, item_uuid, save_viewing_snapshots, viewing_date
 
 
+logger = logging.getLogger(__name__)
+PLAYBACK_EVENTS = ("PlaybackStart", "PlaybackProgress", "PlaybackStop", "Play", "Pause", "Stop", "UserDataSaved")
+
+
 @csrf_exempt
 @require_POST
 def jellyfin_webhook(request, token):
+    received_at = timezone.now()
+    settings_id = SiteSettings.singleton_instance_id
+    logging_enabled = SiteSettings.objects.filter(pk=settings_id, jellyfin_webhook_logging=True).exists()
+    log_fields = {} if logging_enabled else None
+    status_code = 500
+    try:
+        response = handle_jellyfin_webhook(request, token, log_fields)
+        status_code = response.status_code
+        return response
+    finally:
+        if log_fields is not None:
+            try:
+                with transaction.atomic():
+                    # Запрос, начатый до очистки, не должен снова появиться в журнале после неё.
+                    # A request that started before a clear must not reappear in the log afterwards.
+                    settings = SiteSettings.objects.select_for_update().only(
+                        "jellyfin_webhook_logging", "jellyfin_webhook_log_cleared_at",
+                    ).get(pk=settings_id)
+                    cleared_at = settings.jellyfin_webhook_log_cleared_at
+                    if settings.jellyfin_webhook_logging and (cleared_at is None or received_at > cleared_at):
+                        JellyfinWebhookLog.objects.create(
+                            received_at=received_at, status_code=status_code, **log_fields,
+                        )
+            except DatabaseError:
+                logger.exception("Не удалось сохранить запись журнала вебхуков Jellyfin.")
+
+
+def handle_jellyfin_webhook(request, token, log_fields):
     connection = JellyfinWebhookConnection.objects.filter(token=token, user__is_active=True).first()
     if connection is None:
         return HttpResponse(status=404)
@@ -34,6 +67,17 @@ def jellyfin_webhook(request, token):
         return HttpResponse(status=400)
 
     event = payload.get("NotificationType", payload.get("Event"))
+    if log_fields is not None:
+        # Сохраняем только известные названия и корректные UUID, чтобы в журнал не попали секреты из запроса.
+        # Store only known names and valid UUIDs so that request secrets stay out of the log.
+        if isinstance(event, str) and (event in LIBRARY_EVENTS or event in PLAYBACK_EVENTS):
+            log_fields["event"] = event
+        item = payload.get("Item", {"Id": payload.get("ItemId"), "Type": payload.get("ItemType")})
+        if isinstance(item, dict):
+            kind = item.get("Type")
+            if isinstance(kind, str) and kind in LIBRARY_TYPES:
+                log_fields["item_type"] = kind
+            log_fields["item_id"] = item_uuid(item.get("Id"))
     if isinstance(event, str) and event in LIBRARY_EVENTS:
         item = payload.get("Item", {"Id": payload.get("ItemId"), "Type": payload.get("ItemType")})
         if not isinstance(item, dict) or (item.get("Type") is not None and not isinstance(item["Type"], str)):
@@ -49,7 +93,7 @@ def jellyfin_webhook(request, token):
         except JellyfinImportError:
             return HttpResponse(status=502)
         return HttpResponse(status=204)
-    if event not in ("PlaybackStart", "PlaybackProgress", "PlaybackStop", "Play", "Pause", "Stop", "UserDataSaved"):
+    if event not in PLAYBACK_EVENTS:
         return HttpResponse(status=204)
     if event == "UserDataSaved" and payload.get("SaveReason") != "TogglePlayed":
         return HttpResponse(status=204)

@@ -31,5 +31,22 @@
          aria-haspopup="dialog" class="{{ form_classes.button }}">{% translate "Импортировать просмотры из Jellyfin" %}</a>
     </div>
     <div id="jellyfin-viewing-dialog"></div>
+    <div class="mt-4 border-t border-base-200 pt-4 dark:border-base-700">
+      <p class="mb-4">
+        {% translate "Последняя очистка журнала" %}
+        {% if original.jellyfin_webhook_log_cleared_at %}
+          <time datetime="{{ original.jellyfin_webhook_log_cleared_at|date:'c' }}">{{ original.jellyfin_webhook_log_cleared_at|date:"SHORT_DATETIME_FORMAT" }}</time>
+        {% else %}
+          {% translate "Журнал ещё не очищали" %}
+        {% endif %}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <a href="{% url 'admin:catalog_sitesettings_jellyfin_webhook_log' %}" class="{{ form_classes.button }}">{% translate "Журнал вебхуков Jellyfin" %}</a>
+        <form method="post" action="{% url 'admin:catalog_sitesettings_clear_jellyfin_webhook_log' %}">
+          {% csrf_token %}
+          <button type="submit" class="{{ form_classes.button }}">{% translate "Очистить журнал вебхуков" %}</button>
+        </form>
+      </div>
+    </div>
   </section>
 {% endif %}
