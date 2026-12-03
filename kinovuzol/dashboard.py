@@ -282,7 +282,7 @@ def dashboard(request):
             season_dates = dict(items_with_addition_date(
                 MediaItem.objects.filter(pk__in=recent_season_ids), recent_date_source,
             ).values_list("pk", "addition_date"))
-            for season_id, (added_at, _) in episode_groups.items():
+            for season_id, (added_at, _episode_ids) in episode_groups.items():
                 if season_id in season_dates:
                     continue
                 if hide_watched_seasons and viewing_state(
