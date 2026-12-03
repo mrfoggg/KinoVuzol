@@ -546,7 +546,38 @@ def dispatch_provider_updates(task, owner_id, provider_cards, language):
 
 @shared_task
 def queue_all_media_updates(owner, media_ids, language, *, episode_media=False):
-    return dispatch_media_updates(((owner, media_id) for media_id in media_ids), language, episode_media=episode_media)
+    batch = dispatch_media_updates(((owner, media_id) for media_id in media_ids), language, episode_media=episode_media)
+    if JellyfinCard.objects.filter(item_id__in=media_ids).exists():
+        try:
+            result = check_jellyfin_links.delay(media_ids)
+        except (OperationalError, RedisError):
+            batch["dispatch_failed"] = True
+        else:
+            batch["imports"].append(result.as_tuple())
+            batch["stages"][result.id] = "Jellyfin"
+    return batch
+
+
+@shared_task
+def check_jellyfin_links(media_ids):
+    from integrations.jellyfin_import import JellyfinImportError, jellyfin_library_item
+
+    settings = SiteSettings.get_solo()
+    logger = logging.getLogger(__name__)
+    warnings = 0
+    links = JellyfinCard.objects.filter(item_id__in=media_ids).values_list("pk", "item_id")
+    for external_id, item_id in links.iterator():
+        try:
+            row = jellyfin_library_item(settings, external_id)
+        except JellyfinImportError as error:
+            # При сбое Jellyfin прерываем проверку, чтобы не повторять запрос для каждой связи.
+            # Stop the check on a Jellyfin error to avoid repeating the request for each link.
+            logger.warning("Jellyfin %s (%s): %s", external_id, item_id, error)
+            return {"warnings": warnings + 1}
+        if row is None:
+            logger.warning("Jellyfin %s: связанный айтем %s отсутствует в библиотеке", external_id, item_id)
+            warnings += 1
+    return {"warnings": warnings}
 
 
 @shared_task
