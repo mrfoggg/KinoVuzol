@@ -320,10 +320,13 @@ def playback_actions(session, state):
     duration = playback_number(session["NowPlayingItem"].get("RunTimeTicks")) or state["duration"]
     can_seek = player.get("CanSeek") is True
     index, count = playback_queue_index(session)
+    # Некоторые плееры управляют очередью локально и не передают её Jellyfin.
+    # Some players manage their queue locally and do not report it to Jellyfin.
+    queue_unreported = count == 0
     return {
         "toggle": True,
-        "previous": index is not None and index > 0,
-        "next": index is not None and index + 1 < count,
+        "previous": queue_unreported or (index is not None and index > 0),
+        "next": queue_unreported or (index is not None and index + 1 < count),
         "seek": can_seek,
         "back": can_seek and position is not None and position > 0,
         "forward": can_seek and position is not None and (not duration or position < duration),
