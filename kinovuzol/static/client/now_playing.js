@@ -359,6 +359,7 @@
   }
 
   async function refresh() {
+    let delay = 10_000;
     if (!document.hidden) {
       try {
         const currentDetail = document.querySelector("[data-now-playing-media]");
@@ -395,13 +396,19 @@
           paintPositions();
           followPlayback();
           await updateTrickplay();
+          // Учащаем опрос только для открытой карточки с текущим воспроизведением.
+          // Poll faster only when the open detail page shows the active playback.
+          if (!document.hidden && currentDetail === document.querySelector("[data-now-playing-media]")
+              && detailPlayback?.hasAttribute("data-playback-position")) {
+            delay = 1_000;
+          }
         }
       } catch {
         // Повторяем запрос при следующем обновлении.
         // Retry on the next refresh.
       }
     }
-    window.setTimeout(refresh, 10_000);
+    window.setTimeout(refresh, delay);
   }
 
   function updateViewing() {
