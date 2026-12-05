@@ -38,7 +38,7 @@
         {% if series.in_library and series_view == "list" %}<p class="text-xs text-mint">{% translate "В библиотеке KinoVuzol" %}</p>{% endif %}
         {% include "client/filmography_roles.html" with roles=series.roles only %}
         {% if is_mixed_catalog or is_mixed_filmography %}
-          <p class="mt-1 text-sm text-muted">{{ series.media_kind_label }}{% if series.watched_at %} · <time datetime="{{ series.watched_at|timezone:"Europe/Kyiv"|date:'c' }}">{{ series.watched_at|timezone:"Europe/Kyiv"|date:"SHORT_DATETIME_FORMAT" }}</time>{% endif %}</p>
+          <p class="mt-1 text-sm text-muted">{{ series.media_kind_label }}{% if series.is_rewatch %} · {% translate "Повторный просмотр" %}{% endif %}{% if series.watched_at %} · <time datetime="{{ series.watched_at|timezone:"Europe/Kyiv"|date:'c' }}">{{ series.watched_at|timezone:"Europe/Kyiv"|date:"SHORT_DATETIME_FORMAT" }}</time>{% endif %}</p>
         {% endif %}
         {% if series.list_entry_id %}{% include "client/list_entry_controls.html" %}{% endif %}
         {% if is_saved_catalog and series.added_at %}

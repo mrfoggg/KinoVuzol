@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Exists, Max, Min, OuterRef, Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
@@ -197,6 +197,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
     cancelled = latest if not has_active and latest and latest.result == Result.CANCELLED else None
     imported = {}
     latest_episode_completion = None
+    first_viewing_at = None
     total = 0
     manually_completed = False
     if isinstance(media, (Season, TVShow)):
@@ -233,9 +234,11 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         )
         if has_active:
             cancelled = None
-    first_viewing = is_container and inferred_first_viewing(completed, watched, len(episode_ids), total, terminal)
+    first_viewing = is_container and inferred_first_viewing(
+        completions.exclude(is_rewatch=True).count() if completed else 0, watched, len(episode_ids), total, terminal,
+    )
     if first_viewing:
-        completed = 1
+        completed += 1
     saved_plan = ViewingPlan.objects.filter(user=user, item_id=media.pk).first()
     plan = ViewingStatus(saved_plan.status) if saved_plan else None
     imported_date = max((date for _, date in imported.values() if date), default=None)
@@ -249,6 +252,27 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
     )
     if not summary:
         return (status, second) if include_rewatch else status
+    if first_viewing:
+        rewatch_dates = ViewingAttempt.objects.filter(
+            user=user, item_id=OuterRef("item_id"), ended_at=OuterRef("last_played_at"),
+            result=Result.COMPLETE, is_rewatch=True,
+        )
+        imported_first = dict(JellyfinViewingSummary.objects.filter(
+            user=user, item_id__in=episode_ids,
+        ).exclude(played=False, play_count=0).filter(~Exists(rewatch_dates)).order_by().values(
+            "item_id",
+        ).annotate(first=Min("last_played_at")).values_list("item_id", "first"))
+        first_completions = dict(ViewingAttempt.objects.filter(
+            user=user, item_id__in=episode_ids, result=Result.COMPLETE,
+        ).exclude(is_rewatch=True).order_by().values("item_id").annotate(
+            first=Min("ended_at"),
+        ).values_list("item_id", "first"))
+        first_dates = [
+            min(filter(None, (first_completions.get(pk), imported_first.get(pk))), default=None)
+            for pk in episode_ids
+        ]
+        if first_dates and all(first_dates):
+            first_viewing_at = max(first_dates)
     parent_media = media.season if isinstance(media, Episode) else media.show if isinstance(media, Season) else None
     parent = ViewingAttempt.objects.filter(user=user, item_id=parent_media.pk, result=Result.ACTIVE).first() if parent_media else None
     last_watched = attempts.filter(result=Result.COMPLETE).order_by("-ended_at").values_list("ended_at", flat=True).first()
@@ -281,7 +305,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         "in_parent": attempts.filter(parent=parent, result=Result.COMPLETE).count() if parent else None,
         "progress": progress(active) if active and active.required_items else None,
         "first_viewing": first_viewing,
-        "first_viewing_at": latest_episode_completion if first_viewing else None,
+        "first_viewing_at": first_viewing_at if first_viewing else None,
         "history": attempts.order_by("-started_at", "-pk"),
         "jellyfin_history": (
             (sum(count > 0 for count, _ in imported.values()), imported_date)
@@ -793,6 +817,48 @@ def complete_attempt(attempt, *, ended_at=None):
     return completed
 
 
+def start_jellyfin_rewatch(user, media, *, started_at=None):
+    item_ids = [media.pk]
+    if isinstance(media, Episode):
+        item_ids.extend((media.season_id, media.season.show_id))
+    active = {
+        attempt.item_id: attempt
+        for attempt in ViewingAttempt.objects.filter(user=user, item_id__in=item_ids, result=Result.ACTIVE)
+    }
+    if media.pk in active:
+        return active[media.pk]
+    if started_at and ViewingAttempt.objects.filter(
+        user=user, item_id=media.pk, result=Result.COMPLETE, ended_at__gte=started_at,
+    ).exists():
+        return None
+    if viewing_state(user, media, summary=False) not in REWATCH_BASE_STATUSES:
+        return None
+
+    parent = None
+    if isinstance(media, Episode):
+        season = media.season
+        parent = active.get(season.pk)
+        if parent is None and season.show_id not in active:
+            # Начало первого доступного эпизода открывает пересмотр ранее завершённого сезона.
+            # Starting the first available episode opens a rewatch of a previously completed season.
+            first = min(available_episodes(season), key=lambda episode: episode.number, default=None)
+            if first and first.pk == media.pk and viewing_state(user, season, summary=False) in REWATCH_BASE_STATUSES:
+                parent = start(user, season, None, is_rewatch=True)
+                if parent and started_at:
+                    parent.started_at = started_at
+                    parent.save(update_fields=["started_at"])
+        elif parent is None:
+            return None
+        if parent and str(media.pk) not in parent.required_items:
+            parent = None
+
+    attempt = start(user, media, parent, is_rewatch=True)
+    if started_at:
+        attempt.started_at = started_at
+        attempt.save(update_fields=["started_at"])
+    return attempt
+
+
 def complete_jellyfin_attempt(user, media, finished_at, previous):
     active = {
         attempt.item_id: attempt
@@ -821,7 +887,7 @@ def complete_jellyfin_attempt(user, media, finished_at, previous):
         if season and episode_id in season.required_items:
             attempt = start(user, media, season, is_rewatch=previous[media.pk][0] in REWATCH_BASE_STATUSES)
     if attempt:
-        return complete_attempt(attempt)
+        return complete_attempt(attempt, ended_at=finished_at)
     return []
 
 

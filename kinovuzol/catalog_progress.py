@@ -1,14 +1,14 @@
 from collections import defaultdict
 from uuid import UUID
 
-from django.db.models import Max, Q
+from django.db.models import Max, OuterRef, Q, Subquery
 from django.utils import timezone
 
 from catalog.models import (
     Episode, EpisodeProviderMetadata, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection,
     MediaItem, MediaKind, MovieProviderMetadata, ViewingAttempt,
 )
-from catalog.viewing import JELLYFIN_PLAYBACK_TIMEOUT, released_episodes
+from catalog.viewing import JELLYFIN_PLAYBACK_TIMEOUT, progress, released_episodes
 
 
 def user_progress(user, *, item_ids=None):
@@ -16,20 +16,24 @@ def user_progress(user, *, item_ids=None):
     partial = {}
     completed = {}
     season_activity = {}
+    rewatching = set()
     attempts = ViewingAttempt.objects.filter(user=user, item__kind__in=(*playable, MediaKind.SEASON)).order_by()
     if item_ids is not None:
         attempts = attempts.filter(item_id__in=item_ids)
-    for item_id, kind, active, finished, completed_id in attempts.values("item_id", "item__kind").annotate(
+    for item_id, kind, active, finished, completed_id, active_rewatch in attempts.values("item_id", "item__kind").annotate(
         active=Max("started_at", filter=Q(result=ViewingAttempt.Result.ACTIVE)),
         finished=Max("ended_at", filter=Q(result=ViewingAttempt.Result.COMPLETE)),
         completed_id=Max("pk", filter=Q(result=ViewingAttempt.Result.COMPLETE)),
-    ).values_list("item_id", "item__kind", "active", "finished", "completed_id"):
+        active_rewatch=Max("pk", filter=Q(result=ViewingAttempt.Result.ACTIVE, is_rewatch=True)),
+    ).values_list("item_id", "item__kind", "active", "finished", "completed_id", "active_rewatch"):
         if kind == MediaKind.SEASON:
             if active:
                 season_activity[item_id] = active
             continue
         if active:
             partial[item_id] = (kind, active, 0, 0)
+        if active_rewatch:
+            rewatching.add(item_id)
         if completed_id:
             completed[item_id] = finished
 
@@ -38,22 +42,27 @@ def user_progress(user, *, item_ids=None):
     )
     if item_ids is not None:
         summaries = summaries.filter(item_id__in=item_ids)
+    summaries = summaries.annotate(saved_duration=Subquery(
+        JellyfinCard.objects.filter(pk=OuterRef("position_source_id")).values("runtime_ticks")[:1],
+    ))
     # Сначала собираем завершения со всех профилей, затем сверяем с позицией воспроизведения.
     # Gather completions from every profile before checking saved playback positions.
     saved_positions = []
-    for item_id, kind, played, count, activity, position in summaries.values_list(
+    for item_id, kind, played, count, activity, position, duration in summaries.values_list(
         "item_id", "item__kind", "played", "play_count", "last_played_at", "position_ticks",
+        "saved_duration",
     ):
-        if position and not played:
-            saved_positions.append((item_id, kind, activity, position))
-        elif played or count:
+        if position and (not played or item_id in rewatching):
+            saved_at = partial[item_id][1] if item_id in rewatching else activity
+            saved_positions.append((item_id, kind, saved_at, position, duration or 0))
+        if (played or count) and (played or not position):
             completed[item_id] = max(filter(None, (completed.get(item_id), activity)), default=None)
-    for item_id, kind, activity, position in saved_positions:
+    for item_id, kind, activity, position, duration in saved_positions:
         if item_id in completed and (not activity or (completed[item_id] and activity <= completed[item_id])):
             continue
         old = partial.get(item_id)
         if not old or (bool(activity), activity, position) > (bool(old[1]), old[1], old[2]):
-            partial[item_id] = (kind, activity, position, 0)
+            partial[item_id] = (kind, activity, position, duration)
 
     live = {}
     connections = JellyfinWebhookConnection.objects.filter(
@@ -71,6 +80,8 @@ def user_progress(user, *, item_ids=None):
     for external_id, item_id, kind in live_cards.values_list("pk", "item_id", "item__kind"):
         activity, position, duration = live[external_id]
         old = partial.get(item_id)
+        if not position and item_id in rewatching and old and old[2]:
+            continue
         if not old or not old[1] or activity >= old[1]:
             partial[item_id] = (kind, activity, position, duration)
     return partial, completed, season_activity
@@ -120,13 +131,24 @@ def catalog_progress(user, item_ids, settings, *, playback=None):
             watched_counts[item_id] += episode.pk in completed
 
     result = {}
+    active_seasons = {
+        attempt.item_id: attempt for attempt in ViewingAttempt.objects.filter(
+            user=user, item_id__in=seasons, result=ViewingAttempt.Result.ACTIVE, is_rewatch=True,
+        ) if attempt.required_items
+    }
     for item_id, kind in kinds.items():
-        if kind in {MediaKind.SEASON, MediaKind.TV_SHOW}:
+        if item_id in active_seasons:
+            attempt = active_seasons[item_id]
+            result[item_id] = {"value": progress(attempt), "max": len(attempt.required_items)}
+        elif kind in {MediaKind.SEASON, MediaKind.TV_SHOW}:
             result[item_id] = {"value": watched_counts[item_id], "max": max(1, episode_counts[item_id])}
         else:
             _kind, _activity, position, duration = partial.get(item_id, (None, None, 0, 0))
             duration = duration or durations.get(item_id, 0)
-            value = min(100, max(1, position * 100 // duration)) if position and duration else 100 * (item_id in completed)
+            value = (
+                min(100, max(1, position * 100 // duration))
+                if position and duration else 100 * (item_id in completed and item_id not in partial)
+            )
             result[item_id] = {"value": value, "max": 100}
     return result
 

@@ -1,7 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import BigIntegerField, Exists, F, OuterRef, Subquery, Value
-from django.db.models.functions import Greatest
+from django.db.models import BigIntegerField, BooleanField, Exists, F, OuterRef, Subquery, Value
+from django.db.models.functions import Least
 from django.shortcuts import render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_safe
@@ -9,7 +9,6 @@ from django.views.decorators.http import require_safe
 from catalog.models import Episode, JellyfinViewingSummary, MediaKind, MediaListEntry, Season, SiteSettings, ViewingAttempt
 from catalog.viewing import released_episodes, season_episode_total
 
-from .catalog_progress import add_catalog_progress
 from .client import catalog_page_links
 from .mixed_catalog import catalog_type_context, mixed_catalog_items
 
@@ -20,7 +19,7 @@ def inferred_season_events(completed, watched):
     watched_episode = watched.filter(item_id=OuterRef("pk"))
     candidates = Season.objects.filter(Exists(episodes)).filter(
         ~Exists(episodes.filter(~Exists(completed_episode), ~Exists(watched_episode))),
-        ~Exists(completed.filter(item_id=OuterRef("pk"))),
+        ~Exists(completed.filter(item_id=OuterRef("pk")).exclude(is_rewatch=True)),
         ~Exists(watched.filter(item_id=OuterRef("pk"))),
     ).prefetch_related("episodes__provider_cards", "provider_cards")
     priority = SiteSettings.get_solo().tv_provider_priority
@@ -30,17 +29,25 @@ def inferred_season_events(completed, watched):
         season.pk for season in candidates
         if len(released_episodes(season.episodes.all(), priority)) == season_episode_total(season)
     ]
-    last_attempt = completed.filter(item__episode__season_id=OuterRef("pk")).order_by(
-        F("ended_at").desc(nulls_last=True),
+    first_attempt = completed_episode.exclude(is_rewatch=True).order_by(
+        F("ended_at").asc(nulls_last=True),
     )
-    last_jellyfin = watched.filter(item__episode__season_id=OuterRef("pk")).order_by(
-        F("last_played_at").desc(nulls_last=True),
+    first_jellyfin = watched_episode.filter(~Exists(completed.filter(
+        item_id=OuterRef("item_id"), ended_at=OuterRef("last_played_at"), is_rewatch=True,
+    ))).order_by(
+        F("last_played_at").asc(nulls_last=True),
     )
+    # Первый проход заканчивается в дату самого позднего из первых просмотров эпизодов.
+    # The first pass ends at the latest of the episodes' first viewing dates.
+    first_dates = episodes.annotate(first_date=Least(
+        Subquery(first_attempt.values("ended_at")[:1]),
+        Subquery(first_jellyfin.values("last_played_at")[:1]),
+    )).order_by(F("first_date").desc(nulls_first=True))
     return Season.objects.filter(pk__in=season_ids).annotate(
-        watched_at=Greatest(Subquery(last_attempt.values("ended_at")[:1]),
-                            Subquery(last_jellyfin.values("last_played_at")[:1])),
+        watched_at=Subquery(first_dates.values("first_date")[:1]),
+        rewatch=Value(False, output_field=BooleanField()),
         event_id=Value(0, output_field=BigIntegerField()), media_kind=F("item__kind"),
-    ).values("item_id", "watched_at", "event_id", "media_kind")
+    ).values("item_id", "watched_at", "event_id", "media_kind", "rewatch")
 
 
 def viewing_events(user, *, kind=None):
@@ -52,8 +59,8 @@ def viewing_events(user, *, kind=None):
         watched = watched.filter(item__kind=kind)
 
     attempts = completed.annotate(
-        watched_at=F("ended_at"), event_id=F("pk"), media_kind=F("item__kind"),
-    ).values("item_id", "watched_at", "event_id", "media_kind")
+        watched_at=F("ended_at"), event_id=F("pk"), media_kind=F("item__kind"), rewatch=F("is_rewatch"),
+    ).values("item_id", "watched_at", "event_id", "media_kind", "rewatch")
 
     # Сводка Jellyfin хранит последнюю дату, поэтому показываем одну запись на медиа.
     # Если эта дата уже есть среди завершённых попыток, используем запись попытки.
@@ -66,7 +73,8 @@ def viewing_events(user, *, kind=None):
         item_id=OuterRef("item_id"), ended_at=OuterRef("last_played_at"),
     ))).order_by().annotate(
         watched_at=F("last_played_at"), event_id=Value(0, output_field=BigIntegerField()), media_kind=F("item__kind"),
-    ).values("item_id", "watched_at", "event_id", "media_kind")
+        rewatch=Value(False, output_field=BooleanField()),
+    ).values("item_id", "watched_at", "event_id", "media_kind", "rewatch")
     sources = (summaries, inferred) if inferred is not None else (summaries,)
     return attempts.union(*sources, all=True).order_by(
         F("watched_at").desc(nulls_last=True), "-event_id", "item_id",
@@ -79,11 +87,11 @@ def history_rows(request, events):
         media_list__user=request.user, media_list__key="favorites", item_id__in=items,
     ).values_list("item_id", flat=True))
     rows = [
-        dict(items[event["item_id"]], watched_at=event["watched_at"],
+        dict(items[event["item_id"]], watched_at=event["watched_at"], is_rewatch=event["rewatch"],
+             watch_progress={"value": 100, "max": 100},
              is_favorite=event["item_id"] in favorites)
         for event in events if event["item_id"] in items
     ]
-    add_catalog_progress(request.user, rows, SiteSettings.get_solo())
     return rows
 
 

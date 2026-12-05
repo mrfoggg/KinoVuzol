@@ -1060,6 +1060,8 @@ class ViewingAttempt(models.Model):
             return ViewingStatus.REWATCH_CANCELLED.label
         if self.is_rewatch and self.result == self.Result.ACTIVE:
             return ViewingStatus.REWATCHING.label
+        if self.is_rewatch and self.result == self.Result.COMPLETE:
+            return _("Повторный просмотр")
         return self.get_result_display()
 
     class Meta:

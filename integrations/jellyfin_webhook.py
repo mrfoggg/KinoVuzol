@@ -10,7 +10,11 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from catalog.models import JellyfinCard, JellyfinWebhookConnection, JellyfinWebhookLog, SiteSettings
+from catalog.models import (
+    JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, JellyfinWebhookLog,
+    SiteSettings, ViewingAttempt,
+)
+from catalog.viewing import start_jellyfin_rewatch
 
 from .jellyfin_import import JellyfinImportError, jellyfin_json
 from .jellyfin_library_events import LIBRARY_EVENTS, LIBRARY_TYPES, sync_library_item
@@ -125,6 +129,7 @@ def handle_jellyfin_webhook(request, token, log_fields):
             # Create missing links on playback start so Now Playing opens the local item.
             if not JellyfinCard.objects.filter(pk=external_id).exists():
                 sync_library_item("ItemAdded", external_id, kind)
+            begin_rewatch(connection, external_id, viewing_date(payload.get("UtcTimestamp")))
         elif event in ("PlaybackStop", "Stop", "UserDataSaved"):
             # При автопереходе завершение может прийти отдельно от события остановки.
             # With autoplay, completion can arrive separately from the stop event.
@@ -199,6 +204,18 @@ def update_playback(connection, external_id, kind, event, payload, item):
 
 
 @transaction.atomic
+def begin_rewatch(connection, external_id, started_at):
+    user = get_user_model().objects.select_for_update().get(pk=connection.user_id)
+    card = JellyfinCard.objects.filter(pk=external_id).select_related(
+        "item__movie", "item__episode__season__show",
+    ).first()
+    if card:
+        media = getattr(card.item, card.item.kind, None)
+        if media is not None:
+            start_jellyfin_rewatch(user, media, started_at=min(started_at, timezone.now()) if started_at else None)
+
+
+@transaction.atomic
 def refresh_viewing(connection, external_id, kind, *, stop_payload=None):
     # Блокируем обновления пользователя до запроса, чтобы два webhook не записали данные в обратном порядке.
     # Lock the user's updates before fetching so two webhooks cannot write snapshots out of order.
@@ -225,18 +242,31 @@ def refresh_viewing(connection, external_id, kind, *, stop_payload=None):
     stop_data = None
     if stop_payload is not None:
         data = snapshots.get(external_id, (None, {}))[1]
-        stop_data = external_id, stop_finished_at(stop_payload, data)
+        attempts = ViewingAttempt.objects.filter(user_id=connection.user_id, item_id=item_id)
+        previously_watched = (
+            JellyfinViewingSummary.objects.filter(user_id=connection.user_id, item_id=item_id)
+            .exclude(played=False, play_count=0).exists()
+            or attempts.filter(result=ViewingAttempt.Result.COMPLETE).exists()
+        )
+        started_at = attempts.filter(result=ViewingAttempt.Result.ACTIVE).values_list("started_at", flat=True).first()
+        stop_data = external_id, stop_finished_at(
+            stop_payload, data, previously_watched=previously_watched, started_at=started_at,
+        )
     save_viewing_snapshots(settings, profile_id, connection.user_id, CONTENT_TYPES, snapshots, stop_data=stop_data)
 
 
-
-def stop_finished_at(payload, user_data):
+def stop_finished_at(payload, user_data, *, previously_watched=False, started_at=None):
     signal = str(payload.get("PlayedToCompletion", "")).strip().lower()
     last_played = viewing_date(user_data.get("LastPlayedDate"))
+    event_at = viewing_date(payload.get("UtcTimestamp"))
+    if started_at and event_at and event_at < started_at:
+        return None
     if signal == "true":
-        return last_played or viewing_date(payload.get("UtcTimestamp"))
-    # Некоторые шаблоны не передают признак завершения. Тогда используем подтверждённый просмотр из API.
-    # Some templates omit the completion flag. In that case, use the API's confirmed viewing date.
-    if signal != "false" and user_data.get("Played") is True:
+        return last_played if last_played and (not started_at or last_played >= started_at) else event_at
+    # При первом просмотре Played может подтвердить завершение. При пересмотре
+    # этот флаг уже установлен, а LastPlayedDate может обновиться при запуске.
+    # Played can confirm a first viewing. During a rewatch it is already set,
+    # and LastPlayedDate may change when playback starts.
+    if signal != "false" and not previously_watched and user_data.get("Played") is True:
         return last_played
     return None

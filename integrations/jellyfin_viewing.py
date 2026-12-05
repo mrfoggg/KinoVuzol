@@ -8,9 +8,9 @@ from django.utils.translation import gettext as _
 
 from catalog.models import (
     JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaKind, SiteSettings,
-    ViewingPlan, ViewingRatingPrompt, ViewingStatus,
+    ViewingAttempt, ViewingPlan, ViewingRatingPrompt, ViewingStatus,
 )
-from catalog.viewing import complete_jellyfin_attempt, record_viewing_status_changes, viewing_state
+from catalog.viewing import complete_jellyfin_attempt, record_viewing_status_changes, start_jellyfin_rewatch, viewing_state
 
 from .jellyfin_import import JellyfinImportError, jellyfin_items, jellyfin_json, jellyfin_library_item, jellyfin_runtime_ticks, link_jellyfin_child, save_jellyfin_item
 
@@ -193,27 +193,56 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
                 summary.last_played_at = date
             if stop_data is not None and card.pk == stop_data[0]:
                 stopped_item_id = card.item_id
+        prior_summaries = {
+            summary.item_id: summary for summary in JellyfinViewingSummary.objects.filter(
+                user=user, profile_id=profile_id, item_id__in=summaries,
+            )
+        }
+        protected_items = set(ViewingAttempt.objects.filter(
+            user=user, item_id__in=summaries, result=ViewingAttempt.Result.ACTIVE, is_rewatch=True,
+        ).values_list("item_id", flat=True))
         if stopped_item_id is not None:
-            summary = summaries[stopped_item_id]
-            prior = JellyfinViewingSummary.objects.filter(
-                user=user, profile_id=profile_id, item_id=stopped_item_id,
-            ).first()
-            finished_at = stop_data[1]
-            # Jellyfin может увеличить PlayCount при запуске. Сохраняем прежнее число
-            # завершений и прибавляем одно только при новом подтверждённом завершении.
-            # Jellyfin may increment PlayCount at startup. Keep the previous completion
-            # count and add one only for a newly confirmed completion.
+            protected_items.add(stopped_item_id)
+        for item_id in protected_items:
+            # Остановка и фоновый импорт сохраняют позицию. Дату и счётчик меняет
+            # только подтверждение завершения, поскольку Jellyfin обновляет их при запуске.
+            # Stops and imports save the position. Only a confirmed completion changes
+            # the date and count, because Jellyfin can update them at startup.
+            summary = summaries[item_id]
+            prior = prior_summaries.get(item_id)
             summary.played = prior.played if prior else False
             summary.play_count = prior.play_count if prior else 0
             summary.last_played_at = prior.last_played_at if prior else None
+        if stopped_item_id is not None:
+            summary = summaries[stopped_item_id]
+            prior = prior_summaries.get(stopped_item_id)
+            finished_at = stop_data[1]
             if finished_at and (summary.last_played_at is None or finished_at > summary.last_played_at):
+                if prior and (prior.played or prior.play_count):
+                    media = getattr(items[stopped_item_id], items[stopped_item_id].kind, None)
+                    if media is not None:
+                        start_jellyfin_rewatch(user, media, started_at=finished_at)
+                    # Сводка хранит одну дату. Сохраняем прежний просмотр перед её обновлением.
+                    # The summary holds one date. Preserve the previous viewing before replacing it.
+                    if prior.last_played_at:
+                        history = ViewingAttempt.objects.filter(
+                            user=user, item_id=stopped_item_id, result=ViewingAttempt.Result.COMPLETE,
+                        )
+                        if not history.filter(ended_at=prior.last_played_at).exists():
+                            entry = history.create(
+                                user=user, item_id=stopped_item_id, result=ViewingAttempt.Result.COMPLETE,
+                                ended_at=prior.last_played_at, is_rewatch=False,
+                            )
+                            history.filter(pk=entry.pk).update(started_at=prior.last_played_at)
                 summary.play_count = max(summary.play_count, int(summary.played)) + 1
                 summary.played = True
                 summary.last_played_at = finished_at
+                summary.position_ticks = 0
+                summary.position_source_id = None
                 completed_item_id = stopped_item_id
-        previously_watched = set(JellyfinViewingSummary.objects.filter(
-            user=user, profile_id=profile_id, item_id__in=summaries,
-        ).exclude(played=False, play_count=0).values_list("item_id", flat=True))
+        previously_watched = {
+            item_id for item_id, prior in prior_summaries.items() if prior.played or prior.play_count
+        }
         affected = {}
         for item_id, summary in summaries.items():
             if item_id != completed_item_id and (item_id in previously_watched) == bool(summary.played or summary.play_count):

@@ -91,10 +91,15 @@ def playback_duration(state, settings, profile_id):
 
 
 def saved_playback(user, item, cards, viewing):
-    complete = viewing["status_code"] == ViewingStatus.COMPLETE
-    summary = None if complete else JellyfinViewingSummary.objects.filter(
-        user=user, item=item, played=False, position_ticks__gt=0,
-    ).order_by(F("last_played_at").desc(nulls_last=True), "-position_ticks", "pk").first()
+    active = viewing["active"]
+    rewatching = active and active.is_rewatch
+    complete = viewing["status_code"] == ViewingStatus.COMPLETE and not rewatching
+    summaries = JellyfinViewingSummary.objects.filter(user=user, item=item, position_ticks__gt=0)
+    if not rewatching:
+        summaries = summaries.filter(played=False)
+    summary = None if complete else summaries.order_by(
+        F("last_played_at").desc(nulls_last=True), "-position_ticks", "pk",
+    ).first()
     position = summary.position_ticks if summary else 0
     source_id = summary.position_source_id if position else None
     card = cards.get(source_id)
@@ -132,7 +137,9 @@ def saved_playback(user, item, cards, viewing):
         "duration": playback_time(duration) if duration else "",
         "duration_seconds": scale,
         "show_time": bool(position or duration),
-        "label": viewing["status"] if duration or not position else _("Просмотрено"),
+        "label": viewing["rewatch_status"] if rewatching else (
+            viewing["status"] if duration or not position else _("Просмотрено")
+        ),
         "movie": item.kind == MediaKind.MOVIE,
         "trickplay": (
             trickplay_frame(settings, user, card.pk, card.pk, profile, position, linked=True)
