@@ -14,7 +14,7 @@ from catalog.models import (
     JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, JellyfinWebhookLog,
     SiteSettings, ViewingAttempt,
 )
-from catalog.viewing import start_jellyfin_rewatch
+from catalog.viewing import start_rewatch
 
 from .jellyfin_import import JellyfinImportError, jellyfin_json
 from .jellyfin_library_events import LIBRARY_EVENTS, LIBRARY_TYPES, sync_library_item
@@ -210,9 +210,14 @@ def begin_rewatch(connection, external_id, started_at):
         "item__movie", "item__episode__season__show",
     ).first()
     if card:
+        if started_at and JellyfinViewingSummary.objects.filter(
+            user=user, profile_id=connection.profile_id, item_id=card.item_id,
+            ignore_snapshot_through__gte=started_at,
+        ).exists():
+            return
         media = getattr(card.item, card.item.kind, None)
         if media is not None:
-            start_jellyfin_rewatch(user, media, started_at=min(started_at, timezone.now()) if started_at else None)
+            start_rewatch(user, media, started_at=min(started_at, timezone.now()) if started_at else None)
 
 
 @transaction.atomic

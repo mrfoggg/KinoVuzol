@@ -10,7 +10,7 @@ from catalog.models import (
     JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaKind, SiteSettings,
     ViewingAttempt, ViewingPlan, ViewingRatingPrompt, ViewingStatus,
 )
-from catalog.viewing import complete_jellyfin_attempt, record_viewing_status_changes, start_jellyfin_rewatch, viewing_state
+from catalog.viewing import complete_jellyfin_attempt, record_viewing_status_changes, start_rewatch, viewing_state
 
 from .jellyfin_import import JellyfinImportError, jellyfin_items, jellyfin_json, jellyfin_library_item, jellyfin_runtime_ticks, link_jellyfin_child, save_jellyfin_item
 
@@ -201,6 +201,17 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
         protected_items = set(ViewingAttempt.objects.filter(
             user=user, item_id__in=summaries, result=ViewingAttempt.Result.ACTIVE, is_rewatch=True,
         ).values_list("item_id", flat=True))
+        # Сводка Jellyfin может повторно прислать отменённый или вручную завершённый пересмотр.
+        # Jellyfin may resend a rewatch that was undone or completed manually.
+        protected_items.update(
+            item_id for item_id, prior in prior_summaries.items()
+            if prior.ignore_snapshot_through and (
+                not summaries[item_id].last_played_at
+                or summaries[item_id].last_played_at <= max(filter(None, (
+                    prior.last_played_at, prior.ignore_snapshot_through,
+                )))
+            )
+        )
         if stopped_item_id is not None:
             protected_items.add(stopped_item_id)
         for item_id in protected_items:
@@ -217,11 +228,14 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
             summary = summaries[stopped_item_id]
             prior = prior_summaries.get(stopped_item_id)
             finished_at = stop_data[1]
-            if finished_at and (summary.last_played_at is None or finished_at > summary.last_played_at):
+            already_recorded = max(filter(None, (
+                summary.last_played_at, prior.ignore_snapshot_through if prior else None,
+            )), default=None)
+            if finished_at and (already_recorded is None or finished_at > already_recorded):
                 if prior and (prior.played or prior.play_count):
                     media = getattr(items[stopped_item_id], items[stopped_item_id].kind, None)
                     if media is not None:
-                        start_jellyfin_rewatch(user, media, started_at=finished_at)
+                        start_rewatch(user, media, started_at=finished_at)
                     # Сводка хранит одну дату. Сохраняем прежний просмотр перед её обновлением.
                     # The summary holds one date. Preserve the previous viewing before replacing it.
                     if prior.last_played_at:

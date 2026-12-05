@@ -1,0 +1,16 @@
+{% load i18n %}
+<dialog id="rewatch-reset-dialog" aria-labelledby="rewatch-reset-title" aria-describedby="rewatch-reset-warning"
+        class="fixed inset-0 m-auto max-h-[90dvh] w-full max-w-[min(28rem,calc(100%-2rem))] overflow-y-auto rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
+  <h2 id="rewatch-reset-title" class="text-base font-semibold">{% translate "Отменить последний пересмотр" %}</h2>
+  <p id="rewatch-reset-warning" class="mt-2">
+    {% translate "Последний пересмотр эпизода будет удалён из истории KinoVuzol. Прогресс сезона будет пересчитан." %}
+  </p>
+  <div class="mt-4 flex flex-wrap justify-end gap-2">
+    <button type="button" data-viewing-reset-close commandfor="rewatch-reset-dialog" command="close" autofocus class="rounded-lg border border-edge px-3 py-1">
+      {% translate "Отмена" %}
+    </button>
+    <button type="submit" formnovalidate name="action" value="undo_rewatch" class="rounded-lg border border-edge px-3 py-1 font-semibold">
+      {% translate "Отменить последний пересмотр" %}
+    </button>
+  </div>
+</dialog>

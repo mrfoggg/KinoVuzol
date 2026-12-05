@@ -1,0 +1,28 @@
+{% load i18n %}
+<span data-episode-rewatch-controls class="inline-flex items-center gap-2">
+  {% if viewing.episode_rewatch %}
+    <span class="tabular-nums">{{ viewing.episode_rewatch.label }}</span>
+    <input type="hidden" name="rewatch_state" value="{{ viewing.episode_rewatch.state }}">
+    {% if viewing.episode_rewatch.active %}
+      {% translate "Завершить текущий пересмотр" as complete_label %}
+    {% else %}
+      {% translate "Добавить повторный просмотр" as complete_label %}
+    {% endif %}
+    <button type="submit" name="action" value="complete_rewatch" formnovalidate
+            aria-label="{{ complete_label }}" title="{{ complete_label }}" {% if viewing_locked %}disabled{% endif %}
+            class="rounded-md border border-edge p-1 hover:border-mint disabled:opacity-50">
+      <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        {% if viewing.episode_rewatch.active %}<path d="m5 12 4 4L19 6"/>{% else %}<path d="M12 5v14M5 12h14"/>{% endif %}
+      </svg>
+    </button>
+    {% translate "Отменить последний пересмотр" as undo_label %}
+    <button type="button" data-viewing-reset-toggle commandfor="rewatch-reset-dialog" command="show-modal"
+            aria-haspopup="dialog" aria-controls="rewatch-reset-dialog" aria-label="{{ undo_label }}" title="{{ undo_label }}"
+            {% if viewing_locked or not viewing.episode_rewatch.last %}disabled{% endif %}
+            class="rounded-md border border-edge p-1 hover:border-mint disabled:opacity-50">
+      <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 11a9 9 0 1 1 2.1 6M3 5v6h6"/>
+      </svg>
+    </button>
+  {% endif %}
+</span>

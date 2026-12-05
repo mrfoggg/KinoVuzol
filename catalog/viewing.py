@@ -4,10 +4,12 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
+from django.contrib.humanize.templatetags.humanize import ordinal
 from django.db import transaction
-from django.db.models import Exists, Max, Min, OuterRef, Q
+from django.db.models import Exists, Max, Min, OuterRef, Q, Value
+from django.db.models.functions import Greatest
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import get_language, gettext, gettext_lazy as _
 
 from .models import Episode, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaItem, Season, SiteSettings, TVShow, ViewingAttempt, ViewingDecision, ViewingPlan, ViewingPriority, ViewingStatus
 
@@ -229,6 +231,11 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         imported = jellyfin_viewings(user, [media.pk])
         # Источники могут описывать один и тот же просмотр. Берём максимум счётчиков.
         completed = max(completed, imported.get(media.pk, (0, None))[0])
+        if isinstance(media, Episode):
+            # Ручные пересмотры хранятся только в KinoVuzol, поэтому добавляем их к счётчику Jellyfin.
+            # Manual rewatches live in KinoVuzol, so add them to the Jellyfin count.
+            manual_rewatches = completions.filter(is_rewatch=True, manually_completed=True).count()
+            completed = max(completed, imported.get(media.pk, (0, None))[0] + manual_rewatches)
         has_active = has_active or live or (
             not completed and not cancelled and media.pk in partial_playback_items(user, [media.pk])
         )
@@ -289,6 +296,19 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         not live and (bool(episode_ids) or not total) and (has_active or status != ViewingStatus.COMPLETE)
         if is_container else not completed or has_active
     )
+    episode_rewatch = {}
+    if isinstance(media, Episode) and completed:
+        active_rewatch = bool(active and second == ViewingStatus.REWATCHING)
+        last_rewatch = latest_episode_rewatch(user, media, completions)
+        number = completed + active_rewatch
+        if (get_language() or "").split("-", 1)[0] == "en":
+            number = ordinal(number)
+        episode_rewatch = {
+            "active": active_rewatch,
+            "label": gettext("%(number)s-й раз") % {"number": number},
+            "last": last_rewatch is not None,
+            "state": f"{completed}:{active.pk if active else ''}:{last_rewatch[0].isoformat() if last_rewatch else ''}",
+        }
     return {
         "can_mark_watched": can_mark_watched,
         "can_abandon": can_abandon,
@@ -297,6 +317,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         "has_active": has_active,
         "live_playback": live,
         "can_rewatch": status in REWATCH_BASE_STATUSES,
+        "episode_rewatch": episode_rewatch,
         "is_container": is_container,
         "cancel_only": has_active or cancel_only(status),
         "plan_priority": saved_plan.priority if saved_plan else ViewingPriority.NORMAL,
@@ -714,8 +735,12 @@ def update_viewing(user, media, operation, *, priority=None, watched_on=None):
             watched_ids = complete_container(user, media, ended_at, lineage, previous, parent)
         else:
             current = current or start(user, media, parent, is_rewatch=state["can_rewatch"])
-            complete_attempt(current, ended_at=ended_at)
-            watched_ids = [media.pk]
+            if isinstance(media, Episode) and current.is_rewatch:
+                complete_manual_episode_rewatch(current, ended_at=ended_at)
+                watched_ids = []
+            else:
+                complete_attempt(current, ended_at=ended_at)
+                watched_ids = [media.pk]
         sync_manual_viewing_with_jellyfin(user, watched_ids, watched_on=ended_at)
 
     if operation in DECISION_OPERATIONS:
@@ -817,7 +842,7 @@ def complete_attempt(attempt, *, ended_at=None):
     return completed
 
 
-def start_jellyfin_rewatch(user, media, *, started_at=None):
+def start_rewatch(user, media, *, started_at=None):
     item_ids = [media.pk]
     if isinstance(media, Episode):
         item_ids.extend((media.season_id, media.season.show_id))
@@ -826,7 +851,12 @@ def start_jellyfin_rewatch(user, media, *, started_at=None):
         for attempt in ViewingAttempt.objects.filter(user=user, item_id__in=item_ids, result=Result.ACTIVE)
     }
     if media.pk in active:
-        return active[media.pk]
+        attempt = active[media.pk]
+        parent = active.get(media.season_id) if isinstance(media, Episode) else None
+        if parent and attempt.is_rewatch and not attempt.parent_id and str(media.pk) in parent.required_items:
+            attempt.parent = parent
+            attempt.save(update_fields=["parent"])
+        return attempt
     if started_at and ViewingAttempt.objects.filter(
         user=user, item_id=media.pk, result=Result.COMPLETE, ended_at__gte=started_at,
     ).exists():
@@ -844,11 +874,13 @@ def start_jellyfin_rewatch(user, media, *, started_at=None):
             first = min(available_episodes(season), key=lambda episode: episode.number, default=None)
             if first and first.pk == media.pk and viewing_state(user, season, summary=False) in REWATCH_BASE_STATUSES:
                 parent = start(user, season, None, is_rewatch=True)
-                if parent and started_at:
-                    parent.started_at = started_at
-                    parent.save(update_fields=["started_at"])
         elif parent is None:
-            return None
+            show = active[season.show_id]
+            if not show.rewatch_episode_ids or str(media.pk) in show.rewatch_episode_ids:
+                parent = start(user, season, show, is_rewatch=True)
+        if parent and started_at and season.pk not in active:
+            parent.started_at = started_at
+            parent.save(update_fields=["started_at"])
         if parent and str(media.pk) not in parent.required_items:
             parent = None
 
@@ -857,6 +889,92 @@ def start_jellyfin_rewatch(user, media, *, started_at=None):
         attempt.started_at = started_at
         attempt.save(update_fields=["started_at"])
     return attempt
+
+
+def latest_episode_rewatch(user, episode, completions):
+    attempt = completions.filter(is_rewatch=True, ended_at__isnull=False).order_by("-ended_at", "-pk").first()
+    imported = JellyfinViewingSummary.objects.filter(
+        user=user, item_id=episode.pk, play_count__gt=1, last_played_at__isnull=False,
+    ).order_by("-last_played_at").values_list("last_played_at", flat=True).first()
+    if attempt and (not imported or attempt.ended_at >= imported):
+        return attempt.ended_at, attempt
+    if imported and not completions.filter(ended_at=imported).exists():
+        return imported, None
+    return (attempt.ended_at, attempt) if attempt else None
+
+
+def complete_manual_episode_rewatch(attempt, *, ended_at=None):
+    attempt.is_rewatch = True
+    attempt.manually_completed = True
+    attempt.save(update_fields=["is_rewatch", "manually_completed"])
+    complete_attempt(attempt, ended_at=ended_at)
+    # Импорт может повторно прислать сеанс, который пользователь уже завершил вручную.
+    # An import may resend a session the user already completed manually.
+    JellyfinViewingSummary.objects.filter(user=attempt.user, item_id=attempt.item_id).update(
+        position_ticks=0, position_source_id=None,
+        ignore_snapshot_through=Greatest("ignore_snapshot_through", Value(timezone.now())),
+    )
+
+
+@transaction.atomic
+def update_episode_rewatch(user, episode, *, undo, expected_state):
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    if has_live_viewing_playback(user, episode):
+        raise ViewingPlaybackActive
+    state = viewing_state(user, episode)
+    controls = state["episode_rewatch"]
+    if not controls or controls["state"] != expected_state:
+        raise ViewingActionUnavailable(_("Статус просмотра изменился. Повторите действие."))
+
+    lineage = (episode, episode.season, episode.season.show)
+    previous = {media.pk: viewing_state(user, media, summary=False, include_rewatch=True) for media in lineage}
+    if undo:
+        remove_episode_rewatch(user, episode)
+    else:
+        attempt = start_rewatch(user, episode)
+        if not attempt or not (attempt.is_rewatch or controls["active"]):
+            raise ViewingActionUnavailable(_("Недопустимое действие просмотра."))
+        complete_manual_episode_rewatch(attempt)
+    record_viewing_status_changes(user, lineage, previous)
+
+
+def remove_episode_rewatch(user, episode):
+    history = ViewingAttempt.objects.filter(user=user, item_id=episode.pk, result=Result.COMPLETE)
+    target = latest_episode_rewatch(user, episode, history)
+    if target is None:
+        raise ViewingActionUnavailable(_("Недопустимое действие просмотра."))
+    ended_at, attempt = target
+    if not attempt or not attempt.manually_completed:
+        previous_date = history.filter(ended_at__lt=ended_at).exclude(
+            is_rewatch=True, manually_completed=True,
+        ).aggregate(last=Max("ended_at"))["last"]
+        summaries = JellyfinViewingSummary.objects.filter(
+            user=user, item_id=episode.pk, last_played_at=ended_at, play_count__gt=1,
+        )
+        for summary in summaries:
+            summary.play_count -= 1
+            summary.last_played_at = previous_date
+            summary.ignore_snapshot_through = max(filter(None, (ended_at, summary.ignore_snapshot_through)))
+            summary.save(update_fields=["play_count", "last_played_at", "ignore_snapshot_through"])
+
+    parent = attempt.parent if attempt else None
+    if attempt:
+        attempt.delete()
+    while parent and parent.result == Result.COMPLETE and parent.required_items:
+        if progress(parent) == len(parent.required_items):
+            latest = parent.parts.filter(result=Result.COMPLETE).aggregate(last=Max("ended_at"))["last"]
+            finish(parent, Result.COMPLETE, ended_at=latest)
+            parent = parent.parent
+            continue
+        # Если уже идёт следующий проход, нельзя открыть второй активный пересмотр.
+        # If the next pass is already in progress, keep a single active rewatch.
+        if ViewingAttempt.objects.filter(user=user, item_id=parent.item_id, result=Result.ACTIVE).exists():
+            parent.result = Result.CANCELLED
+        else:
+            parent.result = Result.ACTIVE
+            parent.ended_at = None
+        parent.save(update_fields=["result", "ended_at"])
+        parent = parent.parent
 
 
 def complete_jellyfin_attempt(user, media, finished_at, previous):

@@ -12,7 +12,7 @@ from catalog.models import (
     Episode, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection,
     MediaItem, MediaKind, Season, SiteSettings, TVShow, ViewingAttempt,
 )
-from catalog.viewing import viewing_state
+from catalog.viewing import start_rewatch, update_episode_rewatch, viewing_state
 from integrations.jellyfin_viewing import CONTENT_TYPES, save_viewing_snapshots
 from kinovuzol.catalog_progress import catalog_progress
 from kinovuzol.now_playing import saved_playback
@@ -104,3 +104,105 @@ class JellyfinRewatchTests(TestCase):
         for language, label in (("ru", "Повторный просмотр"), ("uk", "Повторний перегляд"), ("en", "Rewatch")):
             with override(language):
                 self.assertEqual(rewatch.history_label, label)
+
+        episode = second.item.episode
+        controls = viewing_state(user, episode)["episode_rewatch"]
+        update_episode_rewatch(user, episode, undo=True, expected_state=controls["state"])
+        self.assertEqual(viewing_state(user, episode)["completed"], 1)
+        self.assertEqual(dates(MediaKind.SEASON), [(first_pass, False)])
+        event(second, "PlaybackStop", second_finished, PlayedToCompletion="True")
+        row = jellyfin_json.return_value
+        save_viewing_snapshots(settings, connection.profile_id, user.pk, CONTENT_TYPES, {
+            second.pk: (row, row["UserData"]),
+        })
+        self.assertEqual(viewing_state(user, episode)["completed"], 1)
+        self.assertEqual(dates(MediaKind.SEASON), [(first_pass, False)])
+
+
+class ManualEpisodeRewatchTests(TestCase):
+    def test_episode_buttons_add_finish_and_undo_rewatch(self):
+        user = get_user_model().objects.create_user(username="manual-viewer")
+        self.client.force_login(user)
+        first_pass = timezone.now() - timedelta(days=10)
+        show = TVShow.objects.create(item=MediaItem.objects.create(kind=MediaKind.TV_SHOW))
+        season = Season.objects.create(item=MediaItem.objects.create(kind=MediaKind.SEASON), show=show, number=1)
+        episodes = [
+            Episode.objects.create(item=MediaItem.objects.create(kind=MediaKind.EPISODE), season=season, number=number)
+            for number in (1, 2)
+        ]
+        for episode in episodes:
+            ViewingAttempt.objects.create(
+                user=user, item_id=episode.pk, result=ViewingAttempt.Result.COMPLETE,
+                is_rewatch=False, ended_at=first_pass,
+            )
+        first, second = episodes
+
+        def post(episode, action, state=None):
+            url = reverse("client_episode_detail", args=[episode.pk])
+            controls = viewing_state(user, episode)["episode_rewatch"]
+            response = self.client.post(url, {
+                "action": action, "rewatch_state": state if state is not None else controls["state"],
+            }, HTTP_HOST="localhost")
+            self.assertRedirects(response, url, fetch_redirect_response=False)
+
+        url = reverse("client_episode_detail", args=[first.pk])
+        page = self.client.get(url, HTTP_HOST="localhost")
+        self.assertContains(page, "Добавить повторный просмотр")
+        self.assertContains(page, "1-й раз")
+        first_state = viewing_state(user, first)["episode_rewatch"]["state"]
+        post(first, "complete_rewatch", first_state)
+        post(first, "complete_rewatch", first_state)
+        self.assertEqual(viewing_state(user, first)["completed"], 2)
+        self.assertEqual(viewing_state(user, season)["progress"], 1)
+
+        attempt = start_rewatch(user, second, started_at=timezone.now())
+        for language, label in (("ru", "2-й раз"), ("uk", "2-й раз"), ("en", "2nd time")):
+            with override(language):
+                controls = viewing_state(user, second)["episode_rewatch"]
+                self.assertTrue(controls["active"])
+                self.assertEqual(controls["label"], label)
+        second_url = reverse("client_episode_detail", args=[second.pk])
+        self.assertContains(self.client.get(second_url, HTTP_HOST="localhost"), "Завершить текущий пересмотр")
+        post(second, "complete_rewatch")
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.result, ViewingAttempt.Result.COMPLETE)
+        self.assertEqual(viewing_state(user, season)["completed"], 2)
+
+        post(second, "undo_rewatch")
+        self.assertEqual(viewing_state(user, second)["completed"], 1)
+        self.assertEqual(viewing_state(user, season)["progress"], 1)
+        self.assertEqual([entry["watched_at"] for entry in viewing_events(user, kind=MediaKind.SEASON)], [first_pass])
+
+    def test_manual_rewatch_increments_an_imported_count_and_survives_import(self):
+        user = get_user_model().objects.create_user(username="mixed-viewer")
+        first_pass = timezone.now() - timedelta(days=10)
+        show = TVShow.objects.create(item=MediaItem.objects.create(kind=MediaKind.TV_SHOW))
+        season = Season.objects.create(item=MediaItem.objects.create(kind=MediaKind.SEASON), show=show, number=1)
+        first = Episode.objects.create(
+            item=MediaItem.objects.create(kind=MediaKind.EPISODE), season=season, number=1,
+        )
+        ViewingAttempt.objects.create(
+            user=user, item_id=first.pk, result=ViewingAttempt.Result.COMPLETE,
+            is_rewatch=False, ended_at=first_pass,
+        )
+        episode = Episode.objects.create(
+            item=MediaItem.objects.create(kind=MediaKind.EPISODE), season=season, number=2,
+        )
+        profile_id = uuid4()
+        card = JellyfinCard.objects.create(external_id=uuid4(), item=episode.item, title="Episode")
+        JellyfinViewingSummary.objects.create(
+            user=user, item=episode.item, profile_id=profile_id, played=True, play_count=3, last_played_at=first_pass,
+        )
+        attempt = start_rewatch(user, episode)
+        snapshot_date = timezone.now()
+        controls = viewing_state(user, episode)["episode_rewatch"]
+        self.assertEqual(controls["label"], "4-й раз")
+        update_episode_rewatch(user, episode, undo=False, expected_state=controls["state"])
+        user_data = {"Played": True, "PlayCount": 4, "LastPlayedDate": snapshot_date.isoformat()}
+        row = {"Type": "Episode", "Id": str(card.pk), "UserData": user_data}
+        save_viewing_snapshots(SiteSettings.get_solo(), profile_id, user.pk, CONTENT_TYPES, {card.pk: (row, user_data)})
+        self.assertEqual(viewing_state(user, episode)["completed"], 4)
+        self.assertIsNone(attempt.parent_id)
+        controls = viewing_state(user, episode)["episode_rewatch"]
+        update_episode_rewatch(user, episode, undo=True, expected_state=controls["state"])
+        self.assertEqual(viewing_state(user, episode)["completed"], 3)

@@ -36,6 +36,7 @@
     <span data-viewing-rewatch>{{ detail_viewing.rewatch_status|default:rewatch_empty_label }}</span>
     <span data-viewing-count>{{ detail_viewing.completed }}</span>
     <span data-viewing-date>{{ detail_viewing.last_watched|date:"SHORT_DATE_FORMAT" }}</span>
+    {% include "client/episode_rewatch_controls.html" with viewing=detail_viewing viewing_locked=viewing_locked only %}
     <select data-viewing-options>
       {% include "client/viewing_options.html" with viewing=detail_viewing only %}
     </select>

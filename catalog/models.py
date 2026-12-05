@@ -1234,6 +1234,7 @@ class JellyfinViewingSummary(models.Model):
     last_played_at = models.DateTimeField(null=True)
     position_ticks = models.PositiveBigIntegerField(default=0)
     position_source_id = models.UUIDField(null=True, editable=False)
+    ignore_snapshot_through = models.DateTimeField(null=True, editable=False)
 
     class Meta:
         constraints = [

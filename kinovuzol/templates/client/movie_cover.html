@@ -227,7 +227,7 @@
                 {% include "client/movie_cover_menu.html" with field=movie_cover_text.title name="title" only %}
               {% endif %}
             </div>
-            {% include "client/movie_viewing.html" with viewing=movie_viewing personal_rating=personal_rating ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked only %}
+            {% include "client/movie_viewing.html" with viewing=movie_viewing personal_rating=personal_rating ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked episode_detail=episode_detail only %}
           </div>
           {% if list_item_id %}{% include "client/media_list_controls.html" %}{% endif %}
         </div>

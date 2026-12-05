@@ -613,10 +613,16 @@
     if (editPrimary) editPrimary.hidden = rewatch;
     if (title) title.textContent = rewatch ? title.dataset.rewatchDialogLabel : title.dataset.viewingDialogLabel;
     const locked = viewing.dataset.viewingLocked === "true";
-    const reset = document.querySelector("[data-viewing-reset-toggle]");
+    const reset = document.querySelector('[data-viewing-reset-toggle][commandfor="viewing-reset-dialog"]');
     if (reset) {
       reset.hidden = !viewing.hasAttribute("data-can-reset-viewing");
       reset.disabled = locked;
+    }
+    const controls = document.querySelector("[data-episode-rewatch-controls]");
+    const updatedControls = viewing.content.querySelector("[data-episode-rewatch-controls]");
+    const undoDialog = document.querySelector("#rewatch-reset-dialog");
+    if (controls && updatedControls && !undoDialog?.open && controls.innerHTML !== updatedControls.innerHTML) {
+      controls.replaceWith(updatedControls.cloneNode(true));
     }
     const actions = document.querySelector("[data-viewing-actions]");
     if (actions) {

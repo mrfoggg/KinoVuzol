@@ -3078,3 +3078,22 @@ msgstr "Direct stream"
 
 msgid "Перекодирование"
 msgstr "Transcoding"
+
+#, python-format
+msgid "%(number)s-й раз"
+msgstr "%(number)s time"
+
+msgid "Завершить текущий пересмотр"
+msgstr "Finish current rewatch"
+
+msgid "Добавить повторный просмотр"
+msgstr "Add a rewatch"
+
+msgid "Отменить последний пересмотр"
+msgstr "Undo last rewatch"
+
+msgid "Последний пересмотр эпизода будет удалён из истории KinoVuzol. Прогресс сезона будет пересчитан."
+msgstr "The last rewatch of this episode will be removed from KinoVuzol history. Season progress will be updated."
+
+msgid "Статус просмотра изменился. Повторите действие."
+msgstr "The viewing status has changed. Try again."
