@@ -9,7 +9,7 @@ from django.db import transaction
 from django.db.models import Exists, Max, Min, OuterRef, Q, Value
 from django.db.models.functions import Greatest
 from django.utils import timezone
-from django.utils.translation import get_language, gettext, gettext_lazy as _
+from django.utils.translation import get_language, gettext, gettext_lazy as _, pgettext
 
 from .models import Episode, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaItem, Season, SiteSettings, TVShow, ViewingAttempt, ViewingDecision, ViewingPlan, ViewingPriority, ViewingStatus
 
@@ -297,15 +297,26 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         if is_container else not completed or has_active
     )
     episode_rewatch = {}
+    rewatch_display = second.label if second else ""
     if isinstance(media, Episode) and completed:
         active_rewatch = bool(active and second == ViewingStatus.REWATCHING)
         last_rewatch = latest_episode_rewatch(user, media, completions)
         number = completed + active_rewatch
-        if (get_language() or "").split("-", 1)[0] == "en":
-            number = ordinal(number)
+        if not active_rewatch and completed > 1:
+            if number % 10 == 1 and number % 100 != 11:
+                label = pgettext("viewing count ending in 1 except 11", "%(number)s раз")
+            elif 2 <= number % 10 <= 4 and not 12 <= number % 100 <= 14:
+                label = gettext("%(number)s раза")
+            else:
+                label = gettext("%(number)s раз")
+            rewatch_display = rewatch_display or gettext("Пересмотрено")
+        else:
+            label = gettext("%(number)s-й раз")
+            if (get_language() or "").split("-", 1)[0] == "en":
+                number = ordinal(number)
         episode_rewatch = {
             "active": active_rewatch,
-            "label": gettext("%(number)s-й раз") % {"number": number},
+            "label": label % {"number": number},
             "last": last_rewatch is not None,
             "state": f"{completed}:{active.pk if active else ''}:{last_rewatch[0].isoformat() if last_rewatch else ''}",
         }
@@ -318,6 +329,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         "live_playback": live,
         "can_rewatch": status in REWATCH_BASE_STATUSES,
         "episode_rewatch": episode_rewatch,
+        "rewatch_display": rewatch_display,
         "is_container": is_container,
         "cancel_only": has_active or cancel_only(status),
         "plan_priority": saved_plan.priority if saved_plan else ViewingPriority.NORMAL,

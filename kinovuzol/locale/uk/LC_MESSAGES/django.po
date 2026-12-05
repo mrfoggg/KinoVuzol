@@ -3097,3 +3097,19 @@ msgstr "Останній повторний перегляд епізоду бу
 
 msgid "Статус просмотра изменился. Повторите действие."
 msgstr "Статус перегляду змінився. Повторіть дію."
+
+msgid "Пересмотрено"
+msgstr "Переглянуто повторно"
+
+#, python-format
+msgid "%(number)s раза"
+msgstr "%(number)s рази"
+
+#, python-format
+msgid "%(number)s раз"
+msgstr "%(number)s разів"
+
+#, python-format
+msgctxt "viewing count ending in 1 except 11"
+msgid "%(number)s раз"
+msgstr "%(number)s раз"

@@ -3097,3 +3097,19 @@ msgstr "The last rewatch of this episode will be removed from KinoVuzol history.
 
 msgid "Статус просмотра изменился. Повторите действие."
 msgstr "The viewing status has changed. Try again."
+
+msgid "Пересмотрено"
+msgstr "Rewatched"
+
+#, python-format
+msgid "%(number)s раза"
+msgstr "%(number)s times"
+
+#, python-format
+msgid "%(number)s раз"
+msgstr "%(number)s times"
+
+#, python-format
+msgctxt "viewing count ending in 1 except 11"
+msgid "%(number)s раз"
+msgstr "%(number)s times"

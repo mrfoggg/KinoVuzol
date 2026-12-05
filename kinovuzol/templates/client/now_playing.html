@@ -33,7 +33,7 @@
   {% translate "Не выбрано" as rewatch_empty_label %}
   <template data-playback-viewing{% if detail_viewing.status_code != "unwatched" %} data-can-reset-viewing{% endif %}{% if detail_viewing.can_rewatch or detail_viewing.rewatch_status %} data-rewatch-controls{% endif %} data-viewing-locked="{{ viewing_locked|yesno:'true,false' }}">
     <span data-viewing-status>{{ detail_viewing.status }}</span>
-    <span data-viewing-rewatch>{{ detail_viewing.rewatch_status|default:rewatch_empty_label }}</span>
+    <span data-viewing-rewatch>{{ detail_viewing.rewatch_display|default:rewatch_empty_label }}</span>
     <span data-viewing-count>{{ detail_viewing.completed }}</span>
     <span data-viewing-date>{{ detail_viewing.last_watched|date:"SHORT_DATE_FORMAT" }}</span>
     {% include "client/episode_rewatch_controls.html" with viewing=detail_viewing viewing_locked=viewing_locked only %}

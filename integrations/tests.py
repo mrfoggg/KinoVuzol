@@ -154,6 +154,9 @@ class ManualEpisodeRewatchTests(TestCase):
         post(first, "complete_rewatch", first_state)
         self.assertEqual(viewing_state(user, first)["completed"], 2)
         self.assertEqual(viewing_state(user, season)["progress"], 1)
+        page = self.client.get(url, HTTP_HOST="localhost")
+        self.assertContains(page, 'data-viewing-rewatch>Пересмотрено</span>', html=False)
+        self.assertContains(page, "2 раза")
 
         attempt = start_rewatch(user, second, started_at=timezone.now())
         for language, label in (("ru", "2-й раз"), ("uk", "2-й раз"), ("en", "2nd time")):
@@ -202,6 +205,15 @@ class ManualEpisodeRewatchTests(TestCase):
         row = {"Type": "Episode", "Id": str(card.pk), "UserData": user_data}
         save_viewing_snapshots(SiteSettings.get_solo(), profile_id, user.pk, CONTENT_TYPES, {card.pk: (row, user_data)})
         self.assertEqual(viewing_state(user, episode)["completed"], 4)
+        for language, status, label in (
+            ("ru", "Пересмотрено", "4 раза"),
+            ("uk", "Переглянуто повторно", "4 рази"),
+            ("en", "Rewatched", "4 times"),
+        ):
+            with override(language):
+                state = viewing_state(user, episode)
+                self.assertEqual(state["rewatch_display"], status)
+                self.assertEqual(state["episode_rewatch"]["label"], label)
         self.assertIsNone(attempt.parent_id)
         controls = viewing_state(user, episode)["episode_rewatch"]
         update_episode_rewatch(user, episode, undo=True, expected_state=controls["state"])

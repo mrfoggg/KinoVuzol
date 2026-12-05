@@ -23,7 +23,7 @@
     <div class="w-full" data-rewatch-row{% if not viewing.can_rewatch and not viewing.rewatch_status %} hidden{% endif %}>
       <dt class="text-sm text-muted">{% translate "Статус пересмотра" %}</dt>
       <dd class="flex flex-wrap items-center gap-2 font-semibold text-mint">
-        <span data-viewing-rewatch>{{ viewing.rewatch_status|default:rewatch_empty_label }}</span>
+        <span data-viewing-rewatch>{{ viewing.rewatch_display|default:rewatch_empty_label }}</span>
         {% if can_edit_viewing %}
           <button type="button" data-viewing-dialog-toggle aria-haspopup="dialog" aria-controls="viewing-status-dialog"
                   aria-label="{{ rewatch_dialog_label }}" title="{{ rewatch_dialog_label }}"
