@@ -22,6 +22,52 @@ from kinovuzol.viewing_history import viewing_events
 
 class JellyfinRewatchTests(TestCase):
     @patch("integrations.jellyfin_webhook.jellyfin_json")
+    def test_first_episode_opens_a_first_pass(self, jellyfin_json):
+        user = get_user_model().objects.create_user(username="first-pass")
+        connection = JellyfinWebhookConnection.objects.create(user=user, profile_id=uuid4())
+        url = reverse("jellyfin_webhook", args=[connection.token])
+        show = TVShow.objects.create(item=MediaItem.objects.create(kind=MediaKind.TV_SHOW))
+        season = Season.objects.create(item=MediaItem.objects.create(kind=MediaKind.SEASON), show=show, number=1)
+        cards = []
+        for number in (1, 2, 3):
+            episode = Episode.objects.create(
+                item=MediaItem.objects.create(kind=MediaKind.EPISODE), season=season, number=number,
+            )
+            cards.append(JellyfinCard.objects.create(external_id=uuid4(), item=episode.item, title=str(number)))
+        started_at = timezone.now() - timedelta(hours=2)
+
+        def event(card, name, date, **fields):
+            response = self.client.post(url, {
+                "NotificationType": name, "ItemId": str(card.pk), "ItemType": "Episode",
+                "UtcTimestamp": date.isoformat(), **fields,
+            }, content_type="application/json", HTTP_HOST="localhost")
+            self.assertEqual(response.status_code, 204)
+
+        first, second, _ = cards
+        event(second, "PlaybackStart", started_at)
+        self.assertFalse(ViewingAttempt.objects.filter(user=user, item_id=season.pk).exists())
+        event(first, "PlaybackStart", started_at + timedelta(seconds=1))
+        session = ViewingAttempt.objects.get(user=user, item_id=season.pk, result=ViewingAttempt.Result.ACTIVE)
+        self.assertFalse(session.is_rewatch)
+        event(first, "PlaybackStart", started_at + timedelta(seconds=2))
+        self.assertEqual(ViewingAttempt.objects.filter(user=user, item_id=season.pk).count(), 1)
+
+        for minutes, card in ((1, first), (3, second)):
+            finished_at = started_at + timedelta(minutes=minutes)
+            if card == second:
+                event(second, "PlaybackStart", finished_at - timedelta(minutes=1))
+            jellyfin_json.return_value = {
+                "Id": str(card.pk), "Type": "Episode",
+                "UserData": {"Played": True, "PlayCount": 1, "LastPlayedDate": finished_at.isoformat()},
+            }
+            event(card, "PlaybackStop", finished_at, PlayedToCompletion="True")
+
+        self.assertEqual(viewing_state(user, season)["progress"], 2)
+        self.assertEqual(set(session.parts.filter(result=ViewingAttempt.Result.COMPLETE).values_list("item_id", flat=True)), {
+            first.item_id, second.item_id,
+        })
+
+    @patch("integrations.jellyfin_webhook.jellyfin_json")
     def test_resuming_an_old_episode_keeps_the_original_history(self, jellyfin_json):
         user = get_user_model().objects.create_user(username="viewer")
         connection = JellyfinWebhookConnection.objects.create(user=user, profile_id=uuid4())

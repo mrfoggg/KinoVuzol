@@ -909,7 +909,7 @@ def complete_attempt(attempt, *, ended_at=None):
     return completed
 
 
-def start_rewatch(user, media, *, started_at=None):
+def start_rewatch(user, media, *, started_at=None, open_first_pass=False):
     item_ids = [media.pk]
     if isinstance(media, Episode):
         item_ids.extend((media.season_id, media.season.show_id))
@@ -917,32 +917,32 @@ def start_rewatch(user, media, *, started_at=None):
         attempt.item_id: attempt
         for attempt in ViewingAttempt.objects.filter(user=user, item_id__in=item_ids, result=Result.ACTIVE)
     }
-    if media.pk in active:
-        attempt = active[media.pk]
-        parent = active.get(media.season_id) if isinstance(media, Episode) else None
-        if parent and attempt.is_rewatch and not attempt.parent_id and str(media.pk) in parent.required_items:
-            attempt.parent = parent
-            attempt.save(update_fields=["parent"])
-        return attempt
-    if started_at and ViewingAttempt.objects.filter(
+    current = active.get(media.pk)
+    if not current and started_at and ViewingAttempt.objects.filter(
         user=user, item_id=media.pk, result=Result.COMPLETE, ended_at__gte=started_at,
     ).exists():
         return None
-    if viewing_state(user, media, summary=False) not in REWATCH_BASE_STATUSES:
+    is_rewatch = current.is_rewatch if current else viewing_state(user, media, summary=False) in REWATCH_BASE_STATUSES
+    allow_first_episode = open_first_pass and isinstance(media, Episode)
+    if not (current or is_rewatch or allow_first_episode):
         return None
 
     parent = None
     if isinstance(media, Episode):
         season = media.season
         parent = active.get(season.pk)
-        if parent is None and season.show_id not in active:
-            # Начало первого доступного эпизода открывает пересмотр ранее завершённого сезона.
-            # Starting the first available episode opens a rewatch of a previously completed season.
+        show = active.get(season.show_id)
+        if parent is None and (allow_first_episode or (not current and not show)):
+            # Первый доступный эпизод открывает сеанс сезона, если сейчас нет открытого прохода.
+            # The first available episode opens a season session when no pass is already active.
             first = min(available_episodes(season), key=lambda episode: episode.number, default=None)
-            if first and first.pk == media.pk and viewing_state(user, season, summary=False) in REWATCH_BASE_STATUSES:
-                parent = start(user, season, None, is_rewatch=True)
-        elif parent is None:
-            show = active[season.show_id]
+            if first and first.pk == media.pk and (
+                not show or not show.rewatch_episode_ids or str(media.pk) in show.rewatch_episode_ids
+            ):
+                season_rewatch = viewing_state(user, season, summary=False) in REWATCH_BASE_STATUSES
+                if allow_first_episode or season_rewatch:
+                    parent = start(user, season, show, is_rewatch=season_rewatch or bool(show and show.is_rewatch))
+        if parent is None and show and is_rewatch and not current:
             if not show.rewatch_episode_ids or str(media.pk) in show.rewatch_episode_ids:
                 parent = start(user, season, show, is_rewatch=True)
         if parent and started_at and season.pk not in active:
@@ -951,7 +951,14 @@ def start_rewatch(user, media, *, started_at=None):
         if parent and str(media.pk) not in parent.required_items:
             parent = None
 
-    attempt = start(user, media, parent, is_rewatch=True)
+    if current:
+        if parent and not current.parent_id and (is_rewatch or allow_first_episode):
+            current.parent = parent
+            current.save(update_fields=["parent"])
+        return current
+    if not (is_rewatch or parent):
+        return None
+    attempt = start(user, media, parent, is_rewatch=is_rewatch)
     if started_at:
         attempt.started_at = started_at
         attempt.save(update_fields=["started_at"])

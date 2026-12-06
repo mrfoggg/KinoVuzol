@@ -129,7 +129,7 @@ def handle_jellyfin_webhook(request, token, log_fields):
             # Create missing links on playback start so Now Playing opens the local item.
             if not JellyfinCard.objects.filter(pk=external_id).exists():
                 sync_library_item("ItemAdded", external_id, kind)
-            begin_rewatch(connection, external_id, viewing_date(payload.get("UtcTimestamp")))
+            begin_playback_attempt(connection, external_id, viewing_date(payload.get("UtcTimestamp")))
         elif event in ("PlaybackStop", "Stop", "UserDataSaved"):
             # При автопереходе завершение может прийти отдельно от события остановки.
             # With autoplay, completion can arrive separately from the stop event.
@@ -204,7 +204,7 @@ def update_playback(connection, external_id, kind, event, payload, item):
 
 
 @transaction.atomic
-def begin_rewatch(connection, external_id, started_at):
+def begin_playback_attempt(connection, external_id, started_at):
     user = get_user_model().objects.select_for_update().get(pk=connection.user_id)
     card = JellyfinCard.objects.filter(pk=external_id).select_related(
         "item__movie", "item__episode__season__show",
@@ -217,7 +217,10 @@ def begin_rewatch(connection, external_id, started_at):
             return
         media = getattr(card.item, card.item.kind, None)
         if media is not None:
-            start_rewatch(user, media, started_at=min(started_at, timezone.now()) if started_at else None)
+            start_rewatch(
+                user, media, started_at=min(started_at, timezone.now()) if started_at else None,
+                open_first_pass=True,
+            )
 
 
 @transaction.atomic
