@@ -163,6 +163,54 @@ def episode_viewing_history(user, media):
     return history
 
 
+def viewing_count_label(number):
+    if number % 10 == 1 and number % 100 != 11:
+        label = pgettext("viewing count ending in 1 except 11", "%(number)s раз")
+    elif 2 <= number % 10 <= 4 and not 12 <= number % 100 <= 14:
+        label = gettext("%(number)s раза")
+    else:
+        label = gettext("%(number)s раз")
+    return label % {"number": number}
+
+
+def season_viewing_history(viewing, episode_history):
+    sessions = {attempt.pk: {"attempt": attempt, "episodes": [], "progress": 0} for attempt in viewing["history"]}
+    outside = []
+    jellyfin = []
+    for entry in episode_history:
+        episode = entry["episode"]
+        if entry["jellyfin_history"]:
+            jellyfin.append(entry)
+        by_session = defaultdict(list)
+        for attempt in entry["history"]:
+            by_session[attempt.parent_id if attempt.parent_id in sessions else None].append(attempt)
+        for session_id, history in by_session.items():
+            completed = [
+                attempt for attempt in history if attempt.result == Result.COMPLETE and attempt.ended_at
+            ]
+            row = {
+                "episode": episode,
+                "history": history,
+                "last_completed": max((attempt.ended_at for attempt in completed), default=None),
+                "count_label": viewing_count_label(len(completed)) if len(completed) > 1 else "",
+            }
+            if session_id is None:
+                outside.append(row)
+                continue
+            session = sessions[session_id]
+            session["episodes"].append(row)
+            if str(episode.pk) in session["attempt"].required_items and any(
+                attempt.result == Result.COMPLETE for attempt in history
+            ):
+                session["progress"] += 1
+    return {
+        "sessions": list(sessions.values()), "outside": outside, "jellyfin": jellyfin,
+        "first_viewing": {
+            "first_viewing": True, "first_viewing_at": viewing["first_viewing_at"],
+        } if viewing["first_viewing"] else None,
+    }
+
+
 def inferred_first_viewing(completed, watched, available, total, terminal):
     # Полный набор эпизодов подтверждает первый просмотр, но не число повторов.
     return completed == 0 and terminal and 0 < watched == available == total
@@ -303,20 +351,15 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         last_rewatch = latest_episode_rewatch(user, media, completions)
         number = completed + active_rewatch
         if not active_rewatch and completed > 1:
-            if number % 10 == 1 and number % 100 != 11:
-                label = pgettext("viewing count ending in 1 except 11", "%(number)s раз")
-            elif 2 <= number % 10 <= 4 and not 12 <= number % 100 <= 14:
-                label = gettext("%(number)s раза")
-            else:
-                label = gettext("%(number)s раз")
+            label = viewing_count_label(number)
             rewatch_display = rewatch_display or gettext("Пересмотрено")
         else:
-            label = gettext("%(number)s-й раз")
             if (get_language() or "").split("-", 1)[0] == "en":
                 number = ordinal(number)
+            label = gettext("%(number)s-й раз") % {"number": number}
         episode_rewatch = {
             "active": active_rewatch,
-            "label": label % {"number": number},
+            "label": label,
             "last": last_rewatch is not None,
             "state": f"{completed}:{active.pk if active else ''}:{last_rewatch[0].isoformat() if last_rewatch else ''}",
         }

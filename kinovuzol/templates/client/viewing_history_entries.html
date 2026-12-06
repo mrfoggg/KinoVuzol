@@ -1,23 +1,7 @@
 {% load i18n %}
 
-{% if viewing.jellyfin_history.0 and not hide_jellyfin %}
-  <div class="mt-3 rounded-lg border border-edge bg-canvas p-3">
-    <p class="font-medium">Jellyfin</p>
-    <dl class="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-      <div>
-        <dt class="inline">{% translate "Всего просмотров" %} ·</dt>
-        <dd class="inline tabular-nums">{{ viewing.jellyfin_history.0 }}</dd>
-      </div>
-      {% if viewing.jellyfin_history.1 %}
-        <div>
-          <dt class="inline">{% translate "Последний просмотр" %} ·</dt>
-          <dd class="inline">
-            <time datetime="{{ viewing.jellyfin_history.1|date:'c' }}">{{ viewing.jellyfin_history.1|date:"SHORT_DATETIME_FORMAT" }}</time>
-          </dd>
-        </div>
-      {% endif %}
-    </dl>
-  </div>
+{% if not hide_jellyfin %}
+  {% include "client/jellyfin_viewing_summary.html" with jellyfin_history=viewing.jellyfin_history only %}
 {% endif %}
 {% with history_count=viewing.history|length %}
 {% if collapse_history and history_count > 1 %}

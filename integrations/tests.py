@@ -163,6 +163,16 @@ class ManualEpisodeRewatchTests(TestCase):
         self.assertContains(page, "История просмотров (3)")
         self.assertContains(page, '<span class="font-medium">Повторный просмотр</span>', count=2, html=True)
         self.assertNotContains(page, '<span aria-hidden="true">–</span>', html=True)
+        season_url = reverse("client_season_detail", args=[season.pk])
+        season_page = self.client.get(season_url, HTTP_HOST="localhost")
+        self.assertContains(season_page, "Пересмотр сезона")
+        self.assertContains(season_page, "1 из 2 серий")
+        self.assertContains(season_page, "2 раза")
+        self.assertContains(season_page, "Просмотры вне сеанса")
+        history = season_page.context["season_viewing_history"]
+        self.assertEqual([entry["episode"].pk for entry in history["sessions"][0]["episodes"]], [first.pk])
+        self.assertEqual(len(history["sessions"][0]["episodes"][0]["history"]), 2)
+        self.assertEqual([entry["episode"].pk for entry in history["outside"]], [first.pk, second.pk])
 
         attempt = start_rewatch(user, second, started_at=timezone.now())
         for language, label in (("ru", "2-й раз"), ("uk", "2-й раз"), ("en", "2nd time")):

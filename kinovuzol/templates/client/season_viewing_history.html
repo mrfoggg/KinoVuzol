@@ -1,0 +1,52 @@
+{% load i18n %}
+
+<section class="mt-4">
+  <h3 class="font-semibold">{% translate "Просмотры сезона" %}</h3>
+  {% if history.first_viewing %}
+    {% include "client/viewing_history_entries.html" with viewing=history.first_viewing season_history=True hide_jellyfin=True only %}
+  {% endif %}
+  {% for session in history.sessions %}
+    {% with attempt=session.attempt maximum=session.attempt.required_items|length %}
+      <details class="mt-3 rounded-lg border border-edge p-3">
+        <summary class="cursor-pointer font-medium">
+          {% if attempt.is_rewatch %}{% translate "Пересмотр сезона" %}{% else %}{% translate "Просмотр сезона" %}{% endif %}
+          {% if maximum %} · {% blocktranslate with value=session.progress %}{{ value }} из {{ maximum }} серий{% endblocktranslate %}{% endif %}
+          <span class="text-sm text-muted">
+            · <time datetime="{{ attempt.started_at|date:'c' }}">{{ attempt.started_at|date:"SHORT_DATE_FORMAT" }}</time>
+            {% if attempt.ended_at %}
+              <span aria-hidden="true">–</span>
+              <time datetime="{{ attempt.ended_at|date:'c' }}">{{ attempt.ended_at|date:"SHORT_DATE_FORMAT" }}</time>
+            {% else %}
+              · {{ attempt.get_result_display }}
+            {% endif %}
+            {% if attempt.result == "cancelled" %} · {{ attempt.history_label }}{% endif %}
+          </span>
+        </summary>
+        {% if session.episodes %}
+          {% include "client/season_history_episodes.html" with episodes=session.episodes only %}
+        {% else %}
+          <p class="mt-2 text-sm text-muted">{% translate "История просмотров пока пуста." %}</p>
+        {% endif %}
+      </details>
+    {% endwith %}
+  {% endfor %}
+</section>
+
+{% if history.outside %}
+  <section class="mt-4 border-t border-edge pt-4">
+    <h3 class="font-semibold">{% translate "Просмотры вне сеанса" %}</h3>
+    {% include "client/season_history_episodes.html" with episodes=history.outside only %}
+  </section>
+{% endif %}
+
+{% if history.jellyfin %}
+  <details class="mt-4 border-t border-edge pt-4">
+    <summary class="cursor-pointer font-semibold">{% translate "Сводка Jellyfin по эпизодам" %}</summary>
+    {% for entry in history.jellyfin %}
+      <div class="mt-3">
+        <h3 class="font-medium">{{ entry.episode }}</h3>
+        {% include "client/jellyfin_viewing_summary.html" with jellyfin_history=entry.jellyfin_history only %}
+      </div>
+    {% endfor %}
+  </details>
+{% endif %}

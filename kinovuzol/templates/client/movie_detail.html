@@ -89,7 +89,7 @@
 {% endif %}
 
 {% if show_viewing_history %}
-  {% include "client/movie_viewing_history.html" with viewing=movie_viewing season_detail=season_detail series_detail=series_detail episode_detail=episode_detail episode_history=episode_viewing_history only %}
+  {% include "client/movie_viewing_history.html" with viewing=movie_viewing season_detail=season_detail series_detail=series_detail episode_detail=episode_detail episode_history=episode_viewing_history season_history=season_viewing_history only %}
 {% endif %}
 
 {% if movie_cover_artwork.landscape_images %}

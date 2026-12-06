@@ -3113,3 +3113,19 @@ msgstr "%(number)s разів"
 msgctxt "viewing count ending in 1 except 11"
 msgid "%(number)s раз"
 msgstr "%(number)s раз"
+
+msgid "Пересмотр сезона"
+msgstr "Повторний перегляд сезону"
+
+msgid "Просмотр сезона"
+msgstr "Перегляд сезону"
+
+#, python-format
+msgid "%(value)s из %(maximum)s серий"
+msgstr "%(value)s із %(maximum)s серій"
+
+msgid "Просмотры вне сеанса"
+msgstr "Перегляди поза сеансом"
+
+msgid "Сводка Jellyfin по эпизодам"
+msgstr "Зведення Jellyfin за епізодами"
