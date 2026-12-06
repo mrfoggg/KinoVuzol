@@ -14,7 +14,7 @@
     <div class="flex items-center gap-2">
       <h3 class="font-semibold">{% translate "Просмотры вне сеанса" %}</h3>
       {% if allow_episode_delete and history.can_clear_outside %}
-        {% include "client/viewing_history_delete_button.html" with outside=True only %}
+        {% include "client/viewing_history_delete_button.html" with outside=True season_id=season_id only %}
       {% endif %}
     </div>
     {% include "client/season_history_episodes.html" with episodes=history.outside allow_episode_delete=allow_episode_delete only %}

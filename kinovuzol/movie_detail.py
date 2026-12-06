@@ -1,4 +1,5 @@
 from urllib.parse import quote, urlencode, urlsplit
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from django.contrib import messages
@@ -933,13 +934,25 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     if request.method == "POST" and deletion:
         outside = deletion == "delete_outside_session_viewings"
         attempt_id = request.POST[deletion]
-        if not is_season or (not outside and not (
+        if not (is_season or is_series) or (not outside and not (
             attempt_id.isascii() and attempt_id.isdecimal() and len(attempt_id) < 19
         )):
             raise Http404
+        season = media
+        if is_series and outside:
+            try:
+                season_id = UUID(attempt_id)
+            except ValueError as error:
+                raise Http404 from error
+            season = get_object_or_404(media.seasons, pk=season_id)
+        elif is_series:
+            season = get_object_or_404(
+                media.seasons, episodes__item__viewing_attempts__pk=attempt_id,
+                episodes__item__viewing_attempts__user=request.user,
+            )
         try:
             delete_season_episode_viewing(
-                request.user, media, None if outside else int(attempt_id),
+                request.user, season, None if outside else int(attempt_id),
                 group=deletion == "delete_episode_viewing_group", outside=outside,
             )
         except ViewingPlaybackActive:

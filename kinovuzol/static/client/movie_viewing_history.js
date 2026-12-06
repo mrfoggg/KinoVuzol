@@ -44,7 +44,7 @@
         group: "delete_episode_viewing_group",
         single: "delete_episode_viewing",
       }[mode];
-      submit.value = trigger.dataset.deleteHistoryEntry ?? "1";
+      submit.value = trigger.dataset.deleteHistoryEntry ?? trigger.dataset.deleteHistoryOutside;
       submit.disabled = false;
       dialog.addEventListener("close", () => {
         submit.disabled = true;

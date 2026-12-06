@@ -1,6 +1,6 @@
 {% load i18n %}
 {% if outside %}{% translate "Удалить все просмотры вне сеанса" as delete_label %}{% elif group %}{% translate "Удалить все просмотры из этой группы" as delete_label %}{% else %}{% translate "Удалить просмотр" as delete_label %}{% endif %}
-<button type="button" {% if outside %}data-delete-history-outside{% else %}data-delete-history-entry="{{ attempt.pk }}"{% endif %}
+<button type="button" {% if outside %}data-delete-history-outside="{{ season_id|default:'1' }}"{% else %}data-delete-history-entry="{{ attempt.pk }}"{% endif %}
         {% if group %}data-delete-history-group{% endif %}
         aria-haspopup="dialog" aria-controls="viewing-history-delete"
         aria-label="{{ delete_label }}" title="{{ delete_label }}"

@@ -22,7 +22,7 @@
         <span aria-hidden="true" class="season-history-marker">▸</span>
       </summary>
       {% for entry in session.seasons %}
-        {% include "client/season_viewing_session.html" with session=entry.session season=entry.season episode_detail=episode_detail only %}
+        {% include "client/season_viewing_session.html" with session=entry.session season=entry.season episode_detail=episode_detail allow_episode_delete=allow_episode_delete only %}
       {% empty %}
         <p class="mt-2 text-sm text-muted">{% translate "История просмотров пока пуста." %}</p>
       {% endfor %}
@@ -54,7 +54,7 @@
           <span>{% include "client/viewing_history_media_link.html" with route="client_season_detail" item=entry.season only %}</span>
           <span aria-hidden="true" class="season-history-marker">▸</span>
         </summary>
-        {% include "client/season_viewing_history.html" with history=entry.history only %}
+        {% include "client/season_viewing_history.html" with history=entry.history season_id=entry.season.pk allow_episode_delete=allow_episode_delete only %}
       </details>
     {% endfor %}
   </section>

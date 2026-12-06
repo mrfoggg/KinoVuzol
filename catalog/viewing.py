@@ -267,7 +267,9 @@ def series_viewing_history(user, show, viewing, episode_history, *, season_attem
             if attempt.result == Result.COMPLETE and str(season.pk) in series_session["attempt"].required_items:
                 series_session["completed_seasons"].add(season.pk)
         if standalone or history["outside"]:
-            outside.append({"season": season, "history": {"sessions": standalone, "outside": history["outside"]}})
+            outside.append({"season": season, "history": {
+                "sessions": standalone, "outside": history["outside"], "can_clear_outside": history["can_clear_outside"],
+            }})
         jellyfin.extend(history["jellyfin"])
     return {"show": show, "sessions": list(sessions.values()), "outside": outside, "jellyfin": jellyfin}
 
