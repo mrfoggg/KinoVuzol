@@ -42,7 +42,7 @@ from catalog.viewing import (
 )
 from integrations.models import jellyfin_item_url
 
-from .catalog_progress import catalog_progress
+from .catalog_progress import add_catalog_progress, catalog_progress
 from .comments import MediaCommentForm, public_comments
 from .image_urls import preview_image
 from .client import add_metacritic_ratings, catalog_season_name, imdb_ids_for, individual_viewing_summaries, local_media_titles, visible_seasons
@@ -396,6 +396,7 @@ def season_navigation(show, user, settings, language, *, current=None, current_v
             "rewatch_status": rewatch_status,
             "production_status": production_status,
         })
+    add_catalog_progress(user, navigation, settings)
     return navigation
 
 
