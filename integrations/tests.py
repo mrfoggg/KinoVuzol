@@ -275,6 +275,9 @@ class ManualEpisodeRewatchTests(TestCase):
         self.assertEqual(series_history["sessions"][0]["seasons"][0]["season"], season)
         self.assertEqual(series_history["outside"][0]["history"]["sessions"], [])
         self.assertContains(series_page, "Просмотры вне сеанса сериала")
+        for route, item in (("client_series_detail", show), ("client_season_detail", season), ("client_episode_detail", first)):
+            history_url = reverse(route, args=[item.pk])
+            self.assertContains(series_page, f'<a href="{history_url}" class="font-semibold text-ink underline')
 
         attempt = start_rewatch(user, second, started_at=timezone.now())
         for language, label in (("ru", "2-й раз"), ("uk", "2-й раз"), ("en", "2nd time")):

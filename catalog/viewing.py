@@ -269,7 +269,7 @@ def series_viewing_history(user, show, viewing, episode_history, *, season_attem
         if standalone or history["outside"]:
             outside.append({"season": season, "history": {"sessions": standalone, "outside": history["outside"]}})
         jellyfin.extend(history["jellyfin"])
-    return {"sessions": list(sessions.values()), "outside": outside, "jellyfin": jellyfin}
+    return {"show": show, "sessions": list(sessions.values()), "outside": outside, "jellyfin": jellyfin}
 
 
 def inferred_first_viewing(completed, watched, available, total, terminal):

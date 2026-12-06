@@ -7,7 +7,7 @@
     </summary>
     {% for entry in episodes %}
       <div class="mt-3">
-        <h3 class="font-medium">{% if show_episode_season %}{{ entry.episode.season }} · {% endif %}{{ entry.episode }}</h3>
+        <h3 class="font-medium">{% if show_episode_season %}{% include "client/viewing_history_media_link.html" with route="client_season_detail" item=entry.episode.season only %} · {% endif %}{% include "client/viewing_history_media_link.html" with route="client_episode_detail" item=entry.episode only %}</h3>
         {% include "client/jellyfin_viewing_summary.html" with jellyfin_history=entry.jellyfin_history only %}
       </div>
     {% endfor %}

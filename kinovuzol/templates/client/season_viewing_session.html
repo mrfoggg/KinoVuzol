@@ -3,7 +3,7 @@
   <details class="mt-3 rounded-lg border border-edge p-3">
     <summary class="season-history-summary cursor-pointer font-medium">
       <span>
-        {% if season %}{{ season }} · {% endif %}
+        {% if season %}{% include "client/viewing_history_media_link.html" with route="client_season_detail" item=season only %} · {% endif %}
         {% if attempt.is_rewatch %}{% translate "Пересмотр сезона" %}{% else %}{% translate "Просмотр сезона" %}{% endif %}
         {% if maximum and not episode_detail %} · {% blocktranslate with value=session.progress %}{{ value }} из {{ maximum }} серий{% endblocktranslate %}{% endif %}
         <span class="text-sm text-muted">
