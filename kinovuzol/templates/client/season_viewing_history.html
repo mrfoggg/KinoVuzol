@@ -1,7 +1,6 @@
 {% load i18n %}
 
 <section class="mt-4">
-  <h3 class="font-semibold">{% translate "Просмотры сезона" %}</h3>
   {% if history.first_viewing %}
     {% include "client/viewing_history_entries.html" with viewing=history.first_viewing season_history=True hide_jellyfin=True only %}
   {% endif %}

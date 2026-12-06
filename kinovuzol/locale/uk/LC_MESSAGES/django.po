@@ -3138,3 +3138,7 @@ msgstr "Імпорт через API Jellyfin"
 
 msgid "Источник даты просмотра"
 msgstr "Джерело дати перегляду"
+
+#, python-format
+msgid "История просмотров сезона %(season_number)s"
+msgstr "Історія переглядів сезону %(season_number)s"

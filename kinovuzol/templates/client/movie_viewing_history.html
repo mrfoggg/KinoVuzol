@@ -3,7 +3,9 @@
 <dialog id="movie-viewing-history" data-viewing-history-dialog aria-labelledby="movie-viewing-history-title"
         class="fixed inset-0 m-auto max-h-[85dvh] w-xl max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-edge bg-panel p-5 text-ink shadow-lg backdrop:bg-black/70">
   <div class="flex items-center justify-between gap-3">
-    <h2 id="movie-viewing-history-title" class="text-lg font-semibold">{% translate "История просмотров" %}</h2>
+    <h2 id="movie-viewing-history-title" class="text-lg font-semibold">
+      {% if season_detail %}{% blocktranslate %}История просмотров сезона {{ season_number }}{% endblocktranslate %}{% else %}{% translate "История просмотров" %}{% endif %}
+    </h2>
     <form method="dialog" class="shrink-0">
       <button type="submit" autofocus aria-label="{% translate 'Закрыть историю просмотров' %}"
               class="grid size-9 place-items-center rounded-lg border border-edge hover:bg-edge">

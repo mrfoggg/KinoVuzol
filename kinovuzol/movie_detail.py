@@ -1345,6 +1345,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "cover_fallback_title": fallback_title,
         "cover_show_title": show_title,
         "season_detail": is_season,
+        "season_number": media.number if is_season else None,
         "series_detail": is_series,
         "episode_detail": is_episode,
         "episode_gallery_paths": gallery_paths,
