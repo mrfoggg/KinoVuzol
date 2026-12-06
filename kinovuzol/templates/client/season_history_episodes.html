@@ -1,22 +1,25 @@
 {% load i18n %}
-<ul class="mt-2 divide-y divide-edge">
+<ul class="mt-2 space-y-2">
   {% for entry in episodes %}
-    <li class="relative py-2">
+    <li class="relative rounded-lg border border-edge bg-canvas p-3">
       {% if entry.history|length > 1 %}
         <details>
-          <summary class="cursor-pointer{% if entry.group_delete_attempt %} pe-8{% endif %}">
-            <span class="font-medium">{{ entry.episode }}</span>
-            {% if entry.last_completed %}
-              <span class="text-sm text-muted">
-                {% if entry.count_label %} · {{ entry.count_label }}{% endif %}
-                · {% translate "Последний просмотр" %} <time datetime="{{ entry.last_completed|date:'c' }}">{{ entry.last_completed|date:"SHORT_DATETIME_FORMAT" }}</time>
-              </span>
-            {% endif %}
+          <summary class="season-history-summary cursor-pointer{% if entry.group_delete_attempt %} pe-8{% endif %}">
+            <span>
+              <span class="font-medium">{{ entry.episode }}</span>
+              {% if entry.last_completed %}
+                <span class="text-sm text-muted">
+                  {% if entry.count_label %} · {{ entry.count_label }}{% endif %}
+                  · {% translate "Последний просмотр" %} <time datetime="{{ entry.last_completed|date:'c' }}">{{ entry.last_completed|date:"SHORT_DATETIME_FORMAT" }}</time>
+                </span>
+              {% endif %}
+            </span>
+            <span aria-hidden="true" class="season-history-marker">▸</span>
           </summary>
           {% include "client/viewing_history_entries.html" with viewing=entry episode_history_entry=True allow_episode_delete=True only %}
         </details>
         {% if entry.group_delete_attempt %}
-          <span class="absolute end-0 top-2">
+          <span class="absolute end-3 top-3">
             {% include "client/viewing_history_delete_button.html" with attempt=entry.group_delete_attempt group=True only %}
           </span>
         {% endif %}

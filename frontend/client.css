@@ -477,3 +477,20 @@ form[data-role-options] .select2-container {
     transition: none;
   }
 }
+
+.season-history-summary {
+  @apply flex items-baseline justify-between gap-2;
+  list-style: none;
+}
+
+.season-history-summary::-webkit-details-marker {
+  display: none;
+}
+
+.season-history-marker {
+  @apply shrink-0 text-muted;
+}
+
+details[open] > .season-history-summary > .season-history-marker {
+  transform: rotate(90deg);
+}

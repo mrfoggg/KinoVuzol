@@ -7,19 +7,22 @@
   {% for session in history.sessions %}
     {% with attempt=session.attempt maximum=session.attempt.required_items|length %}
       <details class="mt-3 rounded-lg border border-edge p-3">
-        <summary class="cursor-pointer font-medium">
-          {% if attempt.is_rewatch %}{% translate "Пересмотр сезона" %}{% else %}{% translate "Просмотр сезона" %}{% endif %}
-          {% if maximum %} · {% blocktranslate with value=session.progress %}{{ value }} из {{ maximum }} серий{% endblocktranslate %}{% endif %}
-          <span class="text-sm text-muted">
-            · <time datetime="{{ attempt.started_at|date:'c' }}">{{ attempt.started_at|date:"SHORT_DATE_FORMAT" }}</time>
-            {% if attempt.ended_at %}
-              <span aria-hidden="true">–</span>
-              <time datetime="{{ attempt.ended_at|date:'c' }}">{{ attempt.ended_at|date:"SHORT_DATE_FORMAT" }}</time>
-            {% else %}
-              · {{ attempt.get_result_display }}
-            {% endif %}
-            {% if attempt.result == "cancelled" %} · {{ attempt.history_label }}{% endif %}
+        <summary class="season-history-summary cursor-pointer font-medium">
+          <span>
+            {% if attempt.is_rewatch %}{% translate "Пересмотр сезона" %}{% else %}{% translate "Просмотр сезона" %}{% endif %}
+            {% if maximum %} · {% blocktranslate with value=session.progress %}{{ value }} из {{ maximum }} серий{% endblocktranslate %}{% endif %}
+            <span class="text-sm text-muted">
+              · <time datetime="{{ attempt.started_at|date:'c' }}">{{ attempt.started_at|date:"SHORT_DATE_FORMAT" }}</time>
+              {% if attempt.ended_at %}
+                <span aria-hidden="true">–</span>
+                <time datetime="{{ attempt.ended_at|date:'c' }}">{{ attempt.ended_at|date:"SHORT_DATE_FORMAT" }}</time>
+              {% else %}
+                · {{ attempt.get_result_display }}
+              {% endif %}
+              {% if attempt.result == "cancelled" %} · {{ attempt.history_label }}{% endif %}
+            </span>
           </span>
+          <span aria-hidden="true" class="season-history-marker">▸</span>
         </summary>
         {% if session.episodes %}
           {% include "client/season_history_episodes.html" with episodes=session.episodes only %}
@@ -45,7 +48,10 @@
 
 {% if history.jellyfin %}
   <details class="mt-4 border-t border-edge pt-4">
-    <summary class="cursor-pointer font-semibold">{% translate "Сводка Jellyfin по эпизодам" %}</summary>
+    <summary class="season-history-summary cursor-pointer font-semibold">
+      <span>{% translate "Сводка Jellyfin по эпизодам" %}</span>
+      <span aria-hidden="true" class="season-history-marker">▸</span>
+    </summary>
     {% for entry in history.jellyfin %}
       <div class="mt-3">
         <h3 class="font-medium">{{ entry.episode }}</h3>
