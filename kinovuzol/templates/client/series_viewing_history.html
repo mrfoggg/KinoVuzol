@@ -21,7 +21,7 @@
         </span>
         <span class="inline-flex shrink-0 items-center">
           <span aria-hidden="true" class="season-history-marker">▸</span>
-          {% if allow_episode_delete %}
+          {% if allow_episode_delete and not episode_detail %}
             {% include "client/viewing_history_delete_button.html" with attempt=attempt session_delete=True only %}
           {% endif %}
         </span>
@@ -38,12 +38,17 @@
 {% if episode_detail %}
   {% for entry in history.outside %}
     {% for session in entry.history.sessions %}
-      {% include "client/season_viewing_session.html" with session=session season=entry.season episode_detail=True only %}
+      {% include "client/season_viewing_session.html" with session=session season=entry.season episode_detail=True allow_episode_delete=allow_episode_delete only %}
     {% endfor %}
     {% if entry.history.outside %}
       <section class="mt-4 border-t border-edge pt-4">
-        <h3 class="font-semibold">{% translate "Просмотры вне сеанса" %}</h3>
-        {% include "client/season_history_episodes.html" with episodes=entry.history.outside only %}
+        <div class="flex items-center gap-2">
+          <h3 class="font-semibold">{% translate "Просмотры вне сеанса" %}</h3>
+          {% if allow_episode_delete and entry.history.can_clear_outside %}
+            {% include "client/viewing_history_delete_button.html" with outside=True only %}
+          {% endif %}
+        </div>
+        {% include "client/season_history_episodes.html" with episodes=entry.history.outside allow_episode_delete=allow_episode_delete only %}
       </section>
     {% endif %}
   {% endfor %}

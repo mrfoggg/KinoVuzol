@@ -17,13 +17,13 @@
     {% if season_detail %}
       {% include "client/season_viewing_history.html" with history=season_history allow_episode_delete=True only %}
     {% elif series_detail or episode_detail %}
-      {% include "client/series_viewing_history.html" with history=series_history episode_detail=episode_detail allow_episode_delete=series_detail only %}
+      {% include "client/series_viewing_history.html" with history=series_history episode_detail=episode_detail allow_episode_delete=True only %}
     {% else %}
       {% include "client/viewing_history_entries.html" with viewing=viewing collapse_history=episode_detail episode_history_entry=episode_detail only %}
     {% endif %}
   {% endtimezone %}
 </dialog>
-{% if season_detail or series_detail %}
+{% if season_detail or series_detail or episode_detail %}
   <dialog id="viewing-history-delete" aria-labelledby="viewing-history-delete-title" aria-describedby="viewing-history-delete-note"
           class="fixed inset-0 m-auto w-full max-w-[min(28rem,calc(100%-2rem))] rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
     {% translate "Удалить просмотр" as delete_label %}
@@ -35,7 +35,7 @@
     <p id="viewing-history-delete-note" class="mt-2"
        data-single="{% translate 'Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан.' %}"
        data-group="{% translate 'Все завершённые просмотры эпизода из этой группы будут удалены. Прогресс сезона будет пересчитан.' %}"
-       data-outside="{% translate 'Все завершённые просмотры эпизодов этого сезона вне сеанса будут удалены. Прогресс сезона будет пересчитан.' %}"
+       data-outside="{% if episode_detail %}{% translate 'Все завершённые просмотры этого эпизода вне сеанса будут удалены. Прогресс сезона будет пересчитан.' %}{% else %}{% translate 'Все завершённые просмотры эпизодов этого сезона вне сеанса будут удалены. Прогресс сезона будет пересчитан.' %}{% endif %}"
        data-session="{% translate 'Сеанс и все вложенные просмотры будут удалены. Прогресс будет пересчитан.' %}"
        data-series-outside="{% translate 'Самостоятельные сеансы сезонов и просмотры вне сеанса этого сериала будут удалены. Прогресс будет пересчитан.' %}">{% translate "Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан." %}</p>
     <div class="mt-4 flex flex-wrap justify-end gap-2">

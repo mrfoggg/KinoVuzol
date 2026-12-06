@@ -948,11 +948,11 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     if request.method == "POST" and deletion:
         outside = deletion == "delete_outside_session_viewings"
         attempt_id = request.POST[deletion]
-        if not (is_season or is_series) or (not outside and not (
+        if not (is_season or is_series or is_episode) or (not outside and not (
             attempt_id.isascii() and attempt_id.isdecimal() and len(attempt_id) < 19
         )):
             raise Http404
-        season = media
+        season = media.season if is_episode else media
         if is_series and outside:
             try:
                 season_id = UUID(attempt_id)
@@ -968,6 +968,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             delete_season_episode_viewing(
                 request.user, season, None if outside else int(attempt_id),
                 group=deletion == "delete_episode_viewing_group", outside=outside,
+                episode=media if is_episode else None,
             )
         except ViewingPlaybackActive:
             messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))

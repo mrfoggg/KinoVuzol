@@ -306,7 +306,12 @@ class ManualEpisodeRewatchTests(TestCase):
         self.assertTrue(rewatches.filter(pk=newer.pk).exists())
         self.assertEqual(viewing_state(user, season)["completed"], 2)
 
-        self.client.post(season_url, {"delete_episode_viewing": attempt.pk}, HTTP_HOST="localhost")
+        episode_page = self.client.get(second_url, HTTP_HOST="localhost")
+        self.assertContains(episode_page, f'data-delete-history-entry="{attempt.pk}"')
+        self.client.post(url, {"delete_episode_viewing": attempt.pk}, HTTP_HOST="localhost")
+        self.assertTrue(ViewingAttempt.objects.filter(pk=attempt.pk).exists())
+        response = self.client.post(second_url, {"delete_episode_viewing": attempt.pk}, HTTP_HOST="localhost")
+        self.assertRedirects(response, f"{second_url}#movie-viewing-history", fetch_redirect_response=False)
         self.assertEqual(viewing_state(user, second)["completed"], 1)
         self.assertEqual(viewing_state(user, season)["progress"], 1)
         self.assertEqual([entry["watched_at"] for entry in viewing_events(user, kind=MediaKind.SEASON)], [first_pass])

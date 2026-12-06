@@ -1081,9 +1081,11 @@ def remove_episode_rewatch(user, episode):
 
 
 @transaction.atomic
-def delete_season_episode_viewing(user, season, attempt_id=None, *, group=False, outside=False):
+def delete_season_episode_viewing(user, season, attempt_id=None, *, group=False, outside=False, episode=None):
     get_user_model().objects.select_for_update().get(pk=user.pk)
     history = ViewingAttempt.objects.filter(user=user, result=Result.COMPLETE, item__episode__season=season)
+    if episode is not None:
+        history = history.filter(item_id=episode.pk)
     if outside:
         targets = list(history.exclude(parent__item_id=season.pk).select_related(
             "item__episode", "parent",

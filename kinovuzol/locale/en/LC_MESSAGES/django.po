@@ -3197,3 +3197,6 @@ msgstr "The session and all its viewings will be deleted. Progress will be updat
 
 msgid "Самостоятельные сеансы сезонов и просмотры вне сеанса этого сериала будут удалены. Прогресс будет пересчитан."
 msgstr "Standalone season sessions and viewings outside a session for this series will be deleted. Progress will be updated."
+
+msgid "Все завершённые просмотры этого эпизода вне сеанса будут удалены. Прогресс сезона будет пересчитан."
+msgstr "All completed viewings of this episode outside a session will be deleted. Season progress will be updated."
