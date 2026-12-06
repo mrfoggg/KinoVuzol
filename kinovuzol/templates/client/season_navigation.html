@@ -6,7 +6,7 @@
   <h2 class="mb-2 text-sm font-semibold text-muted">{{ seasons_label }}</h2>
   <ul data-season-navigation-rail class="flex gap-2 overflow-x-auto p-1">
     {% for season in seasons %}
-      <li data-banner-badge class="shrink-0 rounded-lg border border-edge bg-canvas/75 px-3 py-1.5">
+      <li data-banner-badge class="shrink-0 rounded-lg border {% if season.current %}border-mint{% else %}border-edge{% endif %} bg-canvas/75 px-3 py-1.5">
         <a href="{{ season.url }}" draggable="false"{% if season.current %} aria-current="page"{% endif %}
            class="inline-flex min-h-9 flex-col gap-0.5 text-sm font-medium whitespace-nowrap hover:text-mint hover:underline aria-[current=page]:text-mint">
           <span>{{ season.label }}{% if season.year %}&nbsp;({{ season.year|unlocalize }}){% endif %}</span>
