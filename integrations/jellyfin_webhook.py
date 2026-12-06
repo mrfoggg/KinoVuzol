@@ -257,7 +257,10 @@ def refresh_viewing(connection, external_id, kind, *, stop_payload=None):
         stop_data = external_id, stop_finished_at(
             stop_payload, data, previously_watched=previously_watched, started_at=started_at,
         )
-    save_viewing_snapshots(settings, profile_id, connection.user_id, CONTENT_TYPES, snapshots, stop_data=stop_data)
+    save_viewing_snapshots(
+        settings, profile_id, connection.user_id, CONTENT_TYPES, snapshots,
+        stop_data=stop_data, source=JellyfinViewingSummary.LastPlayedSource.WEBHOOK,
+    )
 
 
 def stop_finished_at(payload, user_data, *, previously_watched=False, started_at=None):

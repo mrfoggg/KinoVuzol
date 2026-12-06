@@ -3129,3 +3129,12 @@ msgstr "Viewings outside a session"
 
 msgid "Сводка Jellyfin по эпизодам"
 msgstr "Jellyfin episode summary"
+
+msgid "Вебхук Jellyfin"
+msgstr "Jellyfin webhook"
+
+msgid "Импорт через API Jellyfin"
+msgstr "Jellyfin API import"
+
+msgid "Источник даты просмотра"
+msgstr "Viewing date source"

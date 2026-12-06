@@ -3129,3 +3129,12 @@ msgstr "Перегляди поза сеансом"
 
 msgid "Сводка Jellyfin по эпизодам"
 msgstr "Зведення Jellyfin за епізодами"
+
+msgid "Вебхук Jellyfin"
+msgstr "Вебхук Jellyfin"
+
+msgid "Импорт через API Jellyfin"
+msgstr "Імпорт через API Jellyfin"
+
+msgid "Источник даты просмотра"
+msgstr "Джерело дати перегляду"

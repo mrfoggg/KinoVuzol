@@ -143,7 +143,10 @@ def import_jellyfin_viewing(profile_id, user_id, types):
     return save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots)
 
 
-def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *, stop_data=None):
+def save_viewing_snapshots(
+    settings, profile_id, user_id, selected, snapshots, *,
+    stop_data=None, source=JellyfinViewingSummary.LastPlayedSource.API_IMPORT,
+):
     linked = set(JellyfinCard.objects.filter(pk__in=snapshots).values_list("pk", flat=True))
     parents = {}
     logger = logging.getLogger(__name__)
@@ -254,6 +257,14 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
                 summary.position_ticks = 0
                 summary.position_source_id = None
                 completed_item_id = stopped_item_id
+        for item_id, summary in summaries.items():
+            prior = prior_summaries.get(item_id)
+            # Источник относится к сохранённой дате, а не к последнему обновлению сводки.
+            # The source belongs to the stored date, not the latest summary update.
+            if summary.last_played_at is not None:
+                summary.last_played_source = (
+                    prior.last_played_source if prior and summary.last_played_at == prior.last_played_at else source
+                )
         previously_watched = {
             item_id for item_id, prior in prior_summaries.items() if prior.played or prior.play_count
         }
@@ -277,7 +288,9 @@ def save_viewing_snapshots(settings, profile_id, user_id, selected, snapshots, *
         JellyfinViewingSummary.objects.bulk_create(
             summaries.values(), update_conflicts=True, batch_size=500,
             unique_fields=["user", "item", "profile_id"],
-            update_fields=["played", "play_count", "last_played_at", "position_ticks", "position_source_id"],
+            update_fields=[
+                "played", "play_count", "last_played_at", "last_played_source", "position_ticks", "position_source_id",
+            ],
         )
         if completed_item_id is not None:
             # Подтверждённое завершение Jellyfin также закрывает вручную начатую сессию.

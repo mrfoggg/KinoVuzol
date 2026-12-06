@@ -1226,12 +1226,19 @@ class JellyfinWebhookLog(models.Model):
 
 
 class JellyfinViewingSummary(models.Model):
+    class LastPlayedSource(models.TextChoices):
+        WEBHOOK = "webhook", _("Вебхук Jellyfin")
+        API_IMPORT = "api_import", _("Импорт через API Jellyfin")
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     item = models.ForeignKey(MediaItem, on_delete=models.CASCADE)
     profile_id = models.UUIDField()
     played = models.BooleanField(default=False)
     play_count = models.PositiveIntegerField(default=0)
     last_played_at = models.DateTimeField(null=True)
+    last_played_source = models.CharField(
+        _("Источник даты просмотра"), max_length=10, choices=LastPlayedSource, blank=True, default="", editable=False,
+    )
     position_ticks = models.PositiveBigIntegerField(default=0)
     position_source_id = models.UUIDField(null=True, editable=False)
     ignore_snapshot_through = models.DateTimeField(null=True, editable=False)

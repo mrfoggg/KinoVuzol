@@ -1009,8 +1009,9 @@ def remove_episode_rewatch(user, episode):
         for summary in summaries:
             summary.play_count -= 1
             summary.last_played_at = previous_date
+            summary.last_played_source = ""
             summary.ignore_snapshot_through = max(filter(None, (ended_at, summary.ignore_snapshot_through)))
-            summary.save(update_fields=["play_count", "last_played_at", "ignore_snapshot_through"])
+            summary.save(update_fields=["play_count", "last_played_at", "last_played_source", "ignore_snapshot_through"])
 
     parent = attempt.parent if attempt else None
     if attempt:

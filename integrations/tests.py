@@ -66,15 +66,30 @@ class JellyfinRewatchTests(TestCase):
         def dates(kind):
             return [(entry["watched_at"], bool(entry["rewatch"])) for entry in viewing_events(user, kind=kind)]
 
+        summaries = JellyfinViewingSummary.objects.filter(user=user, profile_id=connection.profile_id)
+        self.assertEqual(summaries.get(item=first.item).last_played_source, "")
+        summaries.filter(item=first.item).delete()
+        snapshot(first, first_pass, 0)
+        row = jellyfin_json.return_value
+        settings = SiteSettings.get_solo()
+        save_viewing_snapshots(settings, connection.profile_id, user.pk, CONTENT_TYPES, {
+            first.pk: (row, row["UserData"]),
+        })
+        self.assertEqual(summaries.get(item=first.item).last_played_source, "api_import")
+
         event(first, "PlaybackStart", replay_start)
         snapshot(first, first_finished, 0)
         event(first, "PlaybackStop", first_finished, PlayedToCompletion="True")
+        row = jellyfin_json.return_value
+        save_viewing_snapshots(settings, connection.profile_id, user.pk, CONTENT_TYPES, {
+            first.pk: (row, row["UserData"]),
+        })
+        self.assertEqual(summaries.get(item=first.item).last_played_source, "webhook")
         event(second, "PlaybackStart", first_finished + timedelta(seconds=1))
         snapshot(second, partial_stop, 40_000_000)
         event(second, "PlaybackStop", partial_stop, PlayedToCompletion="False")
         event(second, "PlaybackStart", partial_stop)
         event(second, "UserDataSaved", partial_stop, SaveReason="PlaybackFinished")
-        settings = SiteSettings.get_solo()
         row = jellyfin_json.return_value
         save_viewing_snapshots(settings, connection.profile_id, user.pk, CONTENT_TYPES, {
             second.pk: (row, row["UserData"]),
@@ -109,6 +124,7 @@ class JellyfinRewatchTests(TestCase):
         controls = viewing_state(user, episode)["episode_rewatch"]
         update_episode_rewatch(user, episode, undo=True, expected_state=controls["state"])
         self.assertEqual(viewing_state(user, episode)["completed"], 1)
+        self.assertEqual(summaries.get(item=second.item).last_played_source, "")
         self.assertEqual(dates(MediaKind.SEASON), [(first_pass, False)])
         event(second, "PlaybackStop", second_finished, PlayedToCompletion="True")
         row = jellyfin_json.return_value
