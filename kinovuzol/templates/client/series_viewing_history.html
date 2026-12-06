@@ -1,0 +1,50 @@
+{% load i18n %}
+
+{% for session in history.sessions %}
+  {% with attempt=session.attempt maximum=session.attempt.required_items|length %}
+    <details class="mt-3 rounded-lg border border-edge p-3">
+      <summary class="season-history-summary cursor-pointer font-semibold">
+        <span>
+          {% if attempt.is_rewatch %}{% translate "Пересмотр сериала" %}{% else %}{% translate "Просмотр сериала" %}{% endif %}
+          {% if maximum %} · {% blocktranslate with value=session.completed_seasons|length %}{{ value }} из {{ maximum }} сезонов{% endblocktranslate %}{% endif %}
+          <span class="text-sm text-muted">
+            · <time datetime="{{ attempt.started_at|date:'c' }}">{{ attempt.started_at|date:"SHORT_DATE_FORMAT" }}</time>
+            {% if attempt.ended_at %}
+              <span aria-hidden="true">–</span>
+              <time datetime="{{ attempt.ended_at|date:'c' }}">{{ attempt.ended_at|date:"SHORT_DATE_FORMAT" }}</time>
+            {% else %}
+              · {{ attempt.get_result_display }}
+            {% endif %}
+            {% if attempt.result == "cancelled" %} · {{ attempt.history_label }}{% endif %}
+          </span>
+        </span>
+        <span aria-hidden="true" class="season-history-marker">▸</span>
+      </summary>
+      {% for entry in session.seasons %}
+        {% include "client/season_viewing_session.html" with session=entry.session season=entry.season only %}
+      {% empty %}
+        <p class="mt-2 text-sm text-muted">{% translate "История просмотров пока пуста." %}</p>
+      {% endfor %}
+    </details>
+  {% endwith %}
+{% endfor %}
+
+{% if history.outside %}
+  <section class="mt-4 border-t border-edge pt-4">
+    <h3 class="font-semibold">{% translate "Просмотры вне сеанса сериала" %}</h3>
+    {% for entry in history.outside %}
+      <details class="mt-2 rounded-lg border border-edge p-3">
+        <summary class="season-history-summary cursor-pointer font-semibold">
+          <span>{{ entry.season }}</span>
+          <span aria-hidden="true" class="season-history-marker">▸</span>
+        </summary>
+        {% include "client/season_viewing_history.html" with history=entry.history only %}
+      </details>
+    {% endfor %}
+  </section>
+{% endif %}
+
+{% include "client/episode_jellyfin_history.html" with episodes=history.jellyfin show_episode_season=True only %}
+{% if not history.sessions and not history.outside and not history.jellyfin %}
+  <p class="mt-2 text-sm text-muted">{% translate "История просмотров пока пуста." %}</p>
+{% endif %}

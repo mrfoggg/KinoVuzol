@@ -3163,3 +3163,16 @@ msgstr "All completed episode viewings outside a session for this season will be
 
 msgid "История просмотров сериала"
 msgstr "Series viewing history"
+
+msgid "Просмотр сериала"
+msgstr "Series viewing"
+
+msgid "Пересмотр сериала"
+msgstr "Series rewatch"
+
+#, python-format
+msgid "%(value)s из %(maximum)s сезонов"
+msgstr "%(value)s of %(maximum)s seasons"
+
+msgid "Просмотры вне сеанса сериала"
+msgstr "Viewings outside a series session"

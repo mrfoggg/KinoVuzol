@@ -223,17 +223,35 @@ def season_viewing_history(viewing, episode_history):
     }
 
 
-def series_season_histories(user, show, episode_history):
+def series_viewing_history(user, show, viewing, episode_history):
     by_season = defaultdict(list)
     for entry in episode_history:
         by_season[entry["episode"].season_id].append(entry)
     attempts = defaultdict(list)
     for attempt in ViewingAttempt.objects.filter(user=user, item__season__show=show).order_by("-started_at", "-pk"):
         attempts[attempt.item_id].append(attempt)
-    return [
-        {"season": season, "history": season_viewing_history({"history": attempts[season.pk]}, by_season[season.pk])}
-        for season in show.seasons.filter(pk__in=by_season.keys() | attempts.keys()).order_by("number", "pk")
-    ]
+    sessions = {
+        attempt.pk: {"attempt": attempt, "seasons": [], "completed_seasons": set()}
+        for attempt in viewing["history"]
+    }
+    outside = []
+    jellyfin = []
+    for season in show.seasons.filter(pk__in=by_season.keys() | attempts.keys()).order_by("number", "pk"):
+        history = season_viewing_history({"history": attempts[season.pk]}, by_season[season.pk])
+        standalone = []
+        for season_session in history["sessions"]:
+            attempt = season_session["attempt"]
+            series_session = sessions.get(attempt.parent_id)
+            if series_session is None:
+                standalone.append(season_session)
+                continue
+            series_session["seasons"].append({"season": season, "session": season_session})
+            if attempt.result == Result.COMPLETE and str(season.pk) in series_session["attempt"].required_items:
+                series_session["completed_seasons"].add(season.pk)
+        if standalone or history["outside"]:
+            outside.append({"season": season, "history": {"sessions": standalone, "outside": history["outside"]}})
+        jellyfin.extend(history["jellyfin"])
+    return {"sessions": list(sessions.values()), "outside": outside, "jellyfin": jellyfin}
 
 
 def inferred_first_viewing(completed, watched, available, total, terminal):

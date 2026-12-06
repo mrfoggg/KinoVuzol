@@ -17,25 +17,7 @@
     {% if season_detail %}
       {% include "client/season_viewing_history.html" with history=season_history allow_episode_delete=True only %}
     {% elif series_detail %}
-      {% if viewing.history %}
-      <section class="mt-4">
-        <h3 class="font-semibold">{% translate "Просмотры сериала" %}</h3>
-        {% include "client/viewing_history_entries.html" with viewing=viewing hide_jellyfin=True only %}
-      </section>
-      {% endif %}
-      <section class="mt-4 border-t border-edge pt-4">
-        {% for entry in series_history %}
-          <details class="mb-2 rounded-lg border border-edge p-3">
-            <summary class="season-history-summary cursor-pointer font-semibold">
-              <span>{{ entry.season }}</span>
-              <span aria-hidden="true" class="season-history-marker">▸</span>
-            </summary>
-            {% include "client/season_viewing_history.html" with history=entry.history only %}
-          </details>
-        {% empty %}
-          <p class="mt-2 text-sm text-muted">{% translate "История просмотров пока пуста." %}</p>
-        {% endfor %}
-      </section>
+      {% include "client/series_viewing_history.html" with history=series_history only %}
     {% else %}
       {% include "client/viewing_history_entries.html" with viewing=viewing collapse_history=episode_detail episode_history_entry=episode_detail only %}
     {% endif %}
