@@ -16,8 +16,8 @@
   {% timezone "Europe/Kyiv" %}
     {% if season_detail %}
       {% include "client/season_viewing_history.html" with history=season_history allow_episode_delete=True only %}
-    {% elif series_detail %}
-      {% include "client/series_viewing_history.html" with history=series_history only %}
+    {% elif series_detail or episode_detail %}
+      {% include "client/series_viewing_history.html" with history=series_history episode_detail=episode_detail only %}
     {% else %}
       {% include "client/viewing_history_entries.html" with viewing=viewing collapse_history=episode_detail episode_history_entry=episode_detail only %}
     {% endif %}

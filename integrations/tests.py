@@ -245,9 +245,12 @@ class ManualEpisodeRewatchTests(TestCase):
         post(first, "complete_rewatch")
         self.assertEqual(viewing_state(user, season)["progress"], 1)
         page = self.client.get(url, HTTP_HOST="localhost")
-        self.assertContains(page, "История просмотров (3)")
+        self.assertContains(page, "Пересмотр сериала")
+        self.assertContains(page, "Просмотры вне сеанса")
         self.assertContains(page, '<span class="font-medium">Повторный просмотр</span>', count=2, html=True)
         self.assertNotContains(page, '<span aria-hidden="true">–</span>', html=True)
+        episode_history = page.context["series_viewing_history"]
+        self.assertEqual(len(episode_history["sessions"][0]["seasons"][0]["session"]["episodes"][0]["history"]), 2)
         season_url = reverse("client_season_detail", args=[season.pk])
         season_page = self.client.get(season_url, HTTP_HOST="localhost")
         self.assertContains(season_page, "Пересмотр сезона")

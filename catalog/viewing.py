@@ -223,12 +223,30 @@ def season_viewing_history(viewing, episode_history):
     }
 
 
-def series_viewing_history(user, show, viewing, episode_history):
+def episode_session_history(user, episode, viewing):
+    history = list(viewing["history"])
+    jellyfin = viewing["jellyfin_history"]
+    season_attempt_ids = {attempt.parent_id for attempt in history if attempt.parent_id}
+    series_attempt_ids = ViewingAttempt.objects.filter(
+        user=user, item_id=episode.season_id, pk__in=season_attempt_ids,
+    ).values("parent_id")
+    show_attempts = ViewingAttempt.objects.filter(
+        user=user, item_id=episode.season.show_id, pk__in=series_attempt_ids,
+    ).order_by("-started_at", "-pk")
+    return series_viewing_history(user, episode.season.show, {"history": show_attempts}, [{
+        "episode": episode, "history": history, "jellyfin_history": jellyfin if jellyfin and jellyfin[0] else None,
+    }], season_attempt_ids=season_attempt_ids)
+
+
+def series_viewing_history(user, show, viewing, episode_history, *, season_attempt_ids=None):
     by_season = defaultdict(list)
     for entry in episode_history:
         by_season[entry["episode"].season_id].append(entry)
     attempts = defaultdict(list)
-    for attempt in ViewingAttempt.objects.filter(user=user, item__season__show=show).order_by("-started_at", "-pk"):
+    season_attempts = ViewingAttempt.objects.filter(user=user, item__season__show=show).order_by("-started_at", "-pk")
+    if season_attempt_ids is not None:
+        season_attempts = season_attempts.filter(pk__in=season_attempt_ids)
+    for attempt in season_attempts:
         attempts[attempt.item_id].append(attempt)
     sessions = {
         attempt.pk: {"attempt": attempt, "seasons": [], "completed_seasons": set()}

@@ -5,7 +5,7 @@
       <span>
         {% if season %}{{ season }} · {% endif %}
         {% if attempt.is_rewatch %}{% translate "Пересмотр сезона" %}{% else %}{% translate "Просмотр сезона" %}{% endif %}
-        {% if maximum %} · {% blocktranslate with value=session.progress %}{{ value }} из {{ maximum }} серий{% endblocktranslate %}{% endif %}
+        {% if maximum and not episode_detail %} · {% blocktranslate with value=session.progress %}{{ value }} из {{ maximum }} серий{% endblocktranslate %}{% endif %}
         <span class="text-sm text-muted">
           · <time datetime="{{ attempt.started_at|date:'c' }}">{{ attempt.started_at|date:"SHORT_DATE_FORMAT" }}</time>
           {% if attempt.ended_at %}

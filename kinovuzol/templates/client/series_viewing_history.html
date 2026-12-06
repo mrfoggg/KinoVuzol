@@ -6,7 +6,7 @@
       <summary class="season-history-summary cursor-pointer font-semibold">
         <span>
           {% if attempt.is_rewatch %}{% translate "Пересмотр сериала" %}{% else %}{% translate "Просмотр сериала" %}{% endif %}
-          {% if maximum %} · {% blocktranslate with value=session.completed_seasons|length %}{{ value }} из {{ maximum }} сезонов{% endblocktranslate %}{% endif %}
+          {% if maximum and not episode_detail %} · {% blocktranslate with value=session.completed_seasons|length %}{{ value }} из {{ maximum }} сезонов{% endblocktranslate %}{% endif %}
           <span class="text-sm text-muted">
             · <time datetime="{{ attempt.started_at|date:'c' }}">{{ attempt.started_at|date:"SHORT_DATE_FORMAT" }}</time>
             {% if attempt.ended_at %}
@@ -21,7 +21,7 @@
         <span aria-hidden="true" class="season-history-marker">▸</span>
       </summary>
       {% for entry in session.seasons %}
-        {% include "client/season_viewing_session.html" with session=entry.session season=entry.season only %}
+        {% include "client/season_viewing_session.html" with session=entry.session season=entry.season episode_detail=episode_detail only %}
       {% empty %}
         <p class="mt-2 text-sm text-muted">{% translate "История просмотров пока пуста." %}</p>
       {% endfor %}
@@ -29,7 +29,22 @@
   {% endwith %}
 {% endfor %}
 
-{% if history.outside %}
+{% if episode_detail %}
+  {% for entry in history.outside %}
+    {% for session in entry.history.sessions %}
+      {% include "client/season_viewing_session.html" with session=session season=entry.season episode_detail=True only %}
+    {% endfor %}
+    {% if entry.history.outside %}
+      <section class="mt-4 border-t border-edge pt-4">
+        <h3 class="font-semibold">{% translate "Просмотры вне сеанса" %}</h3>
+        {% include "client/season_history_episodes.html" with episodes=entry.history.outside only %}
+      </section>
+    {% endif %}
+  {% endfor %}
+  {% for entry in history.jellyfin %}
+    {% include "client/jellyfin_viewing_summary.html" with jellyfin_history=entry.jellyfin_history only %}
+  {% endfor %}
+{% elif history.outside %}
   <section class="mt-4 border-t border-edge pt-4">
     <h3 class="font-semibold">{% translate "Просмотры вне сеанса сериала" %}</h3>
     {% for entry in history.outside %}
@@ -44,7 +59,9 @@
   </section>
 {% endif %}
 
-{% include "client/episode_jellyfin_history.html" with episodes=history.jellyfin show_episode_season=True only %}
+{% if not episode_detail %}
+  {% include "client/episode_jellyfin_history.html" with episodes=history.jellyfin show_episode_season=True only %}
+{% endif %}
 {% if not history.sessions and not history.outside and not history.jellyfin %}
   <p class="mt-2 text-sm text-muted">{% translate "История просмотров пока пуста." %}</p>
 {% endif %}
