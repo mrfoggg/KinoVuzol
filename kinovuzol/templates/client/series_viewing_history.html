@@ -19,7 +19,12 @@
             {% if attempt.result == "cancelled" %} · {{ attempt.history_label }}{% endif %}
           </span>
         </span>
-        <span aria-hidden="true" class="season-history-marker">▸</span>
+        <span class="inline-flex shrink-0 items-center">
+          <span aria-hidden="true" class="season-history-marker">▸</span>
+          {% if allow_episode_delete %}
+            {% include "client/viewing_history_delete_button.html" with attempt=attempt session_delete=True only %}
+          {% endif %}
+        </span>
       </summary>
       {% for entry in session.seasons %}
         {% include "client/season_viewing_session.html" with session=entry.session season=entry.season episode_detail=episode_detail allow_episode_delete=allow_episode_delete only %}
@@ -47,7 +52,12 @@
   {% endfor %}
 {% elif history.outside %}
   <section class="mt-4 border-t border-edge pt-4">
-    <h3 class="font-semibold">{% translate "Просмотры вне сеанса сериала" %}</h3>
+    <div class="flex items-center gap-2">
+      <h3 class="font-semibold">{% translate "Просмотры вне сеанса сериала" %}</h3>
+      {% if allow_episode_delete %}
+        {% include "client/viewing_history_delete_button.html" with series_outside=True only %}
+      {% endif %}
+    </div>
     {% for entry in history.outside %}
       <details class="mt-2 rounded-lg border border-edge p-3">
         <summary class="season-history-summary cursor-pointer font-semibold">

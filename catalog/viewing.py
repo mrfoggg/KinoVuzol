@@ -11,7 +11,7 @@ from django.db.models.functions import Greatest
 from django.utils import timezone
 from django.utils.translation import get_language, gettext, gettext_lazy as _, pgettext
 
-from .models import Episode, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaItem, Season, SiteSettings, TVShow, ViewingAttempt, ViewingDecision, ViewingPlan, ViewingPriority, ViewingStatus
+from .models import Episode, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection, MediaItem, MediaKind, Season, SiteSettings, TVShow, ViewingAttempt, ViewingDecision, ViewingPlan, ViewingPriority, ViewingStatus
 
 Result = ViewingAttempt.Result
 JELLYFIN_PLAYBACK_TIMEOUT = timedelta(minutes=3)
@@ -1119,6 +1119,56 @@ def delete_season_episode_viewing(user, season, attempt_id=None, *, group=False,
     record_viewing_status_changes(user, lineage, previous)
 
 
+@transaction.atomic
+def delete_viewing_session(user, media, attempt_id=None, *, outside=False):
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    attempts = ViewingAttempt.objects.filter(user=user)
+    if outside:
+        roots = attempts.filter(item__season__show=media).exclude(parent__item_id=media.pk)
+    else:
+        scope = Q(item_id=media.pk)
+        if isinstance(media, TVShow):
+            scope |= Q(item__season__show=media)
+        roots = attempts.filter(scope, pk=attempt_id)
+        if not roots.exists():
+            raise ViewingActionUnavailable(_("Статус просмотра изменился. Повторите действие."))
+    root_ids = list(roots.values_list("pk", flat=True))
+    descendants = Q(parent_id__in=root_ids) | Q(parent__parent_id__in=root_ids)
+    episodes = attempts.filter(item__kind=MediaKind.EPISODE)
+    episode_scope = descendants
+    if outside:
+        episode_scope |= Q(item__episode__season__show=media) & ~Q(
+            parent__item_id=F("item__episode__season_id"),
+        )
+    targets = list(episodes.filter(episode_scope).select_related(
+        "item__episode__season__show", "parent",
+    ).order_by(F("ended_at").desc(nulls_last=True), "-pk"))
+    containers = attempts.filter(Q(pk__in=root_ids) | descendants).exclude(item__kind=MediaKind.EPISODE)
+    container_rows = list(containers.select_related("item__season__show", "item__tv_show"))
+    affected = {entry.item_id: getattr(entry.item, entry.item.kind) for entry in container_rows}
+    for target in targets:
+        episode = target.item.episode
+        affected.update({episode.pk: episode, episode.season_id: episode.season, episode.season.show_id: episode.season.show})
+    for entry in tuple(affected.values()):
+        if isinstance(entry, Season):
+            affected[entry.show_id] = entry.show
+    if any(has_live_viewing_playback(user, entry) for entry in affected.values()):
+        raise ViewingPlaybackActive
+    previous = {pk: viewing_state(user, entry, summary=False, include_rewatch=True) for pk, entry in affected.items()}
+    for target in targets:
+        history = episodes.filter(item_id=target.item_id, result=Result.COMPLETE)
+        remove_episode_viewing(
+            user, target.item.episode, history,
+            target.ended_at if target.result == Result.COMPLETE else None, target, allow_first=True,
+        )
+    container_ids = {entry.pk for entry in container_rows}
+    remaining_parents = {entry.parent_id for entry in container_rows if entry.parent_id} - container_ids
+    attempts.filter(pk__in=container_ids).delete()
+    for parent in attempts.filter(pk__in=remaining_parents):
+        refresh_parent_viewing(parent)
+    record_viewing_status_changes(user, affected.values(), previous)
+
+
 def remove_episode_viewing(user, episode, history, ended_at, attempt, *, allow_first=False):
     remaining = history.exclude(pk=attempt.pk) if attempt else history
     if ended_at and (not attempt or not attempt.manually_completed) and not remaining.filter(ended_at=ended_at).exists():
@@ -1141,6 +1191,10 @@ def remove_episode_viewing(user, episode, history, ended_at, attempt, *, allow_f
     parent = attempt.parent if attempt else None
     if attempt:
         attempt.delete()
+    refresh_parent_viewing(parent)
+
+
+def refresh_parent_viewing(parent):
     while parent and parent.result == Result.COMPLETE and parent.required_items:
         if progress(parent) == len(parent.required_items):
             latest = parent.parts.filter(result=Result.COMPLETE).aggregate(last=Max("ended_at"))["last"]

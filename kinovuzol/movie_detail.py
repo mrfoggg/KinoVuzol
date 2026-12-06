@@ -37,7 +37,7 @@ from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
     PLAN_OPERATIONS, parse_viewing_priority,
     CLIENT_VIEWING_OPERATIONS, CONTAINER_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive, episode_air_date, episode_viewing_history,
-    delete_season_episode_viewing, episode_session_history, released_episodes, reset_viewing_history, season_viewing_history,
+    delete_season_episode_viewing, delete_viewing_session, episode_session_history, released_episodes, reset_viewing_history, season_viewing_history,
     series_viewing_history, update_episode_rewatch, update_viewing, viewing_state,
 )
 from integrations.models import jellyfin_item_url
@@ -928,6 +928,20 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
+    if request.method == "POST" and ("delete_viewing_session" in request.POST or "delete_series_outside" in request.POST):
+        outside = "delete_series_outside" in request.POST
+        attempt_id = request.POST.get("delete_viewing_session", "")
+        if not (is_season or is_series) or (outside and not is_series) or (not outside and not (
+            attempt_id.isascii() and attempt_id.isdecimal() and len(attempt_id) < 19
+        )):
+            raise Http404
+        try:
+            delete_viewing_session(request.user, media, None if outside else int(attempt_id), outside=outside)
+        except ViewingPlaybackActive:
+            messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
+        except ViewingActionUnavailable as error:
+            messages.warning(request, str(error))
+        return redirect(f"{detail_url}#movie-viewing-history")
     deletion = next((field for field in (
         "delete_outside_session_viewings", "delete_episode_viewing_group", "delete_episode_viewing",
     ) if field in request.POST), None)

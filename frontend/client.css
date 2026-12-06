@@ -507,6 +507,6 @@ form[data-role-options] .select2-container {
   @apply shrink-0 text-muted;
 }
 
-details[open] > .season-history-summary > .season-history-marker {
+details[open] > .season-history-summary .season-history-marker {
   transform: rotate(90deg);
 }

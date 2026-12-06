@@ -336,6 +336,23 @@ class ManualEpisodeRewatchTests(TestCase):
         self.assertEqual(viewing_state(user, second)["completed"], 0)
         self.assertEqual(viewing_state(user, season)["progress"], 1)
         self.assertNotContains(self.client.get(season_url, HTTP_HOST="localhost"), "data-delete-history-outside")
+        standalone = ViewingAttempt.objects.create(
+            user=user, item_id=season.pk, result=ViewingAttempt.Result.CANCELLED, ended_at=first_pass,
+        )
+        standalone_episode = ViewingAttempt.objects.create(
+            user=user, item_id=second.pk, parent=standalone, result=ViewingAttempt.Result.COMPLETE, ended_at=first_pass,
+        )
+        series_page = self.client.get(series_url, HTTP_HOST="localhost")
+        self.assertContains(series_page, 'data-delete-history-mode="session"')
+        self.assertContains(series_page, 'data-delete-history-mode="seriesOutside"')
+        response = self.client.post(series_url, {"delete_series_outside": "1"}, HTTP_HOST="localhost")
+        self.assertRedirects(response, f"{series_url}#movie-viewing-history", fetch_redirect_response=False)
+        self.assertFalse(ViewingAttempt.objects.filter(pk__in=[standalone.pk, standalone_episode.pk]).exists())
+        self.assertTrue(ViewingAttempt.objects.filter(pk=newer.pk).exists())
+        series_session = ViewingAttempt.objects.get(user=user, item_id=show.pk)
+        response = self.client.post(series_url, {"delete_viewing_session": series_session.pk}, HTTP_HOST="localhost")
+        self.assertRedirects(response, f"{series_url}#movie-viewing-history", fetch_redirect_response=False)
+        self.assertFalse(ViewingAttempt.objects.filter(user=user).exists())
 
     def test_manual_rewatch_increments_an_imported_count_and_survives_import(self):
         user = get_user_model().objects.create_user(username="mixed-viewer")

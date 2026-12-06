@@ -3185,3 +3185,15 @@ msgstr "Next season"
 
 msgid "Предыдущий эпизод"
 msgstr "Previous episode"
+
+msgid "Удалить сеанс"
+msgstr "Delete session"
+
+msgid "Удалить просмотры вне сеанса сериала"
+msgstr "Delete viewings outside the series session"
+
+msgid "Сеанс и все вложенные просмотры будут удалены. Прогресс будет пересчитан."
+msgstr "The session and all its viewings will be deleted. Progress will be updated."
+
+msgid "Самостоятельные сеансы сезонов и просмотры вне сеанса этого сериала будут удалены. Прогресс будет пересчитан."
+msgstr "Standalone season sessions and viewings outside a session for this series will be deleted. Progress will be updated."

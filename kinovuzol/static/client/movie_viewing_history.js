@@ -31,15 +31,18 @@
     if (!dialog) return;
     const trigger = event.target.closest("[data-delete-history-entry], [data-delete-history-outside]");
     if (trigger) {
+      event.preventDefault();
       const submit = dialog.querySelector("[data-confirm-history-delete]");
       const title = dialog.querySelector("#viewing-history-delete-title");
       const note = dialog.querySelector("#viewing-history-delete-note");
-      const mode = trigger.hasAttribute("data-delete-history-outside") ? "outside"
-        : trigger.hasAttribute("data-delete-history-group") ? "group" : "single";
+      const mode = trigger.dataset.deleteHistoryMode ?? (trigger.hasAttribute("data-delete-history-outside") ? "outside"
+        : trigger.hasAttribute("data-delete-history-group") ? "group" : "single");
       title.textContent = title.dataset[mode];
       note.textContent = note.dataset[mode];
       submit.textContent = title.textContent;
       submit.name = {
+        session: "delete_viewing_session",
+        seriesOutside: "delete_series_outside",
         outside: "delete_outside_session_viewings",
         group: "delete_episode_viewing_group",
         single: "delete_episode_viewing",

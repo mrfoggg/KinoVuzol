@@ -17,7 +17,12 @@
           {% if attempt.result == "cancelled" %} · {{ attempt.history_label }}{% endif %}
         </span>
       </span>
-      <span aria-hidden="true" class="season-history-marker">▸</span>
+      <span class="inline-flex shrink-0 items-center">
+        <span aria-hidden="true" class="season-history-marker">▸</span>
+        {% if allow_episode_delete %}
+          {% include "client/viewing_history_delete_button.html" with attempt=attempt session_delete=True only %}
+        {% endif %}
+      </span>
     </summary>
     {% if session.episodes %}
       {% include "client/season_history_episodes.html" with episodes=session.episodes allow_episode_delete=allow_episode_delete only %}
