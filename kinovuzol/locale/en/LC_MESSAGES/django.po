@@ -3148,3 +3148,15 @@ msgstr "Delete viewing"
 
 msgid "Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан."
 msgstr "This entry will be removed from the episode history. Season progress will be updated."
+
+msgid "Удалить все просмотры из этой группы"
+msgstr "Delete all viewings in this group"
+
+msgid "Все завершённые просмотры эпизода из этой группы будут удалены. Прогресс сезона будет пересчитан."
+msgstr "All completed viewings of this episode in this group will be deleted. Season progress will be updated."
+
+msgid "Удалить все просмотры вне сеанса"
+msgstr "Delete all viewings outside a session"
+
+msgid "Все завершённые просмотры эпизодов этого сезона вне сеанса будут удалены. Прогресс сезона будет пересчитан."
+msgstr "All completed episode viewings outside a session for this season will be deleted. Season progress will be updated."

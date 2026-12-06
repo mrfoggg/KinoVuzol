@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from django.contrib.auth import get_user_model
 from django.contrib.humanize.templatetags.humanize import ordinal
 from django.db import transaction
-from django.db.models import Exists, Max, Min, OuterRef, Q, Subquery, Value
+from django.db.models import Exists, F, Max, Min, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Greatest
 from django.utils import timezone
 from django.utils.translation import get_language, gettext, gettext_lazy as _, pgettext
@@ -186,6 +186,7 @@ def viewing_count_label(number):
 def season_viewing_history(viewing, episode_history):
     sessions = {attempt.pk: {"attempt": attempt, "episodes": [], "progress": 0} for attempt in viewing["history"]}
     outside = []
+    can_clear_outside = False
     jellyfin = []
     for entry in episode_history:
         episode = entry["episode"]
@@ -195,17 +196,17 @@ def season_viewing_history(viewing, episode_history):
         for attempt in entry["history"]:
             by_session[attempt.parent_id if attempt.parent_id in sessions else None].append(attempt)
         for session_id, history in by_session.items():
-            completed = [
-                attempt for attempt in history if attempt.result == Result.COMPLETE and attempt.ended_at
-            ]
+            completed = [attempt for attempt in history if attempt.result == Result.COMPLETE]
             row = {
                 "episode": episode,
                 "history": history,
-                "last_completed": max((attempt.ended_at for attempt in completed), default=None),
+                "last_completed": max((attempt.ended_at for attempt in completed if attempt.ended_at), default=None),
                 "count_label": viewing_count_label(len(completed)) if len(completed) > 1 else "",
+                "group_delete_attempt": completed[0] if len(completed) > 1 else None,
             }
             if session_id is None:
                 outside.append(row)
+                can_clear_outside |= bool(completed)
                 continue
             session = sessions[session_id]
             session["episodes"].append(row)
@@ -214,7 +215,8 @@ def season_viewing_history(viewing, episode_history):
             ):
                 session["progress"] += 1
     return {
-        "sessions": list(sessions.values()), "outside": outside, "jellyfin": jellyfin,
+        "sessions": list(sessions.values()), "outside": outside, "can_clear_outside": can_clear_outside,
+        "jellyfin": jellyfin,
         "first_viewing": {
             "first_viewing": True, "first_viewing_at": viewing["first_viewing_at"],
         } if viewing["first_viewing"] else None,
@@ -1013,18 +1015,41 @@ def remove_episode_rewatch(user, episode):
 
 
 @transaction.atomic
-def delete_season_episode_viewing(user, season, attempt_id):
+def delete_season_episode_viewing(user, season, attempt_id=None, *, group=False, outside=False):
     get_user_model().objects.select_for_update().get(pk=user.pk)
     history = ViewingAttempt.objects.filter(user=user, result=Result.COMPLETE, item__episode__season=season)
-    attempt = history.select_related("item__episode").filter(pk=attempt_id).first()
-    if attempt is None:
-        raise ViewingActionUnavailable(_("Статус просмотра изменился. Повторите действие."))
-    episode = attempt.item.episode
-    if has_live_viewing_playback(user, episode):
+    if outside:
+        targets = list(history.exclude(parent__item_id=season.pk).select_related(
+            "item__episode", "parent",
+        ).order_by(F("ended_at").desc(nulls_last=True), "-pk"))
+    else:
+        attempt = history.select_related("item__episode", "parent").filter(pk=attempt_id).first()
+        if attempt is None:
+            raise ViewingActionUnavailable(_("Статус просмотра изменился. Повторите действие."))
+        targets = [attempt]
+        if group:
+            # Запись из сеанса задаёт его границы. Остальные записи входят в общий блок вне сеанса.
+            # A linked entry identifies its session. Other entries share the outside-session group.
+            group_history = history.filter(item_id=attempt.item_id)
+            if attempt.parent_id and attempt.parent.item_id == season.pk:
+                group_history = group_history.filter(parent_id=attempt.parent_id)
+            else:
+                group_history = group_history.exclude(parent__item_id=season.pk)
+            targets = list(group_history.select_related(
+                "item__episode", "parent",
+            ).order_by(F("ended_at").desc(nulls_last=True), "-pk"))
+    if not targets:
+        return
+    episodes = {target.item_id: target.item.episode for target in targets}
+    if live_playback_items(user, episodes):
         raise ViewingPlaybackActive
-    lineage = (episode, season, season.show)
+    lineage = (*episodes.values(), season, season.show)
     previous = {media.pk: viewing_state(user, media, summary=False, include_rewatch=True) for media in lineage}
-    remove_episode_viewing(user, episode, history.filter(item_id=episode.pk), attempt.ended_at, attempt, allow_first=True)
+    for target in targets:
+        remove_episode_viewing(
+            user, episodes[target.item_id], history.filter(item_id=target.item_id),
+            target.ended_at, target, allow_first=True,
+        )
     record_viewing_status_changes(user, lineage, previous)
 
 

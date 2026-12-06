@@ -926,12 +926,21 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
-    if request.method == "POST" and "delete_episode_viewing" in request.POST:
-        attempt_id = request.POST["delete_episode_viewing"]
-        if not is_season or not (attempt_id.isascii() and attempt_id.isdecimal() and len(attempt_id) < 19):
+    deletion = next((field for field in (
+        "delete_outside_session_viewings", "delete_episode_viewing_group", "delete_episode_viewing",
+    ) if field in request.POST), None)
+    if request.method == "POST" and deletion:
+        outside = deletion == "delete_outside_session_viewings"
+        attempt_id = request.POST[deletion]
+        if not is_season or (not outside and not (
+            attempt_id.isascii() and attempt_id.isdecimal() and len(attempt_id) < 19
+        )):
             raise Http404
         try:
-            delete_season_episode_viewing(request.user, media, int(attempt_id))
+            delete_season_episode_viewing(
+                request.user, media, None if outside else int(attempt_id),
+                group=deletion == "delete_episode_viewing_group", outside=outside,
+            )
         except ViewingPlaybackActive:
             messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
         except ViewingActionUnavailable as error:

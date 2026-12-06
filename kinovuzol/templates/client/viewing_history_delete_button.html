@@ -1,7 +1,9 @@
 {% load i18n %}
-<button type="button" data-delete-history-entry="{{ attempt.pk }}"
+{% if outside %}{% translate "Удалить все просмотры вне сеанса" as delete_label %}{% elif group %}{% translate "Удалить все просмотры из этой группы" as delete_label %}{% else %}{% translate "Удалить просмотр" as delete_label %}{% endif %}
+<button type="button" {% if outside %}data-delete-history-outside{% else %}data-delete-history-entry="{{ attempt.pk }}"{% endif %}
+        {% if group %}data-delete-history-group{% endif %}
         aria-haspopup="dialog" aria-controls="viewing-history-delete"
-        aria-label="{% translate 'Удалить просмотр' %}" title="{% translate 'Удалить просмотр' %}"
+        aria-label="{{ delete_label }}" title="{{ delete_label }}"
         class="ms-2 shrink-0 rounded-md border border-edge px-1.5 py-0.5 text-sm leading-none hover:border-mint">
   <span aria-hidden="true">×</span>
 </button>

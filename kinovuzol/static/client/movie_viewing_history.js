@@ -29,10 +29,22 @@
   document.addEventListener("click", (event) => {
     const dialog = document.getElementById("viewing-history-delete");
     if (!dialog) return;
-    const trigger = event.target.closest("[data-delete-history-entry]");
+    const trigger = event.target.closest("[data-delete-history-entry], [data-delete-history-outside]");
     if (trigger) {
-      const submit = dialog.querySelector('[name="delete_episode_viewing"]');
-      submit.value = trigger.dataset.deleteHistoryEntry;
+      const submit = dialog.querySelector("[data-confirm-history-delete]");
+      const title = dialog.querySelector("#viewing-history-delete-title");
+      const note = dialog.querySelector("#viewing-history-delete-note");
+      const mode = trigger.hasAttribute("data-delete-history-outside") ? "outside"
+        : trigger.hasAttribute("data-delete-history-group") ? "group" : "single";
+      title.textContent = title.dataset[mode];
+      note.textContent = note.dataset[mode];
+      submit.textContent = title.textContent;
+      submit.name = {
+        outside: "delete_outside_session_viewings",
+        group: "delete_episode_viewing_group",
+        single: "delete_episode_viewing",
+      }[mode];
+      submit.value = trigger.dataset.deleteHistoryEntry ?? "1";
       submit.disabled = false;
       dialog.addEventListener("close", () => {
         submit.disabled = true;

@@ -227,6 +227,32 @@ class ManualEpisodeRewatchTests(TestCase):
         self.assertEqual(viewing_state(user, season)["progress"], 1)
         self.assertEqual([entry["watched_at"] for entry in viewing_events(user, kind=MediaKind.SEASON)], [first_pass])
 
+        outside = ViewingAttempt.objects.create(
+            user=user, item_id=first.pk, result=ViewingAttempt.Result.COMPLETE,
+            is_rewatch=True, ended_at=first_pass + timedelta(days=1),
+        )
+        season_page = self.client.get(season_url, HTTP_HOST="localhost")
+        self.assertContains(season_page, "data-delete-history-group", count=1)
+        response = self.client.post(season_url, {"delete_episode_viewing_group": outside.pk}, HTTP_HOST="localhost")
+        self.assertRedirects(response, f"{season_url}#movie-viewing-history", fetch_redirect_response=False)
+        self.assertEqual(list(ViewingAttempt.objects.filter(
+            user=user, item_id=first.pk, result=ViewingAttempt.Result.COMPLETE,
+        ).values_list("pk", flat=True)), [newer.pk])
+        self.assertEqual(viewing_state(user, season)["progress"], 1)
+        self.assertEqual(viewing_state(user, second)["completed"], 1)
+
+        outside = ViewingAttempt.objects.create(
+            user=user, item_id=first.pk, result=ViewingAttempt.Result.COMPLETE, ended_at=first_pass,
+        )
+        self.assertContains(self.client.get(season_url, HTTP_HOST="localhost"), "data-delete-history-outside")
+        response = self.client.post(season_url, {"delete_outside_session_viewings": "1"}, HTTP_HOST="localhost")
+        self.assertRedirects(response, f"{season_url}#movie-viewing-history", fetch_redirect_response=False)
+        self.assertFalse(ViewingAttempt.objects.filter(pk=outside.pk).exists())
+        self.assertTrue(ViewingAttempt.objects.filter(pk=newer.pk).exists())
+        self.assertEqual(viewing_state(user, second)["completed"], 0)
+        self.assertEqual(viewing_state(user, season)["progress"], 1)
+        self.assertNotContains(self.client.get(season_url, HTTP_HOST="localhost"), "data-delete-history-outside")
+
     def test_manual_rewatch_increments_an_imported_count_and_survives_import(self):
         user = get_user_model().objects.create_user(username="mixed-viewer")
         first_pass = timezone.now() - timedelta(days=10)

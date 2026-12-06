@@ -40,12 +40,19 @@
 {% if season_detail %}
   <dialog id="viewing-history-delete" aria-labelledby="viewing-history-delete-title" aria-describedby="viewing-history-delete-note"
           class="fixed inset-0 m-auto w-full max-w-[min(28rem,calc(100%-2rem))] rounded-xl border border-edge bg-panel p-4 text-sm text-ink backdrop:bg-black/70">
-    <h2 id="viewing-history-delete-title" class="text-base font-semibold">{% translate "Удалить просмотр" %}</h2>
-    <p id="viewing-history-delete-note" class="mt-2">{% translate "Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан." %}</p>
+    {% translate "Удалить просмотр" as delete_label %}
+    {% translate "Удалить все просмотры из этой группы" as delete_group_label %}
+    {% translate "Удалить все просмотры вне сеанса" as delete_outside_label %}
+    <h2 id="viewing-history-delete-title" class="text-base font-semibold"
+        data-single="{{ delete_label }}" data-group="{{ delete_group_label }}" data-outside="{{ delete_outside_label }}">{{ delete_label }}</h2>
+    <p id="viewing-history-delete-note" class="mt-2"
+       data-single="{% translate 'Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан.' %}"
+       data-group="{% translate 'Все завершённые просмотры эпизода из этой группы будут удалены. Прогресс сезона будет пересчитан.' %}"
+       data-outside="{% translate 'Все завершённые просмотры эпизодов этого сезона вне сеанса будут удалены. Прогресс сезона будет пересчитан.' %}">{% translate "Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан." %}</p>
     <div class="mt-4 flex flex-wrap justify-end gap-2">
       <button type="button" data-cancel-history-delete autofocus class="rounded-lg border border-edge px-3 py-1">{% translate "Отмена" %}</button>
       <button type="submit" form="movie-providers-form" formnovalidate name="delete_episode_viewing"
-              disabled class="rounded-lg border border-edge px-3 py-1 font-semibold">{% translate "Удалить просмотр" %}</button>
+              data-confirm-history-delete disabled class="rounded-lg border border-edge px-3 py-1 font-semibold">{{ delete_label }}</button>
     </div>
   </dialog>
 {% endif %}

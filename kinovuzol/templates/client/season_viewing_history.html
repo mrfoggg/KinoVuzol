@@ -33,7 +33,12 @@
 
 {% if history.outside %}
   <section class="mt-4 border-t border-edge pt-4">
-    <h3 class="font-semibold">{% translate "Просмотры вне сеанса" %}</h3>
+    <div class="flex items-center gap-2">
+      <h3 class="font-semibold">{% translate "Просмотры вне сеанса" %}</h3>
+      {% if history.can_clear_outside %}
+        {% include "client/viewing_history_delete_button.html" with outside=True only %}
+      {% endif %}
+    </div>
     {% include "client/season_history_episodes.html" with episodes=history.outside only %}
   </section>
 {% endif %}
