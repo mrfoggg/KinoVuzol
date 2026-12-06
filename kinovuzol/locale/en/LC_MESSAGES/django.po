@@ -3176,3 +3176,12 @@ msgstr "%(value)s of %(maximum)s seasons"
 
 msgid "Просмотры вне сеанса сериала"
 msgstr "Viewings outside a series session"
+
+msgid "Предыдущий сезон"
+msgstr "Previous season"
+
+msgid "Следующий сезон"
+msgstr "Next season"
+
+msgid "Предыдущий эпизод"
+msgstr "Previous episode"

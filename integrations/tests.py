@@ -232,6 +232,12 @@ class ManualEpisodeRewatchTests(TestCase):
 
         url = reverse("client_episode_detail", args=[first.pk])
         page = self.client.get(url, HTTP_HOST="localhost")
+        next_episode = reverse("client_episode_detail", args=[second.pk])
+        self.assertContains(page, f'href="{next_episode}" rel="next"')
+        self.assertNotContains(page, 'rel="prev"')
+        next_page = self.client.get(f"{next_episode}?from_season=1", HTTP_HOST="localhost")
+        self.assertContains(next_page, f'href="{url}?from_season=1" rel="prev"')
+        self.assertNotContains(next_page, 'rel="next"')
         self.assertContains(page, "Добавить повторный просмотр")
         self.assertContains(page, "1-й раз")
         first_state = viewing_state(user, first)["episode_rewatch"]["state"]

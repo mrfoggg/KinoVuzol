@@ -379,6 +379,7 @@ def season_navigation(show, user, settings, language, *, current=None, current_v
             rewatch_status = rewatch.label if rewatch else None
         navigation.append({
             "item_id": other.pk,
+            "number": other.number,
             "personal_rating": display_rating(own_ratings.get(other.pk), settings.rating_scale),
             "rating_maximum": maximum,
             "rating_step": "0.1" if places else "1",
@@ -1351,6 +1352,19 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
             media.show if is_season else media, request.user, settings, language,
             current=media.pk if is_season else None, current_viewing=viewing if is_season else None,
         )
+    previous_url = next_url = ""
+    if is_season:
+        previous_url = next((entry["url"] for entry in reversed(seasons) if entry["number"] < media.number), "")
+        next_url = next((entry["url"] for entry in seasons if entry["number"] > media.number), "")
+    elif is_episode:
+        episodes = media.season.episodes
+        previous_id = episodes.filter(number__lt=media.number).order_by("-number").values_list("pk", flat=True).first()
+        next_id = episodes.filter(number__gt=media.number).order_by("number").values_list("pk", flat=True).first()
+        query = {"from_season": "1"} if season_return_url else None
+        if previous_id:
+            previous_url = reverse("client_episode_detail", args=[previous_id], query=query)
+        if next_id:
+            next_url = reverse("client_episode_detail", args=[next_id], query=query)
     is_fragment = (
         request.method == "GET" and request.headers.get("X-Media-Detail-Fragment") == "1"
     )
@@ -1388,6 +1402,8 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "season_episodes_field": fields_by_name.get("episodes"),
         "can_refresh_episode_media": can_refresh_episode_media,
         "season_navigation": seasons,
+        "previous_detail_url": previous_url,
+        "next_detail_url": next_url,
         "season_local_episodes": local_episodes,
         "movie_detail": True,
         **(media_group_links(media, language, is_series=is_series) if not is_season and not is_episode else {}),

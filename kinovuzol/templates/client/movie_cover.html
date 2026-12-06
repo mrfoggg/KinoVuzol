@@ -221,10 +221,18 @@
             {% if cover_show_title %}
               <p class="mb-1 text-sm text-muted"><a href="{{ parent_series_url }}" class="hover:text-mint hover:underline">{{ cover_show_title }}</a></p>
             {% endif %}
-            <div data-cover-menu-frame="title" class="relative mb-2 min-h-11">
-              <h1 data-cover-text="title" data-fallback-title="{{ cover_fallback_title }}" class="text-3xl font-semibold tracking-tight break-words md:text-4xl">{{ section_title }}</h1>
-              {% if movie_cover_text.title %}
-                {% include "client/movie_cover_menu.html" with field=movie_cover_text.title name="title" only %}
+            <div class="mb-2{% if season_detail or episode_detail %} flex items-start gap-2{% endif %}">
+              {% if season_detail or episode_detail %}
+                {% include "client/detail_neighbor_link.html" with url=previous_detail_url previous=True season_detail=season_detail only %}
+              {% endif %}
+              <div data-cover-menu-frame="title" class="relative min-h-11 min-w-0 flex-1">
+                <h1 data-cover-text="title" data-fallback-title="{{ cover_fallback_title }}" class="text-3xl font-semibold tracking-tight break-words md:text-4xl">{{ section_title }}</h1>
+                {% if movie_cover_text.title %}
+                  {% include "client/movie_cover_menu.html" with field=movie_cover_text.title name="title" only %}
+                {% endif %}
+              </div>
+              {% if season_detail or episode_detail %}
+                {% include "client/detail_neighbor_link.html" with url=next_detail_url season_detail=season_detail only %}
               {% endif %}
             </div>
             {% include "client/movie_viewing.html" with viewing=movie_viewing personal_rating=personal_rating ratings=movie_ratings links=movie_source_links show_torrent_links=show_torrent_links can_edit_viewing=can_edit_viewing viewing_locked=viewing_locked episode_detail=episode_detail only %}

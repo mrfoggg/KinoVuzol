@@ -1,0 +1,16 @@
+{% load i18n %}
+{% if url %}
+  {% if season_detail %}
+    {% if previous %}{% translate "Предыдущий сезон" as label %}{% else %}{% translate "Следующий сезон" as label %}{% endif %}
+  {% else %}
+    {% if previous %}{% translate "Предыдущий эпизод" as label %}{% else %}{% translate "Следующий эпизод" as label %}{% endif %}
+  {% endif %}
+  <a href="{{ url }}" rel="{% if previous %}prev{% else %}next{% endif %}" aria-label="{{ label }}" title="{{ label }}"
+     class="grid size-8 shrink-0 place-items-center rounded-lg border border-edge bg-canvas/85 hover:border-mint hover:text-mint">
+    <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="{% if previous %}m15 5-7 7 7 7{% else %}m9 5 7 7-7 7{% endif %}"/>
+    </svg>
+  </a>
+{% else %}
+  <span aria-hidden="true" class="size-8 shrink-0"></span>
+{% endif %}
