@@ -16,7 +16,7 @@
             </span>
             <span aria-hidden="true" class="season-history-marker">▸</span>
           </summary>
-          <div class="mt-2 border-t border-edge text-sm text-muted">
+          <div class="mt-2 border-t border-edge ps-4 text-sm text-muted">
             {% include "client/viewing_history_entries.html" with viewing=entry episode_history_entry=True allow_episode_delete=True only %}
           </div>
         </details>
@@ -35,7 +35,7 @@
         </div>
       {% else %}
         <span class="font-semibold text-ink">{{ entry.episode }}</span>
-        <div class="mt-2 border-t border-edge text-sm text-muted">
+        <div class="mt-2 border-t border-edge ps-4 text-sm text-muted">
           {% include "client/viewing_history_entries.html" with viewing=entry episode_history_entry=True allow_episode_delete=True only %}
         </div>
       {% endif %}
