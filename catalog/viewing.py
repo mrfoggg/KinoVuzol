@@ -954,6 +954,14 @@ def start_rewatch(user, media, *, started_at=None, open_first_pass=False):
             ):
                 season_rewatch = viewing_state(user, season, summary=False) in REWATCH_BASE_STATUSES
                 if allow_first_episode or season_rewatch:
+                    if not show and season.number == 1:
+                        # Новый проход первого сезона открывает проход сериала.
+                        # A new pass of season one opens a pass of the series.
+                        show_rewatch = viewing_state(user, season.show, summary=False) in REWATCH_BASE_STATUSES
+                        show = start(user, season.show, None, is_rewatch=show_rewatch)
+                        if show and started_at:
+                            show.started_at = started_at
+                            show.save(update_fields=["started_at"])
                     parent = start(user, season, show, is_rewatch=season_rewatch or bool(show and show.is_rewatch))
         if parent is None and show and is_rewatch and not current:
             if not show.rewatch_episode_ids or str(media.pk) in show.rewatch_episode_ids:
