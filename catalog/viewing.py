@@ -219,8 +219,21 @@ def season_viewing_history(viewing, episode_history):
         "jellyfin": jellyfin,
         "first_viewing": {
             "first_viewing": True, "first_viewing_at": viewing["first_viewing_at"],
-        } if viewing["first_viewing"] else None,
+        } if viewing.get("first_viewing") else None,
     }
+
+
+def series_season_histories(user, show, episode_history):
+    by_season = defaultdict(list)
+    for entry in episode_history:
+        by_season[entry["episode"].season_id].append(entry)
+    attempts = defaultdict(list)
+    for attempt in ViewingAttempt.objects.filter(user=user, item__season__show=show).order_by("-started_at", "-pk"):
+        attempts[attempt.item_id].append(attempt)
+    return [
+        {"season": season, "history": season_viewing_history({"history": attempts[season.pk]}, by_season[season.pk])}
+        for season in show.seasons.filter(pk__in=by_season.keys() | attempts.keys()).order_by("number", "pk")
+    ]
 
 
 def inferred_first_viewing(completed, watched, available, total, terminal):

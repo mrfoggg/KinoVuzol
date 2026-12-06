@@ -37,7 +37,7 @@ from catalog.viewing import (
     PLAN_OPERATIONS, parse_viewing_priority,
     CLIENT_VIEWING_OPERATIONS, CONTAINER_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive, episode_air_date, episode_viewing_history,
     delete_season_episode_viewing, released_episodes, reset_viewing_history, season_viewing_history,
-    update_episode_rewatch, update_viewing, viewing_state,
+    series_season_histories, update_episode_rewatch, update_viewing, viewing_state,
 )
 from integrations.models import jellyfin_item_url
 
@@ -1342,6 +1342,7 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     )
     viewing = viewing_state(request.user, media)
     episode_history = episode_viewing_history(request.user, media) if is_season or is_series else []
+    series_history = series_season_histories(request.user, media, episode_history) if is_series else []
     seasons = []
     if is_season or is_series:
         seasons = season_navigation(
@@ -1412,10 +1413,10 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
         "personal_rating": personal_rating,
         "can_edit_viewing": True,
         "viewing_locked": viewing["live_playback"],
-        "episode_viewing_history": episode_history,
+        "series_season_histories": series_history,
         "season_viewing_history": season_viewing_history(viewing, episode_history) if is_season else None,
         "show_viewing_history": bool(
-            viewing["completed"] or episode_history or viewing["history"]
+            viewing["completed"] or episode_history or series_history or viewing["history"]
         ),
         "jellyfin_movie_url": jellyfin_url,
         "jellyfin_card": jellyfin_card,

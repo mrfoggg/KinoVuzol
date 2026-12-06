@@ -243,6 +243,11 @@ class ManualEpisodeRewatchTests(TestCase):
         self.assertEqual([entry["episode"].pk for entry in history["sessions"][0]["episodes"]], [first.pk])
         self.assertEqual(len(history["sessions"][0]["episodes"][0]["history"]), 2)
         self.assertEqual([entry["episode"].pk for entry in history["outside"]], [first.pk, second.pk])
+        series_page = self.client.get(reverse("client_series_detail", args=[show.pk]), HTTP_HOST="localhost")
+        self.assertContains(series_page, "История просмотров сериала")
+        self.assertContains(series_page, "1 из 2 серий")
+        self.assertNotContains(series_page, "data-delete-history-entry")
+        self.assertEqual(series_page.context["series_season_histories"][0]["season"], season)
 
         attempt = start_rewatch(user, second, started_at=timezone.now())
         for language, label in (("ru", "2-й раз"), ("uk", "2-й раз"), ("en", "2nd time")):

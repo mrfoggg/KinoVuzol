@@ -4,7 +4,7 @@
     <li class="relative rounded-lg border border-edge bg-canvas p-3">
       {% if entry.history|length > 1 %}
         <details>
-          <summary class="season-history-summary cursor-pointer{% if entry.group_delete_attempt %} pe-8{% endif %}">
+          <summary class="season-history-summary cursor-pointer{% if allow_episode_delete and entry.group_delete_attempt %} pe-8{% endif %}">
             <span>
               <span class="font-semibold text-ink">{{ entry.episode }}</span>
               {% if entry.last_completed %}
@@ -17,10 +17,10 @@
             <span aria-hidden="true" class="season-history-marker">▸</span>
           </summary>
           <div class="mt-2 border-t border-edge ps-4 text-sm text-muted">
-            {% include "client/viewing_history_entries.html" with viewing=entry episode_history_entry=True allow_episode_delete=True only %}
+            {% include "client/viewing_history_entries.html" with viewing=entry episode_history_entry=True allow_episode_delete=allow_episode_delete only %}
           </div>
         </details>
-        {% if entry.group_delete_attempt %}
+        {% if allow_episode_delete and entry.group_delete_attempt %}
           <span class="absolute end-3 top-3">
             {% include "client/viewing_history_delete_button.html" with attempt=entry.group_delete_attempt group=True only %}
           </span>
@@ -30,13 +30,13 @@
           <span class="font-semibold text-ink">{{ entry.episode }}</span>
           <span class="text-sm text-muted">
             <time datetime="{{ entry.last_completed|date:'c' }}">{{ entry.last_completed|date:"SHORT_DATETIME_FORMAT" }}</time>
-            {% include "client/viewing_history_delete_button.html" with attempt=entry.history.0 only %}
+            {% if allow_episode_delete %}{% include "client/viewing_history_delete_button.html" with attempt=entry.history.0 only %}{% endif %}
           </span>
         </div>
       {% else %}
         <span class="font-semibold text-ink">{{ entry.episode }}</span>
         <div class="mt-2 border-t border-edge ps-4 text-sm text-muted">
-          {% include "client/viewing_history_entries.html" with viewing=entry episode_history_entry=True allow_episode_delete=True only %}
+          {% include "client/viewing_history_entries.html" with viewing=entry episode_history_entry=True allow_episode_delete=allow_episode_delete only %}
         </div>
       {% endif %}
     </li>

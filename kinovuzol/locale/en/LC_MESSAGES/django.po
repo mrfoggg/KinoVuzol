@@ -3160,3 +3160,6 @@ msgstr "Delete all viewings outside a session"
 
 msgid "Все завершённые просмотры эпизодов этого сезона вне сеанса будут удалены. Прогресс сезона будет пересчитан."
 msgstr "All completed episode viewings outside a session for this season will be deleted. Season progress will be updated."
+
+msgid "История просмотров сериала"
+msgstr "Series viewing history"
