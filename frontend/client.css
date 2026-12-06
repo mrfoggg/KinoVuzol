@@ -273,6 +273,18 @@ form[data-role-options] .select2-container {
   @apply px-4;
 }
 
+[data-detail-title-navigation] {
+  @apply flex items-center gap-2;
+}
+
+[data-detail-title-navigation] > [data-cover-menu-frame="title"] {
+  @apply grid content-center;
+}
+
+[data-detail-title-navigation] h1 {
+  @apply text-center;
+}
+
 @media (any-pointer: coarse) {
   .movie-cover-menu-toggle {
     @apply not-sr-only;
@@ -286,6 +298,10 @@ form[data-role-options] .select2-container {
 
   :is([data-cover-text="overview"], [data-cover-menu-frame="title"] > h1) {
     @apply pe-10;
+  }
+
+  [data-detail-title-navigation] h1 {
+    @apply ps-10;
   }
 }
 

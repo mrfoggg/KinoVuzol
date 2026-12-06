@@ -221,7 +221,7 @@
             {% if cover_show_title %}
               <p class="mb-1 text-sm text-muted"><a href="{{ parent_series_url }}" class="hover:text-mint hover:underline">{{ cover_show_title }}</a></p>
             {% endif %}
-            <div class="mb-2{% if season_detail or episode_detail %} flex items-start gap-2{% endif %}">
+            <div class="mb-2"{% if season_detail or episode_detail %} data-detail-title-navigation{% endif %}>
               {% if season_detail or episode_detail %}
                 {% include "client/detail_neighbor_link.html" with url=previous_detail_url previous=True season_detail=season_detail only %}
               {% endif %}
