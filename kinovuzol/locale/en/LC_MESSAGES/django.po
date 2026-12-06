@@ -3200,3 +3200,15 @@ msgstr "Standalone season sessions and viewings outside a session for this serie
 
 msgid "Все завершённые просмотры этого эпизода вне сеанса будут удалены. Прогресс сезона будет пересчитан."
 msgstr "All completed viewings of this episode outside a session will be deleted. Season progress will be updated."
+
+msgid "Отвязать от сеанса"
+msgstr "Unlink from session"
+
+msgid "Отвязать просмотры группы"
+msgstr "Unlink the group’s viewings"
+
+msgid "Запись останется в истории вне родительского сеанса. Прогресс сеанса будет пересчитан."
+msgstr "The entry will remain in history outside its parent session. Session progress will be updated."
+
+msgid "Просмотры этой группы останутся в истории вне сеанса. Прогресс сеанса будет пересчитан."
+msgstr "The group’s viewings will remain in history outside the session. Session progress will be updated."

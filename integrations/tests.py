@@ -359,6 +359,48 @@ class ManualEpisodeRewatchTests(TestCase):
         self.assertRedirects(response, f"{series_url}#movie-viewing-history", fetch_redirect_response=False)
         self.assertFalse(ViewingAttempt.objects.filter(user=user).exists())
 
+    def test_unlink_keeps_viewings_and_recalculates_parent_progress(self):
+        user = get_user_model().objects.create_user(username="unlink-viewer")
+        self.client.force_login(user)
+        show = TVShow.objects.create(item=MediaItem.objects.create(kind=MediaKind.TV_SHOW))
+        season = Season.objects.create(item=MediaItem.objects.create(kind=MediaKind.SEASON), show=show, number=1)
+        episode = Episode.objects.create(
+            item=MediaItem.objects.create(kind=MediaKind.EPISODE), season=season, number=1,
+        )
+        finished_at = timezone.now() - timedelta(days=1)
+        completed = ViewingAttempt.Result.COMPLETE
+        show_pass = ViewingAttempt.objects.create(
+            user=user, item_id=show.pk, result=completed, ended_at=finished_at, required_items=[str(season.pk)],
+        )
+        season_pass = ViewingAttempt.objects.create(
+            user=user, item_id=season.pk, parent=show_pass, result=completed, ended_at=finished_at,
+            required_items=[str(episode.pk)],
+        )
+        attempts = [
+            ViewingAttempt.objects.create(
+                user=user, item_id=episode.pk, parent=season_pass, result=completed, ended_at=finished_at,
+            ) for _ in range(3)
+        ]
+        url = reverse("client_series_detail", args=[show.pk])
+        self.assertContains(self.client.get(url, HTTP_HOST="localhost"), 'data-delete-history-mode="unlinkGroup"')
+        self.client.post(url, {"unlink_viewing": attempts[0].pk}, HTTP_HOST="localhost")
+        season_pass.refresh_from_db()
+        self.assertEqual(season_pass.result, completed)
+        self.client.post(url, {"unlink_viewing_group": attempts[1].pk}, HTTP_HOST="localhost")
+        season_pass.refresh_from_db()
+        self.assertEqual(season_pass.result, ViewingAttempt.Result.ACTIVE)
+        self.assertEqual(ViewingAttempt.objects.filter(
+            user=user, item_id=episode.pk, parent=None, result=completed,
+        ).count(), 3)
+        nested = ViewingAttempt.objects.create(
+            user=user, item_id=episode.pk, parent=season_pass, result=completed, ended_at=finished_at,
+        )
+        self.client.post(url, {"unlink_viewing": season_pass.pk}, HTTP_HOST="localhost")
+        season_pass.refresh_from_db()
+        nested.refresh_from_db()
+        self.assertIsNone(season_pass.parent_id)
+        self.assertEqual(nested.parent_id, season_pass.pk)
+
     def test_manual_rewatch_increments_an_imported_count_and_survives_import(self):
         user = get_user_model().objects.create_user(username="mixed-viewer")
         first_pass = timezone.now() - timedelta(days=10)

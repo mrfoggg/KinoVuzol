@@ -31,12 +31,15 @@
     {% translate "Удалить все просмотры вне сеанса" as delete_outside_label %}
     <h2 id="viewing-history-delete-title" class="text-base font-semibold"
         data-single="{{ delete_label }}" data-group="{{ delete_group_label }}" data-outside="{{ delete_outside_label }}"
-        data-session="{% translate 'Удалить сеанс' %}" data-series-outside="{% translate 'Удалить просмотры вне сеанса сериала' %}">{{ delete_label }}</h2>
+        data-session="{% translate 'Удалить сеанс' %}" data-series-outside="{% translate 'Удалить просмотры вне сеанса сериала' %}"
+        data-unlink="{% translate 'Отвязать от сеанса' %}" data-unlink-group="{% translate 'Отвязать просмотры группы' %}">{{ delete_label }}</h2>
     <p id="viewing-history-delete-note" class="mt-2"
        data-single="{% translate 'Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан.' %}"
        data-group="{% translate 'Все завершённые просмотры эпизода из этой группы будут удалены. Прогресс сезона будет пересчитан.' %}"
        data-outside="{% if episode_detail %}{% translate 'Все завершённые просмотры этого эпизода вне сеанса будут удалены. Прогресс сезона будет пересчитан.' %}{% else %}{% translate 'Все завершённые просмотры эпизодов этого сезона вне сеанса будут удалены. Прогресс сезона будет пересчитан.' %}{% endif %}"
        data-session="{% translate 'Сеанс и все вложенные просмотры будут удалены. Прогресс будет пересчитан.' %}"
+       data-unlink="{% translate 'Запись останется в истории вне родительского сеанса. Прогресс сеанса будет пересчитан.' %}"
+       data-unlink-group="{% translate 'Просмотры этой группы останутся в истории вне сеанса. Прогресс сеанса будет пересчитан.' %}"
        data-series-outside="{% translate 'Самостоятельные сеансы сезонов и просмотры вне сеанса этого сериала будут удалены. Прогресс будет пересчитан.' %}">{% translate "Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан." %}</p>
     <div class="mt-4 flex flex-wrap justify-end gap-2">
       <button type="button" data-cancel-history-delete autofocus class="rounded-lg border border-edge px-3 py-1">{% translate "Отмена" %}</button>

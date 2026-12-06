@@ -20,12 +20,13 @@
       <span class="inline-flex shrink-0 items-center">
         <span aria-hidden="true" class="season-history-marker">▸</span>
         {% if allow_episode_delete and not episode_detail %}
+          {% if attempt.parent_id %}{% include "client/viewing_history_unlink_button.html" with attempt=attempt only %}{% endif %}
           {% include "client/viewing_history_delete_button.html" with attempt=attempt session_delete=True only %}
         {% endif %}
       </span>
     </summary>
     {% if session.episodes %}
-      {% include "client/season_history_episodes.html" with episodes=session.episodes allow_episode_delete=allow_episode_delete only %}
+      {% include "client/season_history_episodes.html" with episodes=session.episodes allow_episode_delete=allow_episode_delete allow_unlink=allow_episode_delete only %}
     {% else %}
       <p class="mt-2 text-sm text-muted">{% translate "История просмотров пока пуста." %}</p>
     {% endif %}

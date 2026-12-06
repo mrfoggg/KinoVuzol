@@ -1122,6 +1122,41 @@ def delete_season_episode_viewing(user, season, attempt_id=None, *, group=False,
 
 
 @transaction.atomic
+def unlink_viewing_attempt(user, media, attempt_id, *, group=False):
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    attempts = ViewingAttempt.objects.filter(user=user)
+    if isinstance(media, TVShow):
+        scope = Q(item__season__show=media, parent__item_id=media.pk) | Q(
+            item__episode__season__show=media, parent__item_id=F("item__episode__season_id"),
+        )
+    elif isinstance(media, Season):
+        scope = Q(item_id=media.pk, parent__item_id=media.show_id) | Q(
+            item__episode__season=media, parent__item_id=media.pk,
+        )
+    else:
+        scope = Q(item_id=media.pk, parent__item_id=media.season_id)
+    attempt = attempts.filter(scope, pk=attempt_id).select_related(
+        "parent", "item__season__show", "item__episode__season__show",
+    ).first()
+    if attempt is None:
+        raise ViewingActionUnavailable(_("Статус просмотра изменился. Повторите действие."))
+    entry = getattr(attempt.item, attempt.item.kind)
+    if group and (not isinstance(entry, Episode) or attempt.result != Result.COMPLETE):
+        raise ViewingActionUnavailable(_("Недопустимое действие просмотра."))
+    if has_live_viewing_playback(user, entry):
+        raise ViewingPlaybackActive
+    season = entry.season if isinstance(entry, Episode) else entry
+    lineage = {entry.pk: entry, season.pk: season, season.show_id: season.show}
+    previous = {pk: viewing_state(user, item, summary=False, include_rewatch=True) for pk, item in lineage.items()}
+    targets = attempts.filter(pk=attempt.pk)
+    if group:
+        targets = attempts.filter(item_id=attempt.item_id, parent_id=attempt.parent_id, result=Result.COMPLETE)
+    targets.update(parent=None)
+    refresh_parent_viewing(attempt.parent)
+    record_viewing_status_changes(user, lineage.values(), previous)
+
+
+@transaction.atomic
 def delete_viewing_session(user, media, attempt_id=None, *, outside=False):
     get_user_model().objects.select_for_update().get(pk=user.pk)
     attempts = ViewingAttempt.objects.filter(user=user)

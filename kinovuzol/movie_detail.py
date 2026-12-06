@@ -38,7 +38,7 @@ from catalog.viewing import (
     PLAN_OPERATIONS, parse_viewing_priority,
     CLIENT_VIEWING_OPERATIONS, CONTAINER_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive, episode_air_date, episode_viewing_history,
     delete_season_episode_viewing, delete_viewing_session, episode_session_history, released_episodes, reset_viewing_history, season_viewing_history,
-    series_viewing_history, update_episode_rewatch, update_viewing, viewing_state,
+    series_viewing_history, unlink_viewing_attempt, update_episode_rewatch, update_viewing, viewing_state,
 )
 from integrations.models import jellyfin_item_url
 
@@ -928,6 +928,20 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
+    if request.method == "POST" and ("unlink_viewing" in request.POST or "unlink_viewing_group" in request.POST):
+        group = "unlink_viewing_group" in request.POST
+        attempt_id = request.POST["unlink_viewing_group" if group else "unlink_viewing"]
+        if not (is_season or is_series or is_episode) or not (
+            attempt_id.isascii() and attempt_id.isdecimal() and len(attempt_id) < 19
+        ):
+            raise Http404
+        try:
+            unlink_viewing_attempt(request.user, media, int(attempt_id), group=group)
+        except ViewingPlaybackActive:
+            messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
+        except ViewingActionUnavailable as error:
+            messages.warning(request, str(error))
+        return redirect(f"{detail_url}#movie-viewing-history")
     if request.method == "POST" and ("delete_viewing_session" in request.POST or "delete_series_outside" in request.POST):
         outside = "delete_series_outside" in request.POST
         attempt_id = request.POST.get("delete_viewing_session", "")

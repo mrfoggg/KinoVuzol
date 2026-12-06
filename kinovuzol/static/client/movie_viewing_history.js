@@ -41,6 +41,8 @@
       note.textContent = note.dataset[mode];
       submit.textContent = title.textContent;
       submit.name = {
+        unlink: "unlink_viewing",
+        unlinkGroup: "unlink_viewing_group",
         session: "delete_viewing_session",
         seriesOutside: "delete_series_outside",
         outside: "delete_outside_session_viewings",

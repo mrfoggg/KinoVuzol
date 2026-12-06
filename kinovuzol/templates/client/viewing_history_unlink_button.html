@@ -1,0 +1,10 @@
+{% load i18n %}
+<button type="button" data-delete-history-entry="{{ attempt.pk }}"
+        data-delete-history-mode="{% if group %}unlinkGroup{% else %}unlink{% endif %}"
+        aria-haspopup="dialog" aria-controls="viewing-history-delete"
+        aria-label="{% translate 'Отвязать от сеанса' %}" title="{% translate 'Отвязать от сеанса' %}"
+        class="ms-2 shrink-0 rounded-md border border-edge p-0.5 hover:border-mint">
+  <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 7l2-2a5 5 0 0 1 7 7l-2 2M14 17l-2 2a5 5 0 0 1-7-7l2-2M3 3l18 18"/>
+  </svg>
+</button>
