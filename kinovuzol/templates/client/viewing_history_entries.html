@@ -32,6 +32,9 @@
             <time datetime="{{ attempt.ended_at|date:'c' }}">{{ attempt.ended_at|date:"SHORT_DATETIME_FORMAT" }}</time>
           {% endif %}
         {% endif %}
+        {% if allow_episode_delete and attempt.result == "complete" %}
+          {% include "client/viewing_history_delete_button.html" with attempt=attempt only %}
+        {% endif %}
       </span>
     </li>
   {% empty %}

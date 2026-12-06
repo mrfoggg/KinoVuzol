@@ -3142,3 +3142,9 @@ msgstr "Viewing date source"
 #, python-format
 msgid "История просмотров сезона %(season_number)s"
 msgstr "Season %(season_number)s viewing history"
+
+msgid "Удалить просмотр"
+msgstr "Delete viewing"
+
+msgid "Эта запись будет удалена из истории эпизода. Прогресс сезона будет пересчитан."
+msgstr "This entry will be removed from the episode history. Season progress will be updated."

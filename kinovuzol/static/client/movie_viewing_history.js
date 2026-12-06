@@ -14,16 +14,35 @@
         }
       });
       dialog.addEventListener("close", () => {
-        if (dialog.id === "torrent-links" && window.location.hash === "#torrent-links") {
+        if (["torrent-links", "movie-viewing-history"].includes(dialog.id) && window.location.hash === `#${dialog.id}`) {
           window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
         }
         toggle.focus({ preventScroll: true });
       });
-      if (dialog.id === "torrent-links" && (dialog.hasAttribute("data-form-errors") || window.location.hash === "#torrent-links")) {
+      if ((dialog.id === "torrent-links" && (dialog.hasAttribute("data-form-errors") || window.location.hash === "#torrent-links"))
+          || (dialog.id === "movie-viewing-history" && window.location.hash === "#movie-viewing-history")) {
         dialog.showModal();
       }
     }
   }
+
+  document.addEventListener("click", (event) => {
+    const dialog = document.getElementById("viewing-history-delete");
+    if (!dialog) return;
+    const trigger = event.target.closest("[data-delete-history-entry]");
+    if (trigger) {
+      const submit = dialog.querySelector('[name="delete_episode_viewing"]');
+      submit.value = trigger.dataset.deleteHistoryEntry;
+      submit.disabled = false;
+      dialog.addEventListener("close", () => {
+        submit.disabled = true;
+        trigger.focus();
+      }, { once: true });
+      dialog.showModal();
+    } else if (event.target.closest("[data-cancel-history-delete]")) {
+      dialog.close();
+    }
+  });
 
   setup();
   document.addEventListener("media-detail-rendered", setup);

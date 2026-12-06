@@ -36,7 +36,8 @@ from catalog.tvdb import LANGUAGE_CODES as TVDB_LANGUAGE_CODES, artwork_url
 from catalog.viewing import (
     PLAN_OPERATIONS, parse_viewing_priority,
     CLIENT_VIEWING_OPERATIONS, CONTAINER_VIEWING_OPERATIONS, ViewingActionUnavailable, ViewingPlaybackActive, episode_air_date, episode_viewing_history,
-    released_episodes, reset_viewing_history, season_viewing_history, update_episode_rewatch, update_viewing, viewing_state,
+    delete_season_episode_viewing, released_episodes, reset_viewing_history, season_viewing_history,
+    update_episode_rewatch, update_viewing, viewing_state,
 )
 from integrations.models import jellyfin_item_url
 
@@ -925,6 +926,17 @@ def render_media_detail(request, media, *, is_season=False, is_series=False, is_
     model = type(media)
     permission_model = model._meta.model_name
     viewing_operations = CONTAINER_VIEWING_OPERATIONS if is_season or is_series else CLIENT_VIEWING_OPERATIONS
+    if request.method == "POST" and "delete_episode_viewing" in request.POST:
+        attempt_id = request.POST["delete_episode_viewing"]
+        if not is_season or not (attempt_id.isascii() and attempt_id.isdecimal() and len(attempt_id) < 19):
+            raise Http404
+        try:
+            delete_season_episode_viewing(request.user, media, int(attempt_id))
+        except ViewingPlaybackActive:
+            messages.warning(request, gettext("Остановите воспроизведение в Jellyfin, чтобы изменить статус."))
+        except ViewingActionUnavailable as error:
+            messages.warning(request, str(error))
+        return redirect(f"{detail_url}#movie-viewing-history")
     if request.method == "POST" and request.POST.get("action") in {"complete_rewatch", "undo_rewatch"}:
         if not is_episode:
             raise Http404

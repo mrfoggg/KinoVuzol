@@ -1009,19 +1009,43 @@ def remove_episode_rewatch(user, episode):
     if target is None:
         raise ViewingActionUnavailable(_("Недопустимое действие просмотра."))
     ended_at, attempt = target
-    if not attempt or not attempt.manually_completed:
+    remove_episode_viewing(user, episode, history, ended_at, attempt)
+
+
+@transaction.atomic
+def delete_season_episode_viewing(user, season, attempt_id):
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    history = ViewingAttempt.objects.filter(user=user, result=Result.COMPLETE, item__episode__season=season)
+    attempt = history.select_related("item__episode").filter(pk=attempt_id).first()
+    if attempt is None:
+        raise ViewingActionUnavailable(_("Статус просмотра изменился. Повторите действие."))
+    episode = attempt.item.episode
+    if has_live_viewing_playback(user, episode):
+        raise ViewingPlaybackActive
+    lineage = (episode, season, season.show)
+    previous = {media.pk: viewing_state(user, media, summary=False, include_rewatch=True) for media in lineage}
+    remove_episode_viewing(user, episode, history.filter(item_id=episode.pk), attempt.ended_at, attempt, allow_first=True)
+    record_viewing_status_changes(user, lineage, previous)
+
+
+def remove_episode_viewing(user, episode, history, ended_at, attempt, *, allow_first=False):
+    remaining = history.exclude(pk=attempt.pk) if attempt else history
+    if ended_at and (not attempt or not attempt.manually_completed) and not remaining.filter(ended_at=ended_at).exists():
         previous_date = history.filter(ended_at__lt=ended_at).exclude(
             is_rewatch=True, manually_completed=True,
         ).aggregate(last=Max("ended_at"))["last"]
         summaries = JellyfinViewingSummary.objects.filter(
-            user=user, item_id=episode.pk, last_played_at=ended_at, play_count__gt=1,
+            user=user, item_id=episode.pk, last_played_at=ended_at,
         )
+        if not allow_first:
+            summaries = summaries.filter(play_count__gt=1)
         for summary in summaries:
-            summary.play_count -= 1
-            summary.last_played_at = previous_date
+            summary.play_count = max(0, max(summary.play_count, int(summary.played)) - 1)
+            summary.played = bool(summary.play_count)
+            summary.last_played_at = previous_date if summary.played else None
             summary.last_played_source = ""
             summary.ignore_snapshot_through = max(filter(None, (ended_at, summary.ignore_snapshot_through)))
-            summary.save(update_fields=["play_count", "last_played_at", "last_played_source", "ignore_snapshot_through"])
+            summary.save(update_fields=["played", "play_count", "last_played_at", "last_played_source", "ignore_snapshot_through"])
 
     parent = attempt.parent if attempt else None
     if attempt:
@@ -1034,7 +1058,7 @@ def remove_episode_rewatch(user, episode):
             continue
         # Если уже идёт следующий проход, нельзя открыть второй активный пересмотр.
         # If the next pass is already in progress, keep a single active rewatch.
-        if ViewingAttempt.objects.filter(user=user, item_id=parent.item_id, result=Result.ACTIVE).exists():
+        if ViewingAttempt.objects.filter(user_id=parent.user_id, item_id=parent.item_id, result=Result.ACTIVE).exists():
             parent.result = Result.CANCELLED
         else:
             parent.result = Result.ACTIVE

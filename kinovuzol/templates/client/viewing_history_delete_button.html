@@ -1,0 +1,7 @@
+{% load i18n %}
+<button type="button" data-delete-history-entry="{{ attempt.pk }}"
+        aria-haspopup="dialog" aria-controls="viewing-history-delete"
+        aria-label="{% translate 'Удалить просмотр' %}" title="{% translate 'Удалить просмотр' %}"
+        class="ms-2 shrink-0 rounded-md border border-edge px-1.5 py-0.5 text-sm leading-none hover:border-mint">
+  <span aria-hidden="true">×</span>
+</button>
