@@ -3,6 +3,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
+from django.template.loader import render_to_string
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -12,7 +13,7 @@ from catalog.models import (
     Episode, JellyfinCard, JellyfinViewingSummary, JellyfinWebhookConnection,
     MediaItem, MediaKind, Season, SiteSettings, TVShow, ViewingAttempt,
 )
-from catalog.viewing import start_rewatch, update_episode_rewatch, viewing_state
+from catalog.viewing import episode_viewing_history, start_rewatch, update_episode_rewatch, viewing_state
 from integrations.jellyfin_viewing import CONTENT_TYPES, save_viewing_snapshots
 from kinovuzol.catalog_progress import catalog_progress
 from kinovuzol.now_playing import saved_playback
@@ -76,6 +77,8 @@ class JellyfinRewatchTests(TestCase):
             first.pk: (row, row["UserData"]),
         })
         self.assertEqual(summaries.get(item=first.item).last_played_source, "api_import")
+        api_history = viewing_state(user, first.item.episode)["jellyfin_history"]
+        self.assertIn("· API", render_to_string("client/jellyfin_viewing_summary.html", {"jellyfin_history": api_history}))
 
         event(first, "PlaybackStart", replay_start)
         snapshot(first, first_finished, 0)
@@ -85,6 +88,11 @@ class JellyfinRewatchTests(TestCase):
             first.pk: (row, row["UserData"]),
         })
         self.assertEqual(summaries.get(item=first.item).last_played_source, "webhook")
+        history = episode_viewing_history(user, season)
+        self.assertIn("· Webhook", render_to_string("client/jellyfin_viewing_summary.html", history[0]))
+        unknown_summary = render_to_string("client/jellyfin_viewing_summary.html", history[1])
+        self.assertNotIn("· Webhook", unknown_summary)
+        self.assertNotIn("· API", unknown_summary)
         event(second, "PlaybackStart", first_finished + timedelta(seconds=1))
         snapshot(second, partial_stop, 40_000_000)
         event(second, "PlaybackStop", partial_stop, PlayedToCompletion="False")

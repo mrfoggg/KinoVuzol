@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from django.contrib.auth import get_user_model
 from django.contrib.humanize.templatetags.humanize import ordinal
 from django.db import transaction
-from django.db.models import Exists, Max, Min, OuterRef, Q, Value
+from django.db.models import Exists, Max, Min, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Greatest
 from django.utils import timezone
 from django.utils.translation import get_language, gettext, gettext_lazy as _, pgettext
@@ -129,14 +129,24 @@ def viewing_plans(user, item_ids):
     }
 
 
-def jellyfin_viewings(user, item_ids):
+def jellyfin_viewings(user, item_ids, *, include_source=False):
     rows = JellyfinViewingSummary.objects.filter(user=user, item_id__in=item_ids).values("item_id").annotate(
         count=Max("play_count"),
         played=Max("play_count", filter=Q(played=True)),
         last=Max("last_played_at"),
     )
+    if include_source:
+        # У разных профилей могут быть разные даты. Берём источник из записи с самой поздней датой.
+        # Profiles may have different dates. Use the source from the row with the latest date.
+        latest = JellyfinViewingSummary.objects.filter(
+            user=user, item_id=OuterRef("item_id"), last_played_at__isnull=False,
+        ).order_by("-last_played_at", "-pk")
+        rows = rows.annotate(source=Subquery(latest.values("last_played_source")[:1]))
     return {
-        row["item_id"]: (max(row["count"], int(row["played"] is not None)), row["last"])
+        row["item_id"]: (
+            max(row["count"], int(row["played"] is not None)), row["last"],
+            *((row["source"],) if include_source else ()),
+        )
         for row in rows
     }
 
@@ -144,7 +154,7 @@ def jellyfin_viewings(user, item_ids):
 def episode_viewing_history(user, media):
     episodes = list(all_episodes(media).select_related("season").order_by("season__number", "number", "pk"))
     episode_ids = [episode.pk for episode in episodes]
-    imported = jellyfin_viewings(user, episode_ids)
+    imported = jellyfin_viewings(user, episode_ids, include_source=True)
     attempts_by_episode = defaultdict(list)
     for attempt in ViewingAttempt.objects.filter(user=user, item_id__in=episode_ids).order_by("-started_at", "-pk"):
         attempts_by_episode[attempt.item_id].append(attempt)
@@ -276,7 +286,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
     is_container = isinstance(media, (Season, TVShow))
     live = has_live_viewing_playback(user, media)
     if not is_container:
-        imported = jellyfin_viewings(user, [media.pk])
+        imported = jellyfin_viewings(user, [media.pk], include_source=summary)
         # Источники могут описывать один и тот же просмотр. Берём максимум счётчиков.
         completed = max(completed, imported.get(media.pk, (0, None))[0])
         if isinstance(media, Episode):
@@ -296,7 +306,7 @@ def viewing_state(user, media, *, summary=True, include_rewatch=False):
         completed += 1
     saved_plan = ViewingPlan.objects.filter(user=user, item_id=media.pk).first()
     plan = ViewingStatus(saved_plan.status) if saved_plan else None
-    imported_date = max((date for _, date in imported.values() if date), default=None)
+    imported_date = max((entry[1] for entry in imported.values() if entry[1]), default=None)
     has_active = has_active or live
     status, second = viewing_statuses(
         active=has_active, live=live, latest=latest, completed=completed, watched=watched,

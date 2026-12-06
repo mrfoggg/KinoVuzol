@@ -12,6 +12,11 @@
           <dt class="inline">{% translate "Последний просмотр" %} ·</dt>
           <dd class="inline">
             <time datetime="{{ jellyfin_history.1|date:'c' }}">{{ jellyfin_history.1|date:"SHORT_DATETIME_FORMAT" }}</time>
+            {% if jellyfin_history.2 == "webhook" %}
+              <span title="{% translate 'Вебхук Jellyfin' %}">· Webhook</span>
+            {% elif jellyfin_history.2 == "api_import" %}
+              <span title="{% translate 'Импорт через API Jellyfin' %}">· API</span>
+            {% endif %}
           </dd>
         </div>
       {% endif %}
