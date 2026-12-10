@@ -1,4 +1,5 @@
 import logging
+from datetime import timedelta
 
 from django.db import IntegrityError, transaction
 from django.utils.translation import gettext as _
@@ -178,11 +179,21 @@ def _save_seasons(show_card, incoming, error_class, conflict_message, *, skip_un
 
 
 def _season_matches(fields, counterpart):
-    # Сравниваем только известные обоим источникам признаки. Самого номера недостаточно.
-    # Compare only fields known to both sources. The season number alone is insufficient.
-    evidence = [
-        (fields.get(field), getattr(counterpart, field))
-        for field in ("air_date", "episode_count")
-        if fields.get(field) is not None and getattr(counterpart, field) is not None
-    ]
-    return bool(evidence) and all(new == old for new, old in evidence)
+    episode_count = fields.get("episode_count")
+    counts_known = episode_count is not None and counterpart.episode_count is not None
+    if counts_known and episode_count != counterpart.episode_count:
+        return False
+
+    air_date = fields.get("air_date")
+    if air_date is None or counterpart.air_date is None:
+        return counts_known
+
+    date_difference = abs(air_date - counterpart.air_date)
+    if not date_difference:
+        return True
+
+    # Источники могут указать соседние даты премьеры. Допускаем разницу в один день,
+    # только если оба источника подтверждают одинаковое ненулевое число эпизодов.
+    # Providers may report premiere dates a day apart. Allow that difference only
+    # when both providers report the same nonzero episode count.
+    return date_difference == timedelta(days=1) and counts_known and episode_count > 0
